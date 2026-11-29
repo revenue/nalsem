@@ -51,6 +51,12 @@
     if (r === "copied") { const t = b.textContent; b.textContent = "링크 복사됨"; setTimeout(() => (b.textContent = t), 1600); }
   });
 
+  // 날셈이 만든 토스 앱 카드 클릭 (src/apps.mjs): 앱 id와 페이지만 보낸다
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-app-link]"); if (!a) return;
+    N.track("app_click", { item_id: a.dataset.appId, from: location.pathname.replace(/^\/|\/$/g, "") || "home" });
+  }, true);
+
   // 내부 링크 이동: 어느 영역에서 어느 계산기로 갔는지 (검색 결과 포함)
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="/"]'); if (!a) return;

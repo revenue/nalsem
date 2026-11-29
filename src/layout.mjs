@@ -1,4 +1,5 @@
 // 페이지 셸. 모든 페이지가 같은 헤더·검색·푸터를 공유한다.
+import { appCard } from "./apps.mjs";
 export const V = Date.now().toString(36); // 자산 캐시 무효화
 // GA4 측정 ID (G-XXXXXXXXXX). 비어 있으면 GA 스크립트를 넣지 않는다.
 export const GA_ID = process.env.GA_ID ?? "G-7V7PNG5749";
@@ -152,6 +153,7 @@ export function calcPage(c, all) {
     <aside class="aside">
       <div class="card bz summary"><h2>핵심 요약</h2><p>${c.description}</p><p class="src">${SITE.name} · 최종 수정 ${c.updated || BUILD_DATE} · 계산은 브라우저에서 실시간</p></div>
       ${c.info}
+      ${appCard(c.slug)}
       ${related.length ? `<div class="card bz"><h2>함께 보기</h2><div class="related">${related.map((r) => `<a href="/${r.slug}/">${r.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></a>`).join("")}</div></div>` : ""}
     </aside>
   </div>

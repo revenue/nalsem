@@ -15,6 +15,7 @@ src/layout.mjs         페이지 셸(헤더·검색·푸터), 폼 헬퍼
 src/home.mjs           메인 페이지
 src/calculators/       계산기 정의 (slug·제목·설명·폼·설명 카드·클라이언트 스크립트)
 docs/                  빌드 결과 = 배포 대상 (GitHub Pages: docs/ 폴더)
+src/apps.mjs           날셈이 만든 토스 미니앱 안내 카드(앱·공유 링크·페이지별 배치 APP_SLOTS, 페이지당 2개까지). 함께 보기 위에 나온다
 docs/assets/calc.js    공용 계산 엔진 (나이·간지·삼재·궁합·공휴일·음력 래퍼)
 docs/assets/site.css   디자인 토큰·컴포넌트
 test/engine.test.mjs   엔진 검증 (공표된 공휴일·수능일·간지와 대조)
@@ -64,7 +65,7 @@ npm run serve   # 로컬 미리보기 http://localhost:4173
 
 - 측정 ID `G-7V7PNG5749` (속성: 날셈, 스트림: suik.me). `src/layout.mjs` 의 `GA_ID`. 끄려면 `GA_ID= npm run build`
 - 자동 수집(향상된 측정): 페이지뷰·유입 경로·스크롤·외부 링크·체류
-- 맞춤 이벤트 (`docs/assets/calc.js` `N.track`, `site.js`): `calculate`(calculator) · `select_content`(item_id·area·from·검색어) · `search_open`/`search_close` · `share_click` · `theme_toggle`. 페이지 그룹 `content_group` = age / date / home / info
+- 맞춤 이벤트 (`docs/assets/calc.js` `N.track`, `site.js`): `calculate`(calculator) · `select_content`(item_id·area·from·검색어) · `search_open`/`search_close` · `share_click` · `theme_toggle` · `app_click`(토스 앱 카드, 앱 id·페이지만). 페이지 그룹 `content_group` = age / date / home / info
 - 🔴 **입력값(생년월일·날짜·이름)은 절대 이벤트에 넣지 않는다**
 
 ## 배포

@@ -475,3 +475,12 @@ input[type="date"]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px va
 .lp-step { display: block; padding: 2px 0; }
 .lp-step small { color: var(--muted); }
 .lp-tbl td { word-break: keep-all; vertical-align: top; }
+/* 날셈이 만든 토스 앱 안내 카드 (src/apps.mjs) */
+.app-list { display: grid; gap: 0; }
+.app-item { padding: 14px 0; border-top: 1px solid var(--line); }
+.app-item:first-child { border-top: 0; padding-top: 2px; }
+.app-item:last-child { padding-bottom: 0; }
+.app-item h3 { margin: 0 0 4px; }
+.app-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.app-go .btn { height: 42px; }
+.app-note { font-size: 13px; color: var(--muted); }

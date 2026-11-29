@@ -59,6 +59,14 @@ for (const f of files) { if (f.endsWith("404.html") || pathOf(f) === "/") contin
 if (!readFileSync(join(ROOT, "robots.txt"), "utf8").includes(`${BASE}/sitemap.xml`)) problems.push("robots.txt sitemap 주소");
 if (!readFileSync(join(ROOT, "ads.txt"), "utf8").includes("pub-2298882938781262")) problems.push("ads.txt");
 
+// 날셈이 만든 토스 앱 카드: 정한 페이지에만, 정한 링크 그대로 (src/apps.mjs)
+const { TOSS_APPS, APP_SLOTS } = await import("../src/apps.mjs");
+for (const f of files) {
+  const h = readFileSync(f, "utf8"), slug = pathOf(f).replace(/^\/|\/$/g, ""), want = APP_SLOTS[slug] || [];
+  const got = [...h.matchAll(/data-app-id="([^"]+)"/g)].map((m) => m[1]);
+  if (got.join() !== want.join()) problems.push(`${pathOf(f)}: 토스 앱 카드 ${got.join() || "없음"} (기대 ${want.join() || "없음"})`);
+  for (const id of want) if (!h.includes(`href="${TOSS_APPS[id].url}" target="_blank" rel="noopener" data-app-link data-app-id="${id}"`)) problems.push(`${pathOf(f)}: ${id} 링크 다름`);
+}
 console.log(`점검 페이지 ${files.length}개 · 내부 링크 ${internal.size}개 · 도메인 ${HOST}`);
 if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
 console.log("문제 없음");

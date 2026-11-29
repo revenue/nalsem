@@ -7,6 +7,7 @@ import { home } from "./src/home.mjs";
 import { calculators } from "./src/calculators/index.mjs";
 import { pages } from "./src/pages.mjs";
 import { INDEXNOW_KEY } from "./src/indexnow.mjs";
+import { APP_SLOTS } from "./src/apps.mjs";
 
 const OUT = "docs";
 
@@ -19,7 +20,7 @@ const modDate = (paths) => {
     return git(["log", "-1", "--date=format-local:%Y-%m-%d", "--format=%cd", "--", ...paths]) || BUILD_DATE;
   } catch { return BUILD_DATE; }
 };
-const calcDate = (c) => modDate([`src/calculators/${c.src}`, ...[...(c.assets || []), ...(c.modules || [])].map((a) => `docs/assets/${a}`)]);
+const calcDate = (c) => modDate([`src/calculators/${c.src}`, ...(APP_SLOTS[c.slug] ? ["src/apps.mjs"] : []), ...[...(c.assets || []), ...(c.modules || [])].map((a) => `docs/assets/${a}`)]);
 for (const c of calculators) c.updated = calcDate(c);
 const PAGES_DATE = modDate(["src/pages.mjs"]);
 const HOME_DATE = [...calculators.map((c) => c.updated), modDate(["src/home.mjs"])].sort().at(-1);
