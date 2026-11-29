@@ -224,6 +224,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 
 /* 우측 설명 카드 */
 .aside { display: grid; gap: 16px; }
+/* 표가 든 카드가 좁은 화면(320px)에서 칸을 밀어내지 않게: 격자 항목의 최소 폭을 0으로 */
+.page-grid > *, .aside > * { min-width: 0; }
 .card { padding: 22px 24px; }
 .card h2 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
 .card h3 { font-size: 15px; font-weight: 700; margin: 14px 0 4px; }
