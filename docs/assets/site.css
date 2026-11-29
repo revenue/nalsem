@@ -129,6 +129,7 @@ main, .ftr { position: relative; z-index: 1; }
 
 /* 폼 */
 .field { display: grid; gap: 8px; }
+.field[hidden] { display: none; } /* display:grid 가 hidden 속성을 덮어 숨긴 칸이 보이던 것 방지 */
 .field label { font-size: 14px; font-weight: 600; }
 .field .help { font-size: 13px; color: var(--muted); }
 .field .err { font-size: 13px; color: var(--accent); display: none; }
