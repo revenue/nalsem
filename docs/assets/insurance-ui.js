@@ -50,7 +50,7 @@ function init() {
   function render(h, r) {
     const warn = [];
     if (!r.elig.pension) warn.push("1주 15시간 미만이라 국민연금·건강보험은 넣지 않았어요.");
-    if (!r.elig.employment) warn.push("1주 15시간 미만이고 3개월 미만이라 고용보험도 넣지 않았어요. 3개월이 넘으면 들어가요.");
+    if (!r.elig.employment) warn.push("1주 15시간 미만이고 3개월 미만이라 고용보험도 넣지 않았어요. 3개월이 넘으면 들어가요. 2027년부터는 월 보수 기준(입법예고안 80만 원)으로 바뀌어, 확정되면 3개월 미만이어도 들어갈 수 있어요.");
     if (r.pensionCapped) warn.push("월급이 659만 원을 넘어 국민연금은 상한 659만 원으로 계산했어요.");
     if (r.pensionFloored) warn.push("월급이 41만 원보다 적어 국민연금은 하한 41만 원으로 계산했어요.");
     if (!h.accidentPct) warn.push("산재보험은 업종 요율을 넣지 않아 0원으로 뒀어요. 사업주만 내요.");

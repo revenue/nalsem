@@ -41,7 +41,7 @@ function init() {
     const warn = [];
     if (r.taxFree && !r.underDeduction) warn.push(`${lump ? "모아서 받는 금액의" : "하루치"} 소득세가 1,000원 미만이라 떼지 않아요(소액 부징수).`);
     if (!lump && h.days > 1) warn.push("일한 날마다 돈을 받는 것으로 보고 하루치 세금에 일수를 곱했어요. 모아서 한 번에 받으면 1,000원 미만 면제를 합계에 한 번만 따져요.");
-    if (r.manyDays) warn.push("한 사업장에서 1개월 이상 일하면서 한 달에 8일 이상 일하면 국민연금·건강보험 가입 대상이 될 수 있어요. 그 보험료는 이 계산에 없어요.");
+    if (r.manyDays) warn.push("한 사업장에서 1개월 이상 계속 일하면서 한 달에 8일 이상 일하면 국민연금 사업장 가입 대상이에요. 건강보험도 대상이 될 수 있어요. 그 보험료는 이 계산에 없어요.");
     warn.push("같은 고용주에게 3개월 이상(건설 현장은 1년 이상) 계속 일하면 일용직이 아니라 일반 근로자로 세금을 떼요.");
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
     const funnel = `<p class="ap-funnel">직원별 근무기록으로 주휴수당·가산수당·4대보험까지 한 번에 계산하려면 → <a href="${TEMPLATE_URL}" rel="noopener" data-template-link data-placement="result">2027 급여대장 엑셀(9,900원)</a></p>`;
