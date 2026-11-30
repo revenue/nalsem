@@ -71,7 +71,7 @@ export const minimumWagePay = [
     lede: "2027년 최저임금 시급 10,700원으로 주급, 월급(주휴 포함 209시간), 연봉을 계산해요. 내 월급을 넣으면 시급으로 바꿔 최저임금보다 적은지, 한 달에 얼마가 모자라는지도 알려 드려요. 주 15시간 미만, 주 6일제까지 반영해요. 참고용이고 노무 자문이 아니에요.",
     description: "2027 최저임금 계산기. 2027년 최저시급 10,700원(2026년 10,320원) 기준으로 1주 근무시간별 주급·월급(주 40시간 209시간 2,236,300원)·연봉을 계산하고, 월급을 시급으로 바꿔 최저임금 미달 여부와 부족액을 알려 줍니다. 주휴시간, 주 15시간 미만, 주 6일제 반영.",
     keys: ["최저임금 계산기", "2027 최저임금", "2027 최저시급", "최저임금 월급", "2027 최저임금 월급", "209시간 월급", "최저임금 연봉", "최저임금 위반 확인"],
-    form: FORM, modules: ["minimum-wage-ui.js"], related: ["juhyu-pay", "alba-pay", "insurance"],
+    form: FORM, modules: ["minimum-wage-ui.js"], related: ["juhyu-pay", "overtime-pay", "alba-pay", "insurance"],
     info: INFO,
   },
 ];
