@@ -11,7 +11,7 @@
   const won = (el) => { if (!el) return 0; const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? Math.round(v * 10000) : 0; };
   const links = () => window.KEPCO_LINKS || {};
   // 품목별 시즌 안내 (미세먼지 계절관리제 7차 2025-12~2026-03 기준, 8차 계획 미발표 2026-11-26)
-  const SEASON = { purifier: "정부는 해마다 12월~이듬해 3월을 미세먼지 계절관리제 기간으로 운영합니다. 겨울 미세먼지 대비와 지원금을 함께 챙기려면 지금이 좋습니다." };
+  const SEASON = { purifier: "정부는 해마다 12월~이듬해 3월을 미세먼지 계절관리제 기간으로 운영합니다." };
 
   // ── 제품 행 ──
   const box = $("kp-rows"), tpl = $("kp-tpl"), add = $("kp-add");
