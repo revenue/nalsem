@@ -3,6 +3,8 @@
 // 복지할인 유형과 금액은 민감한 정보라 주소·통계·저장소에 넣지 않는다.
 // 규칙 출처(2026-11-22 확인): 한전 고효율 가전 지원사업 사업안내·지원품목·신청방법·자주묻는질문. 본부 저장소 ventures/kepco-appliance/benchmark.md
 // 예시의 숫자는 kepco.js 로 계산한 값이다(test/kepco.test.mjs 의 "수급자 30%" 테스트와 같다).
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { ARROW } from "../layout.mjs";
 
 // 쿠팡 파트너스 링크: 품목 id → 대표 제품 하나 {url, name, model, grade}. 비어 있으면 쿠팡 버튼·제품표·대가성 문구를 내지 않는다.
@@ -120,7 +122,13 @@ const ROW_TPL = `<template id="kp-tpl"><div class="tx-dep kp-row">
   </div>
 </div></template>`;
 
-const FORM = `<form id="kf" autocomplete="off" novalidate>
+// 점검 안내 문구는 kepco.js 의 OUTAGE 한 곳에서만 고친다(빌드 때 읽어 온다)
+const K_CTX = {};
+vm.runInNewContext(readFileSync(new URL("../../docs/assets/kepco.js", import.meta.url), "utf8"), K_CTX, { filename: "kepco.js" });
+const OUT = K_CTX.KEPCO.outageText(K_CTX.KEPCO.OUTAGE);
+const OUTAGE_BOX = OUT ? `<div class="tx-warn" id="kp-outage" role="note"><h3>한전 신청 사이트 점검 중</h3><ul>${[OUT.status, ...OUT.todo].map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
+
+const FORM = `${OUTAGE_BOX}<form id="kf" autocomplete="off" novalidate>
   <fieldset class="tx-group"><legend>우리 집 복지할인 유형</legend>
     <div class="field"><label for="kp-type">전기요금 복지할인 유형</label><select id="kp-type">${TYPE_OPTS}</select><p class="help">전기요금 고지서나 한전ON에서 확인할 수 있습니다. 복지할인을 신청하지 않았다면 이 지원을 받을 수 없습니다.</p></div>
     <div class="field"><label for="kp-prior">이 사업으로 이미 받은 지원금 (예전 연도 포함)</label>${unitInput(`id="kp-prior"`, "만 원", "0")}<p class="help">한도 30만 원은 해마다 새로 생기지 않고 예전에 받은 금액을 뺀 만큼만 남습니다. 처음이면 비워 두세요.</p></div>

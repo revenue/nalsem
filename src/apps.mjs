@@ -27,6 +27,7 @@ export const APP_SLOTS = {
   "anniversary": ["greeting-card"],
   "baby-100": ["baby-diary", "kid-height"],
   "student-age": ["kid-height"],
+  "school-break": ["kid-height"],
   "age-table": ["parents-calendar"],
   "birthyear-age": ["parents-calendar"],
   "simple-vat": ["business-luck"],

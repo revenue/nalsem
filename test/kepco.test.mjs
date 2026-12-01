@@ -114,5 +114,24 @@ t("만 원 표기", () => {
   assert.equal(K.wonStr(1300000), "1,300,000원");
 });
 
+// ── 6. 공식 사이트 점검 안내 ──
+const page = () => readFileSync("docs/kepco-appliance/index.html", "utf8");
+t("점검 안내: 값이 있으면 페이지 위쪽(입력칸 앞)에 한 번 나온다", () => {
+  const html = page();
+  const at = html.indexOf('id="kp-outage"');
+  if (!K.OUTAGE) { assert.equal(at, -1); return; }
+  assert.ok(at > 0 && at < html.indexOf('id="kf"'), "입력칸보다 앞에 있어야 함");
+  assert.equal(html.split('id="kp-outage"').length, 2);
+  assert.ok(html.includes(K.outageText(K.OUTAGE).status));
+});
+t("점검 안내: 공지 시작일·확인일·신청 마감이 들어가고 마감이 늦춰진다고 쓰지 않는다", () => {
+  const x = K.outageText({ since: "2026-11-23T12:00", checked: "2026-12-01" });
+  assert.ok(x.status.includes("11월 23일 12시"));
+  assert.ok(x.status.includes("2026-12-01"));
+  assert.ok(x.todo.some((v) => v.includes("1551-1212")));
+  assert.ok(x.todo.some((v) => v.includes("12월 31일") && v.includes("연장 안내는 확인하지 못했습니다")));
+});
+t("점검 안내: 값을 null 로 두면 문구가 없다", () => { assert.equal(K.outageText(null), null); });
+
 console.log(`kepco: ${n}개 통과${failed ? `, ${failed}개 실패` : ""}`);
 if (failed) process.exit(1);

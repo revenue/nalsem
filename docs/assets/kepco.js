@@ -12,6 +12,21 @@
   const LIMIT = 300000; // 가구당 누적 한도(과거 연도 수령액 포함, 매년 갱신 안 됨)
   const DEADLINE = "2026-12-31"; // 신청 마감(예산 소진 시 조기 종료)
   const BUDGET = { won: 380000000, checked: "2026-11-22" }; // 공식 사이트 첫 화면 "잔여예산" 표시값
+  // 공식 사이트 점검 안내. 신청 화면이 다시 열리면 null 로 바꾼다(문구가 모두 사라진다). since·checked 는 공지에서 확인한 값
+  const OUTAGE = { since: "2026-11-23T12:00", checked: "2026-12-01" };
+  // 점검 안내 문구(페이지 위쪽과 계산 결과가 같이 쓴다)
+  function outageText(o) {
+    if (!o) return null;
+    const [, m, d, h] = o.since.match(/^\d{4}-(\d{2})-(\d{2})T(\d{2})/);
+    return {
+      status: `한전 신청 사이트가 ${+m}월 ${+d}일 ${+h}시부터 시스템 점검으로 멈춰 있습니다(${o.checked} 확인). 공지에 끝나는 날은 없고, 사업안내·신청·잔여 예산 화면이 열리지 않습니다.`,
+      todo: [
+        "이미 샀다면 영수증, 거래내역서, 효율등급 라벨·제조번호 사진을 지금 모아 두면 다시 열렸을 때 바로 신청할 수 있습니다.",
+        "아직 안 샀다면 지금은 접수와 잔여 예산을 확인할 수 없으니, 지원금을 못 받아도 괜찮은 가격인지 먼저 따져 보세요.",
+        "공고된 신청 마감은 12월 31일입니다. 마감 연장 안내는 확인하지 못했습니다. 문의는 1551-1212입니다.",
+      ],
+    };
+  }
   const SRC = {
     info: "https://en-ter.co.kr/support/info/info01/info.do",
     items: "https://en-ter.co.kr/support/info/info03/info.do",
@@ -98,5 +113,5 @@
   const man = (won) => { if (!won) return "0원"; const v = won / 10000; return (Math.round(v * 10) / 10).toLocaleString("ko-KR") + "만 원"; };
   const wonStr = (won) => won.toLocaleString("ko-KR") + "원";
 
-  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
+  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
 })(typeof window !== "undefined" ? window : globalThis);
