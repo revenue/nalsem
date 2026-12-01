@@ -34,3 +34,10 @@ test("TV: 공개된 기준과 대조(삼성 40도 = 대각선 × 1.2), 설명 �
   const t = SZ.tv({ dist: 250 }); assert.equal(Math.round(t.lo), 61); assert.equal(Math.round(t.hi), 82); assert.deepEqual([...t.rec], [65, 75]);
   assert.deepEqual([...SZ.tv({ dist: 250, maxW: 150 }).rec], [65]); assert.equal(SZ.tv({ dist: 100 }).rec.length, 1); assert.equal(SZ.tv({ dist: 250, maxW: 30 }).rec.length, 0);
 });
+test("제휴 묶음: 빌드된 페이지에 대가 문구가 링크보다 먼저 나온다", () => {
+  for (const p of ["camping-power", "wallpaper-paint", "tv-size", "exam-planner", "school-break", "bulky-waste", "work-contract"]) {
+    const h = readFileSync(`docs/${p}/index.html`, "utf8"), first = h.search(/href="https:\/\/(link\.coupang\.com|app\.ac)/);
+    assert.ok(first > 0, p); const d = h.search(/쿠팡 파트너스 활동의 일환/); assert.ok(d > 0 && d < first, p);
+    for (const m of h.matchAll(/<a[^>]*href="https:\/\/(?:link\.coupang\.com|app\.ac)[^>]*>/g)) assert.match(m[0], /rel="sponsored nofollow noopener"/);
+  }
+});
