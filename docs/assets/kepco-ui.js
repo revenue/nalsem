@@ -72,13 +72,15 @@
       return `<div><span class="k">${esc(x.label)}<small class="kp-why">${esc(why)}</small>${link}</span><span class="v">${x.eligible.ok ? K.wonStr(x.support) : "대상 아님"}</span></div>`;
     }).join("")}</div>`;
     const warn = [];
+    const outage = days >= 0 ? K.outageText(K.OUTAGE) : null;
+    if (outage) warn.push(outage.status);
     if (r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
     if (r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
     if (h.prior === 0) warn.push("예전에 이 사업으로 받은 적이 있다면 그 금액을 넣어야 정확합니다(한도는 해마다 새로 생기지 않습니다).");
     if (days >= 0) warn.push(`2026년 신청 마감까지 ${days === 0 ? "오늘이 마지막 날입니다" : days + "일 남았습니다"}. 잔여 예산은 ${K.BUDGET.checked} 기준 ${(K.BUDGET.won / 1e8).toFixed(1)}억 원이었고 예산이 떨어지면 일찍 끝납니다.`);
     else warn.push("2026년분 신청은 끝났습니다. 해마다 2월에 새 공고가 나왔습니다(2025년 2월 17일, 2026년 2월 9일).");
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-    const go = `<p class="note">신청과 실시간 잔여 예산은 <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
+    const go = `<p class="note">신청과 실시간 잔여 예산은${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
     out.innerHTML = hero + stats + rows + warnHtml + go;
   }
 
