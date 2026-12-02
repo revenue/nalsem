@@ -13,7 +13,7 @@ const CHECKED = "2026-12-02";
 const WEEKS = [[0, "쓰지 않음"], [1, "1주 (7일)"], [2, "2주 (14일)"]];
 
 const FORM = `<form id="sb" autocomplete="off" novalidate>
-  ${SCHOOLS ? `<fieldset class="tx-group"><legend>우리 학교 찾기</legend><div class="form-row cols-2">${selField("sb-ofc", "교육청", [["", "고르기"], ...SCHOOLS.offices.map((o) => [o.c, o.n])])}${selField("sb-school", "학교", [["", "교육청을 먼저 고르세요"]])}</div><p class="help">나이스 학사일정 ${SCHOOLS.date} 기준입니다. 학교가 일정을 바꾸면 다를 수 있으니 가정통신문과 맞춰 보세요.</p></fieldset>` : ""}
+  ${SCHOOLS ? `<fieldset class="tx-group"><legend>우리 학교 찾기</legend><div class="form-row cols-2">${selField("sb-ofc", "교육청", [["", "고르기"], ...SCHOOLS.offices.map((o) => [o.c, o.n])])}${selField("sb-school", "학교", [["", "교육청을 먼저 고르세요"]])}</div><p class="help">나이스 교육정보 개방 포털의 학사일정(${SCHOOLS.date} 기준)을 사용한 결과입니다. 학교가 일정을 바꾸면 다를 수 있으니 가정통신문과 맞춰 보세요. 목록에 없는 학교는 아래 날짜 칸에 직접 넣으면 됩니다.</p></fieldset>` : ""}
   <fieldset class="tx-group"><legend>겨울방학 날짜</legend>
     <div class="form-row cols-2">${dateField("sb-w1", "방학식 날", "2026-12-31", "마지막으로 등교하는 날")}${dateField("sb-w2", "개학식 날", "2027-02-01", "다시 등교하는 첫날")}</div>
     <label class="ck"><input type="checkbox" id="sb-spring"> 봄방학도 따로 있습니다</label>

@@ -52,7 +52,11 @@
       sch.innerHTML = ""; list = [];
       if (!ofc.value) return;
       try { list = await (await fetch(`/assets/school/${ofc.value}.json`)).json(); } catch (e) { sch.innerHTML = "<option value=''>불러오지 못했습니다</option>"; return; }
-      sch.innerHTML = "<option value=''>학교 고르기</option>" + list.map((s, i) => `<option value="${i}">${N.esc(s.n)} (${N.esc(s.g)})</option>`).join("");
+      // 시·군·구별로 묶어 긴 목록(경기 1,300여 곳)도 찾기 쉽게 한다. value는 list 안 위치 그대로.
+      const groups = new Map();
+      list.forEach((s, i) => { const g = s.g || "기타"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(`<option value="${i}">${N.esc(s.n)}</option>`); });
+      const keys = [...groups.keys()].sort((a, b) => (a === "기타") - (b === "기타") || a.localeCompare(b, "ko"));
+      sch.innerHTML = "<option value=''>학교 고르기</option>" + (keys.length === 1 ? groups.get(keys[0]).join("") : keys.map((g) => `<optgroup label="${N.esc(g)}">${groups.get(g).join("")}</optgroup>`).join(""));
     });
     sch.addEventListener("change", () => {
       const s = list[+sch.value]; if (!s || sch.value === "") return;
