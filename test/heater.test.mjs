@@ -89,5 +89,17 @@ t("1kWh 더 쓸 때 드는 돈: 1구간 151원, 3구간 362원, 동계 1,000kWh 
   assert.equal(H.marginal(1200, 1), 845);
 });
 
+// ── 쿠팡 링크 클릭 측정 (GA4 affiliate_click, 입력값 없음) ──
+t("쿠팡 링크에 클릭 표시가 있고 affiliate_click 은 입력값을 보내지 않는다", () => {
+  const ui = readFileSync("docs/assets/heater-ui.js", "utf8");
+  const a = ui.match(/<a class="kp-buy kp-buy-row"[^>]*>/);
+  assert.ok(a, "쿠팡 링크 템플릿을 못 찾음");
+  for (const k of ['rel="sponsored nofollow noopener"', "data-aff-link", 'data-aff-net="coupang"', "data-aff-id="]) assert.ok(a[0].includes(k), k);
+  const call = ui.match(/N\.track\("affiliate_click", \{([^}]*)\}/);
+  assert.ok(call, "affiliate_click 호출이 없음");
+  const keys = [...call[1].matchAll(/(\w+):/g)].map((m) => m[1]).sort();
+  assert.deepEqual(keys, ["calculator", "item_id", "network"]);
+});
+
 console.log(`heater: ${n}개 통과${failed ? `, ${failed}개 실패` : ""}`);
 if (failed) process.exit(1);
