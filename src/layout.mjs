@@ -12,6 +12,15 @@ const ICON = {
 };
 export const ARROW = '<span class="ico" aria-hidden="true"><iconify-icon icon="solar:arrow-right-linear"></iconify-icon></span>';
 
+// suik.me 패밀리 (revenue/suik-me 의 sites/sites.mjs ALL 과 같은 목록·색, 날셈 제외)
+const FAMILY = [
+  { name: "겜토리", host: "gamtori.suik.me", color: "#ff9f2e", kind: "보드게임" },
+  { name: "Rust &amp; Shine", host: "rustshine.suik.me", color: "#e0612b", kind: "녹 벗기기 방치형" },
+  { name: "Color Stroke", host: "colorstroke.suik.me", color: "#ff4d7d", kind: "색 한붓그리기 퍼즐" },
+  { name: "한붓그리기", host: "oneline.suik.me", color: "#2fc48d", kind: "Bend Line · Room Run" },
+  { name: "거래처 지킴이", host: "bizcheck.suik.me", color: "#6b7bff", kind: "거래처 휴·폐업 알림" },
+];
+
 export const BUILD_DATE = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // KST 기준
 export function shell({ title, description, path, body, script = "", nav = "", jsonld = null, keywords = [], assets = [], modules = [] }) {
   const fullTitle = path === "/" ? `${SITE.name}: ${SITE.tagline}` : `${title} | ${SITE.name}`;
@@ -48,13 +57,13 @@ ${keywords.length ? `<meta name="keywords" content="${esc(keywords.join(", "))}"
 <meta name="twitter:title" content="${esc(fullTitle)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${SITE.url}/assets/og.png">
-<meta name="theme-color" content="#f5f8fc">
+<meta name="theme-color" content="#0b0b10">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://code.iconify.design" crossorigin>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2298882938781262" crossorigin="anonymous"></script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css?v=${V}">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="light")document.documentElement.dataset.theme="light";}catch(e){}</script>
 <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
 ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
 </head>
@@ -64,6 +73,7 @@ ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script
 <div class="noise" aria-hidden="true"></div>
 <header class="hdr">
   <div class="hdr-in">
+    <a class="family" href="https://suik.me/">suik.me</a><span class="family-sep" aria-hidden="true">/</span>
     <a class="brand" href="/" aria-label="${SITE.name} 홈"><span class="brand-mark" aria-hidden="true">날</span><span class="brand-txt">${SITE.name}</span></a>
     <nav class="nav" aria-label="카테고리">
       <a href="/#age" ${nav === "age" ? 'aria-current="page"' : ""}>나이·띠</a>
@@ -85,6 +95,10 @@ ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script
 <main id="main">
 ${body}
 </main>
+<section class="family-sec wrap" aria-label="suik.me의 다른 서비스">
+  <h2>suik.me의 <em>다른 것들</em></h2>
+  <div class="more">${FAMILY.map((f) => `<a href="https://${f.host}/" style="--c:${f.color}"><b>${f.name}</b><span>${f.kind} · ${f.host}</span><i></i></a>`).join("")}<a href="https://suik.me/" style="--c:#f6f3ee"><b>suik.me</b><span>전체 보기</span><i></i></a></div>
+</section>
 <footer class="ftr">
   <div class="wrap">
     <p class="ftr-brand"><span class="brand-mark" aria-hidden="true">날</span>${SITE.name} <small>${SITE.tagline} · 계산은 모두 브라우저 안에서</small></p>

@@ -54,8 +54,9 @@ npm run serve   # 로컬 미리보기 http://localhost:4173
 ## 디자인 (v2, 2026-12 · Supanova Design Skill 적용)
 
 - 스킬: [uxjoseph/supanova-design-skill](https://github.com/uxjoseph/supanova-design-skill) 의 redesign-skill 감사 순서와 soft-skill 컴포넌트 규칙. Tailwind CDN·단일 HTML 전제는 58쪽 정적 사이트라 `docs/assets/site.css` 토큰으로 옮겨 적용
-- Vibe: Clean Structural. 배경 라이트 블루 화이트(`#f5f8fc`) / 토글 시 네이비 다크(`#0a0f18`). OS 설정과 무관, 토글은 localStorage 저장
-- 폰트 Pretendard Variable(jsdelivr) · 강조색 1개 Blue(`--accent` #2d6bd6, 다크 #6c9ce8, 채도 80% 미만) · 아이콘 Iconify Solar
+- suik.me 패밀리 룩: [revenue/suik-me](https://github.com/revenue/suik-me) 랜딩·소개 페이지와 같은 다크 바탕(`#0b0b10`)·따뜻한 잉크(`#f3f1ec`)·날셈 고유색(`#3d8bff`, suik.me `sites/sites.mjs` 의 색), 900 굵기 큰 제목(단어별로 떠오름), 대문자 자간 eyebrow, 마퀴 띠, 번호 목록(호버 시 고유색이 차오름), 모든 페이지 아래 "suik.me의 다른 것들"(`src/layout.mjs` 의 `FAMILY`, suik.me 쪽 목록이 바뀌면 같이 고친다)
+- 테마: 다크가 기본, 토글 시 라이트 블루 화이트(`#f5f8fc`, 강조 #2d6bd6). `data-theme="light"` 로 바뀌고 localStorage `theme` 에 저장. OS 설정과 무관
+- 폰트 Pretendard Variable(jsdelivr) · 강조색 1개 · 아이콘 Iconify Solar
 - 컴포넌트: Double-Bezel 카드(`.bz`, 바깥 트레이 + 안쪽 코어) · pill CTA + 원형 화살표 · 플로팅 글래스 내비(z 40, 검색창형 버튼 `#open-search`) · 노이즈(z 60) · 메시 그라디언트 오브
 - 홈 레이아웃: Editorial Split 히어로(검색 버튼 + 카테고리 칩 / 오늘 패널) → 나이 Bento → 날짜 List → 연말정산 Split → 급여 Grid → 사업자·지원금 Duo → 생활비 List → 결혼 Grid. 이웃한 섹션은 다른 패턴. 섹션 제목 위에 eyebrow pill
 - `[data-open-search]` 를 단 요소는 어디서든 검색을 연다

@@ -7,9 +7,10 @@ export function home(all) {
   const row = (slug, live = "") => { const c = find(slug); return `<a class="rv" href="/${c.slug}/"><div><div class="t">${c.title}</div><p class="sub">${c.short}</p></div>${live ? `<span class="live" id="${live}"></span>` : ""}</a>`; };
   // 생년월일과 연동되는 카드: 제목 + 결과 한 줄. 링크는 ?d= 를 달고 이동
   const lk = (slug, label) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${label || c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
-  const ICO = { age: "user-rounded", date: "calendar", tax: "document-text", biz: "shop", benefit: "gift", bill: "bolt", pay: "wallet-money", wedding: "heart" };
-  const head = (cat, note = "") => `<div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:${ICO[cat]}-linear" aria-hidden="true"></iconify-icon>계산기 ${by(cat).length}개</span><h2>${CATS[cat].name}</h2>${note ? `<p class="sec-lede">${note}</p>` : ""}</div>`;
   const ORDER = ["age", "date", "tax", "pay", "biz", "benefit", "bill", "wedding"];
+  const ICO = { age: "user-rounded", date: "calendar", tax: "document-text", biz: "shop", benefit: "gift", bill: "bolt", pay: "wallet-money", wedding: "heart" };
+  const head = (cat, note = "") => `<div class="section-head rv"><span class="sec-eyebrow"><b>${String(ORDER.indexOf(cat) + 1).padStart(2, "0")}</b>계산기 ${by(cat).length}개</span><h2>${CATS[cat].name}</h2>${note ? `<p class="sec-lede">${note}</p>` : ""}</div>`;
+  const MARQ = ["만나이", "D-day", "음력 변환", "띠궁합", "공휴일", "수능 디데이", "연말정산", "퇴직금", "주휴수당", "알바 인건비", "부가세", "전기요금", "축의금", "손없는 날"];
   const linked = ["age", "man-age", "birthyear-zodiac", "zodiac-gap", "adult", "school", "samjae", "indian-name", "joseon-name"];
   const tables = ["age-table", "age-terms", "zodiac-age", "birthyear-age", "student-age", "today"];
   const dateRows = ["d-day", "solar-to-lunar", "lunar-to-solar", "lunar-yearly", "today-lunar", "anniversary", "date-add", "date-diff", "suneung", "holidays", "son-eomneun-nal", "baby-100"];
@@ -17,8 +18,8 @@ export function home(all) {
   return `<section class="hero wrap">
   <div class="hero-grid">
     <div>
-      <span class="eyebrow rise"><span class="dot" aria-hidden="true"></span>생활계산기 <b>${all.length}종</b> · 가입 없이 무료</span>
-      <h1 class="rise d1">나이도 날짜도 음력도<br>한 번에 <em>셈하기</em></h1>
+      <span class="eyebrow rise"><span class="dot" aria-hidden="true"></span>Nalsem · 생활계산기 ${all.length}종 · 가입 없이 무료</span>
+      <h1><span class="w" style="animation-delay:0ms">나이도</span> <span class="w" style="animation-delay:90ms">날짜도</span> <span class="w" style="animation-delay:180ms">음력도</span><br><span class="w" style="animation-delay:270ms">한</span> <span class="w" style="animation-delay:360ms">번에</span> <em class="w" style="animation-delay:450ms">셈하기</em></h1>
       <p class="lede rise d2">만나이부터 디데이, 음력 변환, 연말정산과 퇴직금까지. 입력하는 즉시 필요한 숫자를 계산합니다.</p>
       <button class="hero-search rise d3" type="button" data-open-search aria-label="계산기 검색"><iconify-icon icon="solar:magnifier-linear"></iconify-icon><span>어떤 계산이 필요하세요? 만나이, 퇴직금, 음력…</span><kbd>/</kbd></button>
       <nav class="cat-chips rise d3" aria-label="카테고리 바로가기">
@@ -36,6 +37,8 @@ export function home(all) {
     </div>
   </div>
 </section>
+
+<div class="marquee" aria-hidden="true"><div class="track">${[0, 1].map(() => MARQ.map((t, i) => `<span>${i % 3 === 0 ? `<b>${t}</b>` : t}</span>`).join("")).join("")}</div></div>
 
 <section class="section wrap" id="age">
   ${head("age")}
