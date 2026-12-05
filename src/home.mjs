@@ -8,7 +8,7 @@ export function home(all) {
   // 생년월일과 연동되는 카드: 제목 + 결과 한 줄. 링크는 ?d= 를 달고 이동
   const lk = (slug, label) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${label || c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
   const ICO = { age: "user-rounded", date: "calendar", tax: "document-text", biz: "shop", benefit: "gift", bill: "bolt", pay: "wallet-money", wedding: "heart" };
-  const head = (cat) => `<div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:${ICO[cat]}-linear"></iconify-icon></span>${CATS[cat].name}</h2><span class="count">계산기 ${by(cat).length}개</span></div>`;
+  const head = (cat, note = "") => `<div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:${ICO[cat]}-linear" aria-hidden="true"></iconify-icon>계산기 ${by(cat).length}개</span><h2>${CATS[cat].name}</h2>${note ? `<p class="sec-lede">${note}</p>` : ""}</div>`;
   const ORDER = ["age", "date", "tax", "pay", "biz", "benefit", "bill", "wedding"];
   const linked = ["age", "man-age", "birthyear-zodiac", "zodiac-gap", "adult", "school", "samjae", "indian-name", "joseon-name"];
   const tables = ["age-table", "age-terms", "zodiac-age", "birthyear-age", "student-age", "today"];
@@ -19,7 +19,7 @@ export function home(all) {
     <div>
       <span class="eyebrow rise"><span class="dot" aria-hidden="true"></span>생활계산기 <b>${all.length}종</b> · 가입 없이 무료</span>
       <h1 class="rise d1">나이도 날짜도 음력도<br>한 번에 <em>셈하기</em></h1>
-      <p class="lede rise d2">만나이부터 디데이, 음력 변환, 연말정산과 퇴직금까지. 필요한 숫자를 입력하는 순간 바로 보여드려요.</p>
+      <p class="lede rise d2">만나이부터 디데이, 음력 변환, 연말정산과 퇴직금까지. 입력하는 즉시 필요한 숫자를 계산합니다.</p>
       <button class="hero-search rise d3" type="button" data-open-search aria-label="계산기 검색"><iconify-icon icon="solar:magnifier-linear"></iconify-icon><span>어떤 계산이 필요하세요? 만나이, 퇴직금, 음력…</span><kbd>/</kbd></button>
       <nav class="cat-chips rise d3" aria-label="카테고리 바로가기">
         ${ORDER.filter((k) => by(k).length).map((k) => `<a href="#${k}">${CATS[k].name} <small>${by(k).length}</small></a>`).join("")}
@@ -41,7 +41,7 @@ export function home(all) {
   ${head("age")}
 
   <form class="birth-bar bz rv" id="quick" autocomplete="off">
-    <div><p class="bb-t">내 생년월일로 한 번에 보기 <span class="who" id="who"></span></p><p class="bb-s">입력하면 아래 나이·띠·사람 카드 9개가 함께 계산됩니다. 값은 이 기기에만 저장돼요.</p></div>
+    <div><p class="bb-t">내 생년월일로 한 번에 보기 <span class="who" id="who"></span></p><p class="bb-s">입력하면 아래 나이·띠·사람 카드 9개가 함께 계산됩니다. 값은 이 기기에만 저장됩니다.</p></div>
     <div>${ymd("qb", "생년월일")}<div class="result" id="quick-result" hidden></div></div>
   </form>
   <div class="lks">
@@ -59,7 +59,7 @@ export function home(all) {
   </div>
 </section>
 
-<section class="section wrap" id="date">
+<section class="section wrap sec-list" id="date">
   ${head("date")}
   <div class="rows">
     ${row("d-day")}
@@ -70,9 +70,8 @@ export function home(all) {
   </div>
 </section>
 
-<section class="section wrap" id="tax">
-  ${head("tax")}
-  <p class="lede rv tx-home-lede">맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
+<section class="section wrap sec-split" id="tax">
+  ${head("tax", "맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.")}
   <div class="rows">
     ${["dual-income", "dual-income-dependents", "dual-income-medical", "dual-income-card"].map((s) => row(s)).join("\n    ")}
   </div>
@@ -85,22 +84,22 @@ export function home(all) {
   </div>
 </section>
 
-<section class="section wrap" id="biz">
-  ${head("biz")}
-  <p class="lede rv tx-home-lede">부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
+<div class="wrap sec-duo">
+<section class="section sec-feature" id="biz">
+  ${head("biz", "부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준입니다.")}
   <div class="rows">
     ${by("biz").map((c) => row(c.slug)).join("\n    ")}
   </div>
 </section>
-
-<section class="section wrap" id="benefit">
-  ${head("benefit")}
+<section class="section sec-feature" id="benefit">
+  ${head("benefit", "한전 고효율 가전 구매 지원금을 품목·등급·복지 유형별로 계산합니다.")}
   <div class="rows">
     ${by("benefit").map((c) => row(c.slug)).join("\n    ")}
   </div>
 </section>
+</div>
 
-<section class="section wrap" id="bill">
+<section class="section wrap sec-list" id="bill">
   ${head("bill")}
   <div class="rows">
     ${by("bill").map((c) => row(c.slug)).join("\n    ")}
@@ -113,7 +112,6 @@ export function home(all) {
     ${by("wedding").map((c) => row(c.slug)).join("\n    ")}
   </div>
 </section>
-
 `;
 }
 

@@ -51,17 +51,17 @@ npm run serve   # 로컬 미리보기 http://localhost:4173
 | 간이과세자 부가세 | `docs/assets/simple-vat.js` 의 `YEAR`, `DUE`, `CARD`(공제율·한도·기한: 현행 2026-12-31까지 1.3%·1천만 원, 2026-08 개편안은 2027년분 1.2%·500만 원), `EFILE`(5천 원), 설명 카드(`src/calculators/simple-vat.mjs`)와 `test/simple-vat.test.mjs` | 매년 12월 세법 개정 통과 후, 1월 신고 전 국세청 안내 확인 |
 | 한전 고효율 가전 지원사업 | `docs/assets/kepco.js` 의 `YEAR`, `DEADLINE`, `BUDGET`(잔여예산·확인일), `TYPES`, `ITEMS`(등급·적용기준 시행일). 설명 카드(`src/calculators/kepco.mjs`)와 `test/kepco.test.mjs` | 매년 2월 새 공고 후(2025년 2-17, 2026년 2-9 시작). 12월에는 잔여예산을 주 1회 다시 확인 |
 
-## 디자인 (v2, 2026-12 리디자인)
+## 디자인 (v2, 2026-12 · Supanova Design Skill 적용)
 
-- 방향: 장식을 걷어내고 위계(제목 > 결과 숫자 > 설명)·여백·강조색 하나로 말한다. 토큰은 `docs/assets/site.css` 맨 위
-- 배경: 옅은 블루 화이트(`#f5f8fc`) + 순백 카드(1px 헤어라인, 낮은 그림자) / 토글 시 잉크 네이비 다크(`#0b1018`). OS 설정과 무관, 토글은 localStorage 저장
-- 폰트 Pretendard Variable(jsdelivr) · 강조색 Blue(`--accent` #2563eb, 다크 #6ea2ff) · 아이콘 Iconify Solar
-- 헤더: 폭 전체 sticky 글래스 바, 데스크톱은 검색창형 버튼(`#open-search`), 모바일은 아이콘. `[data-open-search]` 를 단 요소는 어디서든 검색을 연다
-- 홈: 히어로(검색 버튼 + 카테고리 칩) · 오늘 패널 · 나이 섹션 맨 위 생년월일 바 · 계산기 목록은 카드 그리드(`.rows`)
-- 계산기 페이지: 좌 도구 / 우 설명(7:5). 결과 첫 숫자(`.result-hero`)는 강조색 패널, 핵심 요약 카드도 강조색 테두리
-- 카드 클래스 `.bz` 는 예전 이름 그대로 쓰지만 이제 한 겹 카드다
-- 모션: 0.35s `cubic-bezier(.2,.8,.2,1)`, transform/opacity 만. 콘텐츠는 JS 없이도 보이고(`html.js` 일 때만 진입 애니메이션) reduced-motion 시 정지
-- 타이포: 한국어 `word-break: keep-all`, 헤드라인 800 굵기·자간 -0.04em, 숫자 tabular-nums
+- 스킬: [uxjoseph/supanova-design-skill](https://github.com/uxjoseph/supanova-design-skill) 의 redesign-skill 감사 순서와 soft-skill 컴포넌트 규칙. Tailwind CDN·단일 HTML 전제는 58쪽 정적 사이트라 `docs/assets/site.css` 토큰으로 옮겨 적용
+- Vibe: Clean Structural. 배경 라이트 블루 화이트(`#f5f8fc`) / 토글 시 네이비 다크(`#0a0f18`). OS 설정과 무관, 토글은 localStorage 저장
+- 폰트 Pretendard Variable(jsdelivr) · 강조색 1개 Blue(`--accent` #2d6bd6, 다크 #6c9ce8, 채도 80% 미만) · 아이콘 Iconify Solar
+- 컴포넌트: Double-Bezel 카드(`.bz`, 바깥 트레이 + 안쪽 코어) · pill CTA + 원형 화살표 · 플로팅 글래스 내비(z 40, 검색창형 버튼 `#open-search`) · 노이즈(z 60) · 메시 그라디언트 오브
+- 홈 레이아웃: Editorial Split 히어로(검색 버튼 + 카테고리 칩 / 오늘 패널) → 나이 Bento → 날짜 List → 연말정산 Split → 급여 Grid → 사업자·지원금 Duo → 생활비 List → 결혼 Grid. 이웃한 섹션은 다른 패턴. 섹션 제목 위에 eyebrow pill
+- `[data-open-search]` 를 단 요소는 어디서든 검색을 연다
+- 모션: 모든 전환 `0.5s cubic-bezier(.16,1,.3,1)` · 스크롤 진입 fadeInUp(blur) + 80ms 스태거(IntersectionObserver) · hover scale 1.02 / active 0.98. 콘텐츠는 JS 없이도 보이고(`html.js` 일 때만 진입 애니메이션) reduced-motion 시 정지
+- 타이포: 한국어 `word-break: keep-all`, 헤드라인 800 굵기, 본문 65ch, 숫자 tabular-nums, 문체는 합니다/하세요
+- 페이지: 좌 도구 / 우 설명(7:5), 모바일은 세로 스택. 결과 첫 숫자(`.result-hero`)는 강조색 패널
 
 ## 방문 통계 (GA4)
 

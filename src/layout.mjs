@@ -60,8 +60,10 @@ ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script
 </head>
 <body>
 <a class="sr-only" href="#main">본문 바로가기</a>
+<div class="orbs" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+<div class="noise" aria-hidden="true"></div>
 <header class="hdr">
-  <div class="hdr-in wrap">
+  <div class="hdr-in">
     <a class="brand" href="/" aria-label="${SITE.name} 홈"><span class="brand-mark" aria-hidden="true">날</span><span class="brand-txt">${SITE.name}</span></a>
     <nav class="nav" aria-label="카테고리">
       <a href="/#age" ${nav === "age" ? 'aria-current="page"' : ""}>나이·띠</a>

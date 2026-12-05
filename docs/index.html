@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://code.iconify.design" crossorigin>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2298882938781262" crossorigin="anonymous"></script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css?v=mxanrurb">
+<link rel="stylesheet" href="/assets/site.css?v=mxao6mj6">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
 <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"날셈","url":"https://nalsem.suik.me","inLanguage":"ko","description":"나이·날짜·음력 생활계산기","publisher":{"@type":"Organization","name":"날셈","url":"https://nalsem.suik.me","logo":"https://nalsem.suik.me/assets/og.png","sameAs":["https://github.com/revenue/nalsem"]}}</script>
@@ -43,8 +43,10 @@
 </head>
 <body>
 <a class="sr-only" href="#main">본문 바로가기</a>
+<div class="orbs" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+<div class="noise" aria-hidden="true"></div>
 <header class="hdr">
-  <div class="hdr-in wrap">
+  <div class="hdr-in">
     <a class="brand" href="/" aria-label="날셈 홈"><span class="brand-mark" aria-hidden="true">날</span><span class="brand-txt">날셈</span></a>
     <nav class="nav" aria-label="카테고리">
       <a href="/#age" >나이·띠</a>
@@ -69,7 +71,7 @@
     <div>
       <span class="eyebrow rise"><span class="dot" aria-hidden="true"></span>생활계산기 <b>53종</b> · 가입 없이 무료</span>
       <h1 class="rise d1">나이도 날짜도 음력도<br>한 번에 <em>셈하기</em></h1>
-      <p class="lede rise d2">만나이부터 디데이, 음력 변환, 연말정산과 퇴직금까지. 필요한 숫자를 입력하는 순간 바로 보여드려요.</p>
+      <p class="lede rise d2">만나이부터 디데이, 음력 변환, 연말정산과 퇴직금까지. 입력하는 즉시 필요한 숫자를 계산합니다.</p>
       <button class="hero-search rise d3" type="button" data-open-search aria-label="계산기 검색"><iconify-icon icon="solar:magnifier-linear"></iconify-icon><span>어떤 계산이 필요하세요? 만나이, 퇴직금, 음력…</span><kbd>/</kbd></button>
       <nav class="cat-chips rise d3" aria-label="카테고리 바로가기">
         <a href="#age">나이·띠·사람 <small>16</small></a><a href="#date">날짜·음력 <small>15</small></a><a href="#tax">연말정산 <small>4</small></a><a href="#pay">급여·인건비 <small>7</small></a><a href="#biz">사업자 세금 <small>1</small></a><a href="#benefit">생활 지원금 <small>1</small></a><a href="#bill">전기요금·생활비 <small>6</small></a><a href="#wedding">결혼 준비 <small>3</small></a>
@@ -88,10 +90,10 @@
 </section>
 
 <section class="section wrap" id="age">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:user-rounded-linear"></iconify-icon></span>나이·띠·사람</h2><span class="count">계산기 16개</span></div>
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:user-rounded-linear" aria-hidden="true"></iconify-icon>계산기 16개</span><h2>나이·띠·사람</h2></div>
 
   <form class="birth-bar bz rv" id="quick" autocomplete="off">
-    <div><p class="bb-t">내 생년월일로 한 번에 보기 <span class="who" id="who"></span></p><p class="bb-s">입력하면 아래 나이·띠·사람 카드 9개가 함께 계산됩니다. 값은 이 기기에만 저장돼요.</p></div>
+    <div><p class="bb-t">내 생년월일로 한 번에 보기 <span class="who" id="who"></span></p><p class="bb-s">입력하면 아래 나이·띠·사람 카드 9개가 함께 계산됩니다. 값은 이 기기에만 저장됩니다.</p></div>
     <div><div class="field" id="qb">
   <label for="qb-y">생년월일</label>
   <div class="ymd">
@@ -131,8 +133,8 @@
   </div>
 </section>
 
-<section class="section wrap" id="date">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:calendar-linear"></iconify-icon></span>날짜·음력</h2><span class="count">계산기 15개</span></div>
+<section class="section wrap sec-list" id="date">
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:calendar-linear" aria-hidden="true"></iconify-icon>계산기 15개</span><h2>날짜·음력</h2></div>
   <div class="rows">
     <a class="rv" href="/d-day/"><div><div class="t">디데이 계산기</div><p class="sub">오늘부터 그날까지 며칠</p></div></a>
     <a class="rv" href="/solar-to-lunar/"><div><div class="t">양력을 음력으로 변환</div><p class="sub">양력 생일의 음력 날짜와 간지</p></div><span class="live" id="l-lunar"></span></a>
@@ -149,9 +151,8 @@
   </div>
 </section>
 
-<section class="section wrap" id="tax">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:document-text-linear"></iconify-icon></span>연말정산</h2><span class="count">계산기 4개</span></div>
-  <p class="lede rv tx-home-lede">맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
+<section class="section wrap sec-split" id="tax">
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:document-text-linear" aria-hidden="true"></iconify-icon>계산기 4개</span><h2>연말정산</h2><p class="sec-lede">맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p></div>
   <div class="rows">
     <a class="rv" href="/dual-income/"><div><div class="t">맞벌이 연말정산 몰아주기 계산기</div><p class="sub">부양가족·의료비·12월 카드를 누구에게</p></div></a>
     <a class="rv" href="/dual-income-dependents/"><div><div class="t">맞벌이 부양가족 누구에게 올릴까</div><p class="sub">자녀·부모님 기본공제를 남편? 아내?</p></div></a>
@@ -161,7 +162,7 @@
 </section>
 
 <section class="section wrap" id="pay">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:wallet-money-linear"></iconify-icon></span>급여·인건비</h2><span class="count">계산기 7개</span></div>
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:wallet-money-linear" aria-hidden="true"></iconify-icon>계산기 7개</span><h2>급여·인건비</h2></div>
   <div class="rows">
     <a class="rv" href="/alba-pay/"><div><div class="t">2027 알바 인건비 계산기</div><p class="sub">주휴·가산·4대보험까지 사장님 월 비용</p></div></a>
     <a class="rv" href="/juhyu-pay/"><div><div class="t">2027 주휴수당 계산기</div><p class="sub">1주·한 달 주휴수당과 주휴 포함 월급</p></div></a>
@@ -173,23 +174,23 @@
   </div>
 </section>
 
-<section class="section wrap" id="biz">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:shop-linear"></iconify-icon></span>사업자 세금</h2><span class="count">계산기 1개</span></div>
-  <p class="lede rv tx-home-lede">부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
+<div class="wrap sec-duo">
+<section class="section sec-feature" id="biz">
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:shop-linear" aria-hidden="true"></iconify-icon>계산기 1개</span><h2>사업자 세금</h2><p class="sec-lede">부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준입니다.</p></div>
   <div class="rows">
     <a class="rv" href="/simple-vat/"><div><div class="t">간이과세자 부가세 계산기 (납부면제 판정)</div><p class="sub">1월 부가세 0원인지, 내야 하면 얼마인지</p></div></a>
   </div>
 </section>
-
-<section class="section wrap" id="benefit">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:gift-linear"></iconify-icon></span>생활 지원금</h2><span class="count">계산기 1개</span></div>
+<section class="section sec-feature" id="benefit">
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:gift-linear" aria-hidden="true"></iconify-icon>계산기 1개</span><h2>생활 지원금</h2><p class="sec-lede">한전 고효율 가전 구매 지원금을 품목·등급·복지 유형별로 계산합니다.</p></div>
   <div class="rows">
     <a class="rv" href="/kepco-appliance/"><div><div class="t">한전 고효율 가전 지원금 계산기</div><p class="sub">복지할인 가구, 가전 사면 얼마 돌려받나</p></div></a>
   </div>
 </section>
+</div>
 
-<section class="section wrap" id="bill">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:bolt-linear"></iconify-icon></span>전기요금·생활비</h2><span class="count">계산기 6개</span></div>
+<section class="section wrap sec-list" id="bill">
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:bolt-linear" aria-hidden="true"></iconify-icon>계산기 6개</span><h2>전기요금·생활비</h2></div>
   <div class="rows">
     <a class="rv" href="/heater-electricity/"><div><div class="t">전기장판·난방기 전기요금 계산기</div><p class="sub">전기장판·히터·가습기, 한 달 전기세 얼마</p></div></a>
     <a class="rv" href="/sebaetdon/"><div><div class="t">2027 설 세뱃돈 계산기</div><p class="sub">조카 나이대별 세뱃돈·부모님 용돈과 설 지출 합계</p></div></a>
@@ -201,14 +202,13 @@
 </section>
 
 <section class="section wrap" id="wedding">
-  <div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:heart-linear"></iconify-icon></span>결혼 준비</h2><span class="count">계산기 3개</span></div>
+  <div class="section-head rv"><span class="sec-eyebrow"><iconify-icon icon="solar:heart-linear" aria-hidden="true"></iconify-icon>계산기 3개</span><h2>결혼 준비</h2></div>
   <div class="rows">
     <a class="rv" href="/wedding-meal/"><div><div class="t">결혼식 식대·축의금 계산기</div><p class="sub">보증인원·식사 인원으로 식대와 축의금 손익</p></div></a>
     <a class="rv" href="/wedding-split/"><div><div class="t">결혼 비용 양가 분담 계산기</div><p class="sub">항목별 분담 방식과 누가 얼마를 보낼지</p></div></a>
     <a class="rv" href="/wedding-payment/"><div><div class="t">결혼 준비 결제 일정 계산기</div><p class="sub">계약금·중도금·잔금 D-day와 달마다 낼 돈</p></div></a>
   </div>
 </section>
-
 
 </main>
 <footer class="ftr">
@@ -220,8 +220,8 @@
   </div>
 </footer>
 <script src="/assets/vendor/korean-lunar-calendar.min.js"></script>
-<script src="/assets/calc.js?v=mxanrurb"></script>
-<script src="/assets/site.js?v=mxanrurb"></script>
+<script src="/assets/calc.js?v=mxao6mj6"></script>
+<script src="/assets/site.js?v=mxao6mj6"></script>
 
 
 <script>(function(){"use strict";
