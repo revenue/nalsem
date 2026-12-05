@@ -30,31 +30,33 @@
 <meta name="twitter:title" content="인디언식 이름 짓기 | 날셈">
 <meta name="twitter:description" content="인디언식 이름 짓기. 생년월일 숫자 조합으로 만드는 재미있는 이름 생성기.">
 <meta name="twitter:image" content="https://nalsem.suik.me/assets/og.png">
-<meta name="theme-color" content="#e6f0fb">
+<meta name="theme-color" content="#0b0b10">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://code.iconify.design" crossorigin>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2298882938781262" crossorigin="anonymous"></script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css?v=mx55q9eu">
-<script>try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<link rel="stylesheet" href="/assets/site.css?v=mxaqg0gh">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="light")document.documentElement.dataset.theme="light";}catch(e){}</script>
 <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"인디언식 이름 짓기","url":"https://nalsem.suik.me/indian-name/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","browserRequirements":"Requires JavaScript","inLanguage":"ko","description":"인디언식 이름 짓기. 생년월일 숫자 조합으로 만드는 재미있는 이름 생성기.","dateModified":"2026-11-26","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"날셈","url":"https://nalsem.suik.me","logo":"https://nalsem.suik.me/assets/og.png","sameAs":["https://github.com/revenue/nalsem"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"인디언식 이름 짓기","url":"https://nalsem.suik.me/indian-name/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","browserRequirements":"Requires JavaScript","inLanguage":"ko","description":"인디언식 이름 짓기. 생년월일 숫자 조합으로 만드는 재미있는 이름 생성기.","dateModified":"2026-12-02","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"publisher":{"@type":"Organization","name":"날셈","url":"https://nalsem.suik.me","logo":"https://nalsem.suik.me/assets/og.png","sameAs":["https://github.com/revenue/nalsem"]}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://nalsem.suik.me/"},{"@type":"ListItem","position":2,"name":"나이·띠·사람","item":"https://nalsem.suik.me/#age"},{"@type":"ListItem","position":3,"name":"인디언식 이름 짓기","item":"https://nalsem.suik.me/indian-name/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"이 표에 대해는 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"실제 아메리카 원주민 작명 문화와는 관계없는 인터넷 놀이입니다. 이름은 연도 끝자리(형용사) + 월(명사) + 일(수식구) 순서로 붙입니다."}}]}</script>
 </head>
 <body>
+<a class="sr-only" href="#main">본문 바로가기</a>
 <div class="orbs" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
 <div class="noise" aria-hidden="true"></div>
 <header class="hdr">
-  <div class="pill">
-    <a class="brand" href="/" aria-label="날셈 홈"><span class="brand-mark" aria-hidden="true">날</span>날셈</a>
+  <div class="hdr-in">
+    <a class="family" href="https://suik.me/">suik.me</a><span class="family-sep" aria-hidden="true">/</span>
+    <a class="brand" href="/" aria-label="날셈 홈"><span class="brand-mark" aria-hidden="true">날</span><span class="brand-txt">날셈</span></a>
     <nav class="nav" aria-label="카테고리">
       <a href="/#age" aria-current="page">나이·띠</a>
       <a href="/#date" >날짜·음력</a>
       <a href="/#tax" >연말정산</a>
     </nav>
     <div class="hdr-right">
-      <button class="icon-btn" id="open-search" type="button" aria-label="계산기 검색 (/)"><iconify-icon icon="solar:magnifier-linear"></iconify-icon></button>
+      <button class="search-trigger" id="open-search" type="button" aria-label="계산기 검색 (/)"><iconify-icon icon="solar:magnifier-linear"></iconify-icon><span>계산기 검색</span><kbd>/</kbd></button>
       <button class="icon-btn" id="toggle-theme" type="button" aria-label="라이트/다크 전환"><iconify-icon icon="solar:sun-linear" id="theme-icon"></iconify-icon></button>
     </div>
   </div>
@@ -65,7 +67,7 @@
     <div class="search-list" id="search-list"></div>
   </form>
 </dialog>
-<main>
+<main id="main">
 <article class="page wrap">
   <nav class="crumb" aria-label="경로"><a href="/">홈</a><span class="sep">/</span><a href="/#age">나이·띠·사람</a></nav>
   <h1>인디언식 이름 짓기</h1>
@@ -85,7 +87,7 @@
       <div class="result" id="result" hidden></div>
     </section>
     <aside class="aside">
-      <div class="card bz summary"><h2>핵심 요약</h2><p>인디언식 이름 짓기. 생년월일 숫자 조합으로 만드는 재미있는 이름 생성기.</p><p class="src">날셈 · 최종 수정 2026-11-26 · 계산은 브라우저에서 실시간</p></div>
+      <div class="card bz summary"><h2>핵심 요약</h2><p>인디언식 이름 짓기. 생년월일 숫자 조합으로 만드는 재미있는 이름 생성기.</p><p class="src">날셈 · 최종 수정 2026-12-02 · 계산은 브라우저에서 실시간</p></div>
       <div class="card bz"><h2>이 표에 대해</h2><p>실제 아메리카 원주민 작명 문화와는 관계없는 인터넷 놀이입니다. 이름은 연도 끝자리(형용사) + 월(명사) + 일(수식구) 순서로 붙입니다.</p></div>
       
       <div class="card bz"><h2>함께 보기</h2><div class="related"><a href="/joseon-name/">조선식 이름 짓기<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></a><a href="/birthyear-zodiac/">출생년도별 띠<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></a></div></div>
@@ -93,16 +95,21 @@
   </div>
 </article>
 </main>
+<section class="family-sec wrap" aria-label="suik.me의 다른 서비스">
+  <h2>suik.me의 <em>다른 것들</em></h2>
+  <div class="more"><a href="https://gamtori.suik.me/" style="--c:#ff9f2e"><b>겜토리</b><span>보드게임 · gamtori.suik.me</span><i></i></a><a href="https://rustshine.suik.me/" style="--c:#e0612b"><b>Rust &amp; Shine</b><span>녹 벗기기 방치형 · rustshine.suik.me</span><i></i></a><a href="https://colorstroke.suik.me/" style="--c:#ff4d7d"><b>Color Stroke</b><span>색 한붓그리기 퍼즐 · colorstroke.suik.me</span><i></i></a><a href="https://oneline.suik.me/" style="--c:#2fc48d"><b>한붓그리기</b><span>Bend Line · Room Run · oneline.suik.me</span><i></i></a><a href="https://bizcheck.suik.me/" style="--c:#6b7bff"><b>거래처 지킴이</b><span>거래처 휴·폐업 알림 · bizcheck.suik.me</span><i></i></a><a href="https://suik.me/" style="--c:#f6f3ee"><b>suik.me</b><span>전체 보기</span><i></i></a></div>
+</section>
 <footer class="ftr">
   <div class="wrap">
+    <p class="ftr-brand"><span class="brand-mark" aria-hidden="true">날</span>날셈 <small>나이·날짜·음력 생활계산기 · 계산은 모두 브라우저 안에서</small></p>
     <nav class="ftr-nav" aria-label="사이트 정보"><a href="/about/">사이트 소개</a><a href="/privacy/"><b>개인정보처리방침</b></a><a href="/contact/">문의</a></nav>
     <p>연말정산 계산기는 2026년 귀속 소득세법·조세특례제한법 기준 추정이며, 실제 세액은 홈택스에서 확인하세요. 간이과세자 부가세 계산기는 2026년 귀속 부가가치세법 기준 참고용 추정이며 세무 상담·신고 대리를 하지 않습니다. 음력 변환은 한국천문연구원 음양력 자료를 따르는 <a href="https://github.com/usingsky/korean_lunar_calendar_js" rel="noopener">korean-lunar-calendar</a>(MIT)를 사용합니다. 띠궁합·삼재·손없는 날은 민속 참고 자료이며, 법률·행정 판단은 관련 기관에서 확인하세요.</p>
     <p>© 2026 날셈. 모든 계산은 브라우저 안에서 처리되며 입력값은 서버로 전송되지 않습니다.</p>
   </div>
 </footer>
 <script src="/assets/vendor/korean-lunar-calendar.min.js"></script>
-<script src="/assets/calc.js?v=mx55q9eu"></script>
-<script src="/assets/site.js?v=mx55q9eu"></script>
+<script src="/assets/calc.js?v=mxaqg0gh"></script>
+<script src="/assets/site.js?v=mxaqg0gh"></script>
 
 
 <script>(function(){"use strict";

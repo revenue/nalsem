@@ -3,12 +3,12 @@
   "use strict";
   const root = document.documentElement;
   const tBtn = document.getElementById("toggle-theme");
-  const syncIcon = () => { const i = document.getElementById("theme-icon"); if (i) i.setAttribute("icon", root.dataset.theme === "dark" ? "solar:sun-linear" : "solar:moon-linear"); };
+  const syncIcon = () => { const i = document.getElementById("theme-icon"); if (i) i.setAttribute("icon", root.dataset.theme === "light" ? "solar:moon-linear" : "solar:sun-linear"); };
   syncIcon();
   tBtn && tBtn.addEventListener("click", () => {
-    if (root.dataset.theme === "dark") delete root.dataset.theme; else root.dataset.theme = "dark";
-    try { localStorage.setItem("theme", root.dataset.theme || "light"); } catch (e) {}
-    N.track("theme_toggle", { theme: root.dataset.theme || "light" });
+    if (root.dataset.theme === "light") delete root.dataset.theme; else root.dataset.theme = "light";
+    try { localStorage.setItem("theme", root.dataset.theme || "dark"); } catch (e) {}
+    N.track("theme_toggle", { theme: root.dataset.theme || "dark" });
     syncIcon();
   });
 
@@ -23,6 +23,7 @@
   const dlg = document.getElementById("search"), input = document.getElementById("search-input"), list = document.getElementById("search-list");
   const open = () => { if (!dlg.open) { dlg.showModal(); input.value = ""; render(""); input.focus(); N.track("search_open"); } };
   document.getElementById("open-search").addEventListener("click", open);
+  document.querySelectorAll("[data-open-search]").forEach((b) => b.addEventListener("click", open));
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
     if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); open(); }
