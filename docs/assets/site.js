@@ -23,6 +23,7 @@
   const dlg = document.getElementById("search"), input = document.getElementById("search-input"), list = document.getElementById("search-list");
   const open = () => { if (!dlg.open) { dlg.showModal(); input.value = ""; render(""); input.focus(); N.track("search_open"); } };
   document.getElementById("open-search").addEventListener("click", open);
+  document.querySelectorAll("[data-open-search]").forEach((b) => b.addEventListener("click", open));
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
     if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); open(); }

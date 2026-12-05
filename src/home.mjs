@@ -7,6 +7,9 @@ export function home(all) {
   const row = (slug, live = "") => { const c = find(slug); return `<a class="rv" href="/${c.slug}/"><div><div class="t">${c.title}</div><p class="sub">${c.short}</p></div>${live ? `<span class="live" id="${live}"></span>` : ""}</a>`; };
   // 생년월일과 연동되는 카드: 제목 + 결과 한 줄. 링크는 ?d= 를 달고 이동
   const lk = (slug, label) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${label || c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
+  const ICO = { age: "user-rounded", date: "calendar", tax: "document-text", biz: "shop", benefit: "gift", bill: "bolt", pay: "wallet-money", wedding: "heart" };
+  const head = (cat) => `<div class="section-head rv"><h2><span class="sec-ico" aria-hidden="true"><iconify-icon icon="solar:${ICO[cat]}-linear"></iconify-icon></span>${CATS[cat].name}</h2><span class="count">계산기 ${by(cat).length}개</span></div>`;
+  const ORDER = ["age", "date", "tax", "pay", "biz", "benefit", "bill", "wedding"];
   const linked = ["age", "man-age", "birthyear-zodiac", "zodiac-gap", "adult", "school", "samjae", "indian-name", "joseon-name"];
   const tables = ["age-table", "age-terms", "zodiac-age", "birthyear-age", "student-age", "today"];
   const dateRows = ["d-day", "solar-to-lunar", "lunar-to-solar", "lunar-yearly", "today-lunar", "anniversary", "date-add", "date-diff", "suneung", "holidays", "son-eomneun-nal", "baby-100"];
@@ -14,16 +17,16 @@ export function home(all) {
   return `<section class="hero wrap">
   <div class="hero-grid">
     <div>
-      <span class="eyebrow rise"><iconify-icon icon="solar:calendar-linear"></iconify-icon> 생활계산기 ${all.length}종</span>
+      <span class="eyebrow rise"><span class="dot" aria-hidden="true"></span>생활계산기 <b>${all.length}종</b> · 가입 없이 무료</span>
       <h1 class="rise d1">나이도 날짜도 음력도<br>한 번에 <em>셈하기</em></h1>
-      <p class="lede rise d2">만나이부터 디데이, 양력 음력 변환까지. 생년월일 하나로 오늘 필요한 숫자를 바로 봅니다.</p>
-      <form class="quick rise d3" id="quick" autocomplete="off">
-        ${ymd("qb", "생년월일", "입력하면 아래 나이·띠·사람 항목 전부가 함께 계산됩니다")}
-        <div class="result" id="quick-result" hidden></div>
-      </form>
+      <p class="lede rise d2">만나이부터 디데이, 음력 변환, 연말정산과 퇴직금까지. 필요한 숫자를 입력하는 순간 바로 보여드려요.</p>
+      <button class="hero-search rise d3" type="button" data-open-search aria-label="계산기 검색"><iconify-icon icon="solar:magnifier-linear"></iconify-icon><span>어떤 계산이 필요하세요? 만나이, 퇴직금, 음력…</span><kbd>/</kbd></button>
+      <nav class="cat-chips rise d3" aria-label="카테고리 바로가기">
+        ${ORDER.filter((k) => by(k).length).map((k) => `<a href="#${k}">${CATS[k].name} <small>${by(k).length}</small></a>`).join("")}
+      </nav>
     </div>
     <div class="today-panel bz bz-in rise d3" aria-label="오늘">
-      <p class="lbl">오늘</p>
+      <p class="lbl"><iconify-icon icon="solar:calendar-mark-linear"></iconify-icon>오늘</p>
       <p class="big" id="t-solar"></p>
       <div class="row"><span>음력</span><b id="t-lunar"></b></div>
       <div class="row"><span>간지</span><b id="t-ganji"></b></div>
@@ -35,9 +38,12 @@ export function home(all) {
 </section>
 
 <section class="section wrap" id="age">
-  <div class="section-head rv"><h2>${CATS.age.name}</h2><span class="count">${by("age").length}개</span></div>
+  ${head("age")}
 
-  <h3 class="sub-head rv">내 생년월일로 보기 <span class="who" id="who"></span></h3>
+  <form class="birth-bar bz rv" id="quick" autocomplete="off">
+    <div><p class="bb-t">내 생년월일로 한 번에 보기 <span class="who" id="who"></span></p><p class="bb-s">입력하면 아래 나이·띠·사람 카드 9개가 함께 계산됩니다. 값은 이 기기에만 저장돼요.</p></div>
+    <div>${ymd("qb", "생년월일")}<div class="result" id="quick-result" hidden></div></div>
+  </form>
   <div class="lks">
     ${linked.map((s) => lk(s)).join("\n    ")}
     <div class="lk bz rv lk-form" data-slug="zodiac-match">
@@ -53,52 +59,8 @@ export function home(all) {
   </div>
 </section>
 
-<section class="section wrap" id="tax">
-  <div class="section-head rv"><h2>${CATS.tax.name}</h2><span class="count">${by("tax").length}개</span></div>
-  <p class="lede rv tx-home-lede">맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
-  <div class="rows">
-    ${["dual-income", "dual-income-dependents", "dual-income-medical", "dual-income-card"].map((s) => row(s)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="biz">
-  <div class="section-head rv"><h2>${CATS.biz.name}</h2><span class="count">${by("biz").length}개</span></div>
-  <p class="lede rv tx-home-lede">부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
-  <div class="rows">
-    ${by("biz").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="benefit">
-  <div class="section-head rv"><h2>${CATS.benefit.name}</h2><span class="count">${by("benefit").length}개</span></div>
-  <div class="rows">
-    ${by("benefit").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="bill">
-  <div class="section-head rv"><h2>${CATS.bill.name}</h2><span class="count">${by("bill").length}개</span></div>
-  <div class="rows">
-    ${by("bill").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="pay">
-  <div class="section-head rv"><h2>${CATS.pay.name}</h2><span class="count">${by("pay").length}개</span></div>
-  <div class="rows">
-    ${by("pay").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="wedding">
-  <div class="section-head rv"><h2>${CATS.wedding.name}</h2><span class="count">${by("wedding").length}개</span></div>
-  <div class="rows">
-    ${by("wedding").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
 <section class="section wrap" id="date">
-  <div class="section-head rv"><h2>${CATS.date.name}</h2><span class="count">${by("date").length}개</span></div>
+  ${head("date")}
   <div class="rows">
     ${row("d-day")}
     ${row("solar-to-lunar", "l-lunar")}
@@ -107,6 +69,51 @@ export function home(all) {
     ${dateRows.filter((s) => !["d-day", "solar-to-lunar", "suneung", "holidays"].includes(s)).map((s) => row(s)).join("\n    ")}
   </div>
 </section>
+
+<section class="section wrap" id="tax">
+  ${head("tax")}
+  <p class="lede rv tx-home-lede">맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
+  <div class="rows">
+    ${["dual-income", "dual-income-dependents", "dual-income-medical", "dual-income-card"].map((s) => row(s)).join("\n    ")}
+  </div>
+</section>
+
+<section class="section wrap" id="pay">
+  ${head("pay")}
+  <div class="rows">
+    ${by("pay").map((c) => row(c.slug)).join("\n    ")}
+  </div>
+</section>
+
+<section class="section wrap" id="biz">
+  ${head("biz")}
+  <p class="lede rv tx-home-lede">부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
+  <div class="rows">
+    ${by("biz").map((c) => row(c.slug)).join("\n    ")}
+  </div>
+</section>
+
+<section class="section wrap" id="benefit">
+  ${head("benefit")}
+  <div class="rows">
+    ${by("benefit").map((c) => row(c.slug)).join("\n    ")}
+  </div>
+</section>
+
+<section class="section wrap" id="bill">
+  ${head("bill")}
+  <div class="rows">
+    ${by("bill").map((c) => row(c.slug)).join("\n    ")}
+  </div>
+</section>
+
+<section class="section wrap" id="wedding">
+  ${head("wedding")}
+  <div class="rows">
+    ${by("wedding").map((c) => row(c.slug)).join("\n    ")}
+  </div>
+</section>
+
 `;
 }
 

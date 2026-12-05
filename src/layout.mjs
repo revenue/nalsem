@@ -48,29 +48,28 @@ ${keywords.length ? `<meta name="keywords" content="${esc(keywords.join(", "))}"
 <meta name="twitter:title" content="${esc(fullTitle)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${SITE.url}/assets/og.png">
-<meta name="theme-color" content="#e6f0fb">
+<meta name="theme-color" content="#f5f8fc">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://code.iconify.design" crossorigin>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2298882938781262" crossorigin="anonymous"></script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css?v=${V}">
-<script>try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
 <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
 ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
 </head>
 <body>
-<div class="orbs" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
-<div class="noise" aria-hidden="true"></div>
+<a class="sr-only" href="#main">본문 바로가기</a>
 <header class="hdr">
-  <div class="pill">
-    <a class="brand" href="/" aria-label="${SITE.name} 홈"><span class="brand-mark" aria-hidden="true">날</span>${SITE.name}</a>
+  <div class="hdr-in wrap">
+    <a class="brand" href="/" aria-label="${SITE.name} 홈"><span class="brand-mark" aria-hidden="true">날</span><span class="brand-txt">${SITE.name}</span></a>
     <nav class="nav" aria-label="카테고리">
       <a href="/#age" ${nav === "age" ? 'aria-current="page"' : ""}>나이·띠</a>
       <a href="/#date" ${nav === "date" ? 'aria-current="page"' : ""}>날짜·음력</a>
       <a href="/#tax" ${nav === "tax" ? 'aria-current="page"' : ""}>연말정산</a>
     </nav>
     <div class="hdr-right">
-      <button class="icon-btn" id="open-search" type="button" aria-label="계산기 검색 (/)">${ICON.search}</button>
+      <button class="search-trigger" id="open-search" type="button" aria-label="계산기 검색 (/)">${ICON.search}<span>계산기 검색</span><kbd>/</kbd></button>
       <button class="icon-btn" id="toggle-theme" type="button" aria-label="라이트/다크 전환">${ICON.theme}</button>
     </div>
   </div>
@@ -81,11 +80,12 @@ ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script
     <div class="search-list" id="search-list"></div>
   </form>
 </dialog>
-<main>
+<main id="main">
 ${body}
 </main>
 <footer class="ftr">
   <div class="wrap">
+    <p class="ftr-brand"><span class="brand-mark" aria-hidden="true">날</span>${SITE.name} <small>${SITE.tagline} · 계산은 모두 브라우저 안에서</small></p>
     <nav class="ftr-nav" aria-label="사이트 정보"><a href="/about/">사이트 소개</a><a href="/privacy/"><b>개인정보처리방침</b></a><a href="/contact/">문의</a></nav>
     <p>연말정산 계산기는 2026년 귀속 소득세법·조세특례제한법 기준 추정이며, 실제 세액은 홈택스에서 확인하세요. 간이과세자 부가세 계산기는 2026년 귀속 부가가치세법 기준 참고용 추정이며 세무 상담·신고 대리를 하지 않습니다. 음력 변환은 한국천문연구원 음양력 자료를 따르는 <a href="https://github.com/usingsky/korean_lunar_calendar_js" rel="noopener">korean-lunar-calendar</a>(MIT)를 사용합니다. 띠궁합·삼재·손없는 날은 민속 참고 자료이며, 법률·행정 판단은 관련 기관에서 확인하세요.</p>
     <p>© ${new Date().getFullYear()} ${SITE.name}. 모든 계산은 브라우저 안에서 처리되며 입력값은 서버로 전송되지 않습니다.</p>
