@@ -2,6 +2,8 @@
 // 계산은 docs/assets/tax.js(엔진)와 docs/assets/tax-ui.js(화면)가 브라우저 안에서 한다. 금액 입력값은 주소·통계·저장소에 넣지 않는다.
 // 세법 출처·확인 날짜: 본부 저장소 ventures/nalsem-dual-income/tax-rules.md (2026-11-21 대조)
 // 예시 가구의 숫자는 tax.js 로 계산한 값이다(test/tax.test.mjs 의 "설명 카드 예시" 테스트가 다시 확인한다).
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { ARROW } from "../layout.mjs";
 import { COUPANG_DISCLOSURE, hasLinks, pickCard } from "../affiliate.mjs";
 
@@ -200,6 +202,66 @@ const MISTAKES = {
     ]), `${SRC.card}, ${SRC.nts}`),
 };
 
+// 연봉 조합별 표(2026-12-16, 방문자 늘리기: 긴 질문형 검색어 대응). 숫자는 빌드 때 tax.js 엔진으로 계산한다(test/tax.test.mjs "연봉 조합 표"가 다시 확인).
+const TX = {};
+vm.createContext(TX);
+vm.runInContext(readFileSync(new URL("../../docs/assets/tax.js", import.meta.url), "utf8"), TX, { filename: "tax.js" });
+export const PAIRS = [[40, 30], [50, 50], [60, 40], [70, 30], [80, 40], [100, 50]];
+const manw = (won) => Math.round(won / 10_000);
+const pairLabel = ([a, b]) => `${a.toLocaleString("ko-KR")}만 / ${b.toLocaleString("ko-KR")}만`;
+export function depRow(pair, dep) {
+  const r = TX.TAX.optimize({ spouses: [{ salary: pair[0] * 1e6 }, { salary: pair[1] * 1e6 }], deps: [dep] });
+  const gain = manw(r.diffVsWorst);
+  return { gain, to: gain < 1 ? "누구든 같음" : r.best.assign[0] === 0 ? "연봉 높은 쪽" : "연봉 낮은 쪽" };
+}
+export function medRow(pair, amount) {
+  const r = TX.TAX.optimize({ spouses: [{ salary: pair[0] * 1e6 }, { salary: pair[1] * 1e6 }], deps: [], plannedMedicalCouple: [0, amount] });
+  const gain = manw(r.diffVsWorst);
+  return { gain, payer: gain < 1 ? "누구든 같음" : r.best.plannedPayer[0] === 1 ? "배우자 본인" : "연봉 높은 쪽" };
+}
+const TH = (cols) => `<thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>`;
+const cell = (x) => `${x.to || x.payer}${x.gain >= 1 ? ` <small>(약 ${x.gain}만 원)</small>` : ""}`;
+const DEP_TABLE = (() => {
+  const rows = PAIRS.map((p) => `<tr><td>${pairLabel(p)}</td><td>${cell(depRow(p, { rel: "child", birthYear: 2016 }))}</td><td>${cell(depRow(p, { rel: "parent", birthYear: 1955 }))}</td></tr>`).join("");
+  return `<div class="tbl-wrap"><table class="tbl">${TH(["총급여 (높은 쪽 / 낮은 쪽)", "10살 자녀 1명", "71세 부모님 1명"])}<tbody>${rows}</tbody></table></div>`;
+})();
+const MED_TABLE = (() => {
+  const rows = PAIRS.map((p) => `<tr><td>${pairLabel(p)}</td><td>${cell(medRow(p, 3_000_000))}</td><td>${cell(medRow(p, 8_000_000))}</td></tr>`).join("");
+  return `<div class="tbl-wrap"><table class="tbl">${TH(["총급여 (높은 쪽 / 낮은 쪽)", "300만 원", "800만 원"])}<tbody>${rows}</tbody></table></div>`;
+})();
+const PAIR_NOTE = "괄호 안 금액은 가장 불리하게 정할 때보다 부부 합산으로 덜 내는 세금(지방소득세 포함)입니다. 다른 공제가 없는 부부를 가정해 날셈 계산기 엔진으로 계산했습니다. 가족·카드·보험료가 있으면 결과가 달라지니 위 계산기에 넣어 보세요.";
+const TABLES = {
+  deps: card("연봉 조합별로 보면: 자녀·부모님은 누구에게", DEP_TABLE + UL([
+      "<b>두 사람이 같은 세율 구간이면 누구에게 올려도 거의 같습니다.</b> 총급여 5,000만/5,000만 원, 6,000만/4,000만 원 부부는 차이가 1만 원도 안 됩니다.",
+      "<b>세율 구간이 다르면 높은 쪽이 유리합니다.</b> 같은 150만 원 공제가 24% 구간에서는 15% 구간보다 세금을 더 줄입니다. 70세 이상 부모님은 경로우대 100만 원이 더해져 차이가 더 큽니다.",
+      "<b>같은 15% 구간이어도 한쪽 세금이 적으면 차이가 납니다</b>(4,000만/3,000만 원). 낮은 쪽은 공제를 받아도 줄일 세금이 모자라 일부가 사라집니다.",
+    ]) + `<p class="note">${PAIR_NOTE}</p>`),
+  medical: card("연봉 조합별로 보면: 배우자 의료비는 누가 결제할까", P("배우자(연봉 낮은 쪽) 본인의 병원비를 앞으로 낼 때, 배우자 본인 카드로 낼지 연봉 높은 쪽이 낼지 계산했습니다.") + MED_TABLE + UL([
+      "<b>300만 원 정도면 보통 배우자 본인이 내는 편이 낫습니다.</b> 의료비 공제 문턱(총급여의 3%)이 낮은 쪽이 더 많이 공제받기 때문입니다.",
+      "<b>배우자 총급여가 3,000만 원쯤으로 낮고 금액이 800만 원처럼 크면 뒤집힙니다.</b> 연봉 낮은 쪽은 공제받을 세금이 모자라 공제가 사라지고, 연봉 높은 쪽이 내면 '배우자를 위해 낸 의료비'로 전부 쓰입니다.",
+      "이미 낸 의료비는 낸 사람 것으로 고정입니다. 이 표는 앞으로 낼 돈의 결제자를 고를 때만 씁니다.",
+    ]) + `<p class="note">${PAIR_NOTE}</p>`),
+};
+
+const FAQ_ITEMS = {
+  deps: [
+    ["맞벌이 부부 자녀 공제는 연봉 높은 사람이 받는 게 무조건 유리한가요?", "대부분 그렇지만 무조건은 아닙니다. 두 사람이 같은 세율 구간이면 차이가 거의 없고, 아이의 교육비·보험료·의료비를 낮은 쪽이 이미 냈다면 낮은 쪽에 올려야 그 돈이 공제됩니다. 계산기에 이미 낸 돈까지 넣으면 모두 따져서 고릅니다."],
+    ["부모님 기본공제를 남편과 아내 둘 다 올리면 어떻게 되나요?", "한 가족은 한 사람만 기본공제를 받습니다. 둘 다 올리면 나중에 한쪽이 취소하고 덜 낸 세금과 가산세를 냅니다. 형제자매가 있으면 그중 한 사람만 올릴 수 있습니다."],
+    ["올해 2017년생 아이도 자녀세액공제를 받나요?", "2026년 귀속부터 자녀세액공제는 9세 이상(2017년 이전 출생)입니다. 다만 2017년생은 개정 부칙 문언상 2026년에 빠지는 것으로 읽혀, 국세청 안내가 나오면 다시 확인합니다. 기본공제 150만 원은 그대로 받습니다."],
+  ],
+  medical: [
+    ["배우자 병원비를 내 카드로 내면 내가 의료비 공제를 받을 수 있나요?", "받을 수 있습니다. 소득이 있는 배우자라도 배우자를 위해 내가 낸 의료비는 내가 공제받습니다. 그래서 앞으로 낼 큰 병원비는 누가 결제할지 고르는 것만으로 세금이 달라집니다."],
+    ["맞벌이 부부 의료비는 연봉 낮은 사람에게 몰아야 하나요?", "금액이 작으면 보통 그렇습니다. 문턱이 총급여의 3%라 연봉 낮은 쪽이 넘기 쉽기 때문입니다. 하지만 금액이 크면 연봉 낮은 쪽은 줄일 세금이 모자라 공제가 사라질 수 있습니다. 위 표처럼 300만 원과 800만 원에서 결과가 바뀝니다."],
+    ["아이 병원비를 아내가 냈는데 아이는 남편이 기본공제 받으면요?", "자녀·부모님 의료비는 그 가족을 기본공제 받는 사람이 낸 것만 공제됩니다. 이 경우 그 병원비는 부부 둘 다 공제받지 못합니다. 아이를 누구에게 올릴지 정할 때 이미 낸 병원비도 함께 봐야 합니다."],
+  ],
+  all: [
+    ["맞벌이 부부 연말정산, 무엇부터 정해야 하나요?", "부양가족(자녀·부모님)을 누구에게 올릴지가 가장 큽니다. 교육비·보험료·의료비·카드 한도가 함께 따라가기 때문입니다. 그다음 앞으로 낼 큰 의료비의 결제자, 12월 카드를 누구 걸로 쓸지 순서로 정하면 됩니다."],
+    ["연말정산 간소화 자료는 언제 볼 수 있나요?", "국세청 홈택스 연말정산 간소화 서비스는 해마다 1월 15일 무렵 열립니다. 정확한 날짜는 국세청 공지로 확인하세요. 그 전에는 이 계산기로 누구에게 올릴지 미리 정해 두고, 간소화 자료가 나오면 금액을 바꿔 다시 계산하면 됩니다."],
+    ["계산 결과가 회사 연말정산 결과와 다르면 어떻게 하나요?", "이 계산기는 누구에게 몰면 유리한지를 고르는 추정입니다. 실제 세액은 회사 연말정산과 1월 홈택스 '맞벌이 근로자 절세 안내'로 확인하세요. 배정만 같다면 금액이 조금 달라도 결론은 대개 같습니다."],
+  ],
+};
+const faq = (items) => card("자주 묻는 질문", items.map(([q, ans]) => `<h3 class="tx-q">${q}</h3><p>${ans}</p>`).join(""));
+
 const BASE_KEYS = ["맞벌이 연말정산", "연말정산 계산기", "맞벌이 부부 공제", "연말정산 몰아주기"];
 const ASSETS = ["tax.js", "tax-ui.js"];
 
@@ -210,7 +272,7 @@ export const tax = [
     description: "맞벌이 부부 연말정산 몰아주기 계산기. 부양가족·의료비·12월 카드 배분의 모든 경우를 계산해 부부 합산 세금이 가장 적은 방법과 이유를 보여 줍니다. 2026년 귀속 세법 기준.",
     keys: [...BASE_KEYS, "맞벌이 몰아주기", "부부 연말정산", "연말정산 미리보기"], related: ["dual-income-dependents", "dual-income-medical", "dual-income-card"],
     form: form("all"), assets: ASSETS,
-    info: INFO.all + EXAMPLE.all + MISTAKES.all + CHANGES_2026 + PICK_CARD + LIMITS,
+    info: INFO.all + EXAMPLE.all + MISTAKES.all + faq(FAQ_ITEMS.all) + CHANGES_2026 + PICK_CARD + LIMITS,
   },
   {
     slug: "dual-income-dependents", cat: "tax", title: "맞벌이 부양가족 누구에게 올릴까", short: "자녀·부모님 기본공제를 남편? 아내?",
@@ -218,7 +280,7 @@ export const tax = [
     description: "맞벌이 부양가족 공제 계산기. 자녀·부모님을 남편과 아내 중 누구에게 올릴지 모든 경우를 계산하고, 자녀세액공제·교육비·카드 한도까지 따라가는 효과와 이유를 보여 줍니다.",
     keys: [...BASE_KEYS, "부양가족 공제", "자녀 공제 누구", "부모님 공제 누구", "자녀세액공제 2026"], related: ["dual-income", "dual-income-medical", "dual-income-card"],
     form: form("deps"), assets: ASSETS,
-    info: INFO.deps + EXAMPLE.deps + MISTAKES.deps + CHANGES_2026 + PICK_CARD + LIMITS,
+    info: INFO.deps + EXAMPLE.deps + TABLES.deps + MISTAKES.deps + faq(FAQ_ITEMS.deps) + CHANGES_2026 + PICK_CARD + LIMITS,
   },
   {
     slug: "dual-income-medical", cat: "tax", title: "맞벌이 의료비 몰아주기 계산기", short: "의료비는 누가 결제하고 누가 공제받을까",
@@ -226,7 +288,7 @@ export const tax = [
     description: "맞벌이 의료비 세액공제 계산기. 총급여 3% 문턱과 결정세액 0원 한계를 반영해, 배우자·자녀·부모님 의료비를 누가 결제하고 공제받아야 부부 합산 세금이 적은지 보여 줍니다.",
     keys: [...BASE_KEYS, "맞벌이 의료비 공제", "의료비 세액공제 계산", "의료비 몰아주기", "배우자 의료비 공제"], related: ["dual-income", "dual-income-dependents", "dual-income-card"],
     form: form("medical"), assets: ASSETS,
-    info: INFO.medical + MISTAKES.medical + EXAMPLE.medical + CHANGES_2026 + PICK_CARD + LIMITS,
+    info: INFO.medical + MISTAKES.medical + EXAMPLE.medical + TABLES.medical + faq(FAQ_ITEMS.medical) + CHANGES_2026 + PICK_CARD + LIMITS,
   },
   {
     slug: "dual-income-card", cat: "tax", title: "12월 카드 누구 걸로 쓸까", short: "연말 카드 사용, 부부 중 누구 카드로",

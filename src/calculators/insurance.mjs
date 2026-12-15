@@ -4,6 +4,7 @@
 // 고용보험 2027 요율은 2026-11-25 다시 찾아봐도 시행령 공포 전). 예시 숫자는 빌드 때 엔진으로 계산한다. 입력값은 주소·통계·저장소에 넣지 않는다.
 import { ARROW } from "../layout.mjs";
 import { insure, EXAMPLE } from "../../docs/assets/insurance-calc.js";
+import { socialInsurance, eligibility, rateValues } from "../../docs/assets/alba-pay-engine.js";
 import { TEMPLATE } from "./alba.mjs";
 import { gearCard } from "./pay-gear.mjs";
 
@@ -102,6 +103,52 @@ const INFO = [
   ])),
 ].join("");
 
+
+// ── 2026년 12월 → 2027년 1월 비교 페이지 (2026-12-16, 방문자 늘리기: 1월 1일 제도 변경 검색어) ──
+// 2026년 값: 국민연금 근로자·사업주 각 4.75%(9.5%), 장기요양 소득 대비 0.9448%(건강보험료의 13.14%). 건강보험 3.595%·국민연금 기준소득월액 41만~659만 원은 같다.
+// 출처는 SRC.pension·SRC.ltc(2026년 값이 같이 적혀 있음). 고용보험 2027 정부안 1.0%는 2026-12-16에도 시행령 공포를 찾지 못했다.
+const CHANGE_CHECKED = "2026-12-16";
+export const RATES_2026 = rateValues({ pensionEmployee: 0.0475, pensionEmployer: 0.0475, ltcIncomeRate: 0.009448 });
+const FULL = eligibility({ weeklyHours: 40, monthsEmployed: 3 });
+export const eeTotal = (pay, { y2026 = false, emp } = {}) => socialInsurance(pay, FULL, { employmentRate: emp, ...(y2026 ? { rates: RATES_2026 } : {}) }).employee;
+export const CHANGE_PAYS = [2_500_000, 3_000_000, 3_500_000, 4_000_000, 5_000_000, 6_000_000, 7_000_000];
+export function changeRow(pay) {
+  const before = eeTotal(pay, { y2026: true }).total;
+  const after = eeTotal(pay).total;
+  const prop = eeTotal(pay, { emp: R_EMP_PROPOSAL }).total;
+  return { pay, before, after, diff: after - before, prop, propDiff: prop - before };
+}
+const R_EMP_PROPOSAL = rateValues().employmentProposal;
+const CH = CHANGE_PAYS.map(changeRow);
+const ch300 = CH.find((r) => r.pay === 3_000_000);
+const ch700 = CH.find((r) => r.pay === 7_000_000);
+const CHANGE_TABLE = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>월급 (세전, 비과세 제외)</th><th>2026년 12월</th><th>2027년 1월</th><th>더 떼는 돈 (월)</th><th>고용보험 1.0% 확정 시</th></tr></thead><tbody>${CH.map((r) => `<tr><td>${won(r.pay)}</td><td>${won(r.before)}</td><td>${won(r.after)}</td><td><b>+${won(r.diff)}</b></td><td>+${won(r.propDiff)}</td></tr>`).join("")}</tbody></table></div>`;
+const COMPARE_TABLE = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>근로자 몫</th><th>2026년</th><th>2027년</th></tr></thead><tbody>
+  <tr><td>국민연금</td><td>4.75%</td><td><b>5.0%</b></td></tr>
+  <tr><td>건강보험</td><td>3.595%</td><td>3.595% (동결)</td></tr>
+  <tr><td>장기요양</td><td>건강보험료의 13.14%</td><td><b>건강보험료의 13.90%</b></td></tr>
+  <tr><td>고용보험</td><td>0.9%</td><td>0.9% (정부안 1.0%, 미확정)</td></tr>
+</tbody></table></div>`;
+const CHANGE_INFO = [
+  card("2027년 1월부터 바뀌는 요율", COMPARE_TABLE + UL([
+    "<b>국민연금</b>은 연금개혁으로 2026년 9.5%에서 2027년 10.0%가 되고, 2033년 13%까지 해마다 0.5%포인트씩 올라요. 근로자와 사업주가 절반씩 내요.",
+    "<b>장기요양</b>은 소득 대비 0.9448%에서 0.9994%로 올라요. 건강보험료에 곱하는 비율로는 13.14%에서 13.90%예요.",
+    "<b>건강보험</b>은 2027년에도 7.19%(근로자 3.595%)로 동결이에요.",
+    `<b>고용보험</b>은 근로자 1.0%로 올리는 정부안이 있지만, ${CHANGE_CHECKED}까지 시행령 공포를 확인하지 못했어요. 표에는 현행 0.9%와 정부안을 함께 적었어요.`,
+  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc}, ${SRC.employ} (${CHANGE_CHECKED} 확인)`),
+  card("월급별로 얼마나 더 떼나 (근로자 몫)", CHANGE_TABLE + UL([
+    `월급 300만 원이면 4대보험이 한 달 <b>${won(ch300.diff)}</b>, 1년이면 약 ${won(Math.round(ch300.diff * 12 / 100) * 100)} 더 빠져요. 대부분 국민연금 인상분이에요.`,
+    `월급 659만 원이 넘으면 국민연금은 상한(659만 원 기준)에서 멈춰요. 그래서 700만 원이어도 국민연금 증가분은 659만 원과 같아요(합계 +${won(ch700.diff)}).`,
+    "같은 금액을 사업주도 더 내요. 직원을 둔 사장님은 직원 수만큼 늘어난다고 보면 돼요.",
+    "소득세·지방소득세는 빼지 않았어요. 2027년 근로소득 간이세액표가 바뀌면 실수령액은 조금 더 달라질 수 있어요.",
+  ]) + `<p class="note">날셈 2027 급여대장 엑셀과 같은 엔진으로 계산했어요. 주 15시간 이상, 비과세 0원 기준이에요. 내 월급으로 보려면 위 계산기에 넣으세요(2027년 요율).</p>`),
+  card("국민연금이 오르면 손해일까요?", UL([
+    "더 낸 보험료는 나중에 받을 연금에 반영돼요. 2026년부터 소득대체율도 43%로 올랐어요.",
+    "국민연금 보험료는 연말정산에서 전액 소득공제돼요. 더 낸 만큼 소득세가 조금 줄어요.",
+    "월급명세서의 국민연금 금액이 1월부터 바뀌는 게 정상이에요. 회사가 잘못 뗀 게 아니에요.",
+  ]), SRC.pension),
+].join("");
+
 export const insurance = [
   {
     slug: "insurance", cat: "pay", title: "2027 4대보험 계산기", short: "월급별 근로자·사업주 4대보험료",
@@ -110,5 +157,13 @@ export const insurance = [
     keys: ["4대보험 계산기", "2027 4대보험 요율", "4대보험 계산", "4대보험 사업주 부담금", "2027 국민연금 요율", "월급 4대보험 공제", "4대보험 요율표", "직원 4대보험 계산"],
     form: FORM, modules: ["insurance-ui.js"], related: ["alba-pay", "juhyu-pay", "severance", "annual-leave"],
     info: INFO,
+  },
+  {
+    slug: "insurance-2027-change", cat: "pay", title: "2027년 월급에서 4대보험 얼마나 더 떼나", short: "2026년 12월 vs 2027년 1월 공제액 비교",
+    lede: "2027년 1월부터 국민연금이 5.0%로 오르고 장기요양보험료도 올라요. 월급별로 근로자 4대보험이 2026년 12월보다 얼마나 더 빠지는지 표로 비교했어요. 내 월급을 넣으면 2027년 요율로 바로 계산해요.",
+    description: "2027년 4대보험 인상 정리. 국민연금 9.5%→10.0%(근로자 5.0%), 장기요양 13.14%→13.90%, 건강보험 동결, 고용보험 정부안 1.0%(미확정). 월급 250만~700만 원의 2026년 12월과 2027년 1월 근로자 공제액 차이를 계산했습니다.",
+    keys: ["2027 국민연금 인상", "2027 4대보험 인상", "2027 월급 공제", "국민연금 5%", "2027 장기요양보험료율", "2027 달라지는 것 월급", "국민연금 인상 얼마", "2027 실수령액"],
+    form: FORM, modules: ["insurance-ui.js"], related: ["insurance", "alba-pay", "minimum-wage", "severance"],
+    info: CHANGE_INFO,
   },
 ];

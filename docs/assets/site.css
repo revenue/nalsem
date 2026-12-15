@@ -362,6 +362,8 @@ details.tx-fold[open] > summary::before { content: "−"; }
 .tx-warn li { font-size: 14px; line-height: 1.7; }
 .card .tx-ul li { color: var(--muted); font-size: 15px; line-height: 1.7; }
 .card .tx-ul li b { color: var(--text); }
+.card .tx-q { font-size: 16px; line-height: 1.5; margin: 16px 0 4px; color: var(--text); }
+.card .tx-q:first-of-type { margin-top: 4px; }
 .card .tbl-wrap { margin: 10px 0; }
 .card .tbl th, .card .tbl td { white-space: normal; padding: 10px 12px; font-size: 14px; }
 .tx-disc { font-size: 13px; }

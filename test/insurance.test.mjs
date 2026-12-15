@@ -84,3 +84,19 @@ test("입력 오류", () => {
   assert.ok(insure({ ...EXAMPLE, nonTax: 3000000 }).error);
   assert.ok(insure({ ...EXAMPLE, accidentPct: 30 }).error);
 });
+
+// 2027 비교 페이지(insurance-2027-change): 2026년 12월 → 2027년 1월 근로자 공제 차이를 손 계산과 맞춘다
+test("2027 비교: 월급 300만 원은 국민연금 +7,500, 장기요양 +820 = +8,320원", async () => {
+  const { changeRow, eeTotal } = await import("../src/calculators/insurance.mjs");
+  const before = eeTotal(3_000_000, { y2026: true }), after = eeTotal(3_000_000);
+  assert.equal(before.pension, 142_500); assert.equal(after.pension, 150_000);
+  assert.equal(before.health, after.health);
+  assert.equal(before.ltc, 14_170); assert.equal(after.ltc, 14_990);
+  assert.equal(changeRow(3_000_000).diff, 8_320);
+  assert.equal(changeRow(3_000_000).propDiff, 8_320 + 3_000);
+});
+test("2027 비교: 659만 원 넘으면 국민연금 증가분이 상한에서 멈춤", async () => {
+  const { eeTotal } = await import("../src/calculators/insurance.mjs");
+  const d = (p) => eeTotal(p).pension - eeTotal(p, { y2026: true }).pension;
+  assert.equal(d(7_000_000), d(6_590_000));
+});

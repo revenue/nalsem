@@ -357,5 +357,16 @@ t("페이지: 생활 계산기 제휴 묶음 대가 문구 위치", () => {
   }
 });
 
+// ── 연봉 조합 표(src/calculators/tax.mjs TABLES, 2026-12-16): 본문 문장과 표가 엔진과 맞는지 ──
+const { depRow, medRow } = await import("../src/calculators/tax.mjs");
+t("연봉 조합 표: 같은 세율 구간이면 차이 1만 원 미만, 차이 크면 높은 쪽", () => {
+  const kid = { rel: "child", birthYear: 2016 }, mom = { rel: "parent", birthYear: 1955 };
+  assert.equal(depRow([50, 50], kid).to, "누구든 같음"); assert.equal(depRow([60, 40], kid).to, "누구든 같음");
+  assert.equal(depRow([80, 40], kid).to, "연봉 높은 쪽"); assert.ok(depRow([80, 40], mom).gain > depRow([80, 40], kid).gain);
+  assert.equal(depRow([40, 30], kid).to, "연봉 높은 쪽");
+  assert.equal(medRow([70, 30], 3_000_000).payer, "배우자 본인");
+  assert.equal(medRow([70, 30], 8_000_000).payer, "연봉 높은 쪽");
+});
+
 console.log(`tax engine: ${n} passed, ${failed} failed`);
 if (failed) process.exit(1);
