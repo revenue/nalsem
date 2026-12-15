@@ -28,7 +28,7 @@ for (const c of want) {
   for (let p = 1; ; p++) { const r = await call("schoolInfo", { ATPT_OFCDC_SC_CODE: c, SCHUL_KND_SC_NM: "초등학교", pIndex: p, pSize: 1000 }); list.push(...r.rows); if (list.length >= r.total) break; await sleep(350); }
   const out = [];
   for (const s of list) {
-    const r = await call("SchoolSchedule", { ATPT_OFCDC_SC_CODE: c, SD_SCHUL_CODE: s.SD_SCHUL_CODE, AA_FROM_YMD: "20261214", AA_TO_YMD: "20270305", pIndex: 1, pSize: 300 });
+    const r = await call("SchoolSchedule", { ATPT_OFCDC_SC_CODE: c, SD_SCHUL_CODE: s.SD_SCHUL_CODE, AA_FROM_YMD: "20261123", AA_TO_YMD: "20270305", pIndex: 1, pSize: 300 });
     const d = parseEvents(r.rows);
     if (d.w1) out.push({ n: s.SCHUL_NM, g: ((s.ORG_RDNMA || "").split(" ")[1] || "").replace(/^(?!.*[시군구]$).*/, ""), ...d });
     await sleep(350);
