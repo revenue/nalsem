@@ -65,6 +65,6 @@ export const solarTerms = [{
   lede: `${YEAR}년 24절기의 날짜와 정확한 시각, 음력 날짜, 뜻을 한 표로 보여 줍니다. 다음 절기까지 며칠 남았는지 알려 주고, ${YEARS[0]}·${YEARS[YEARS.length - 1]}년과 비교할 수 있습니다.`,
   description: `${YEAR} 24절기 달력. 입춘 ${md(by("입춘").date)} ${by("입춘").time}, 춘분 ${md(by("춘분").date)}, 하지 ${md(by("하지").date)}, 추분 ${md(by("추분").date)}, 동지 ${md(by("동지").date)} 등 24절기 날짜·시각(한국천문연구원 자료)과 음력, 절기의 뜻을 확인하세요.`,
   keys: [`${YEAR} 24절기`, "24절기", "절기 달력", `${YEAR} 입춘 시간`, `${YEAR} 동지`, `${YEAR} 하지`, "절입 시간", "절기 날짜", "입춘 날짜"],
-  related: ["calendar-2027", "today-lunar", "solar-to-lunar", "seollal-2027"],
+  related: ["calendar-2027", "saju-2027-career", "today-lunar", "solar-to-lunar", "seollal-2027"],
   form: FORM, assets: ["solar-terms-ui.js"], info: INFO,
 }];

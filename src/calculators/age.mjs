@@ -76,7 +76,7 @@ const q=N.qs("z");run(q!=null&&!isNaN(+q)?+q:N.jijiIndexOf(TY));`,
     slug: "birthyear-zodiac", cat: "age", title: "출생년도별 띠", short: "몇 년생이 무슨 띠인지",
     lede: "출생연도를 넣으면 띠와 간지(육십갑자), 오행 색깔을 알려주고 앞뒤 연도 띠도 함께 보여줍니다.",
     description: "출생년도로 띠 찾기. 연도를 입력하면 12지 띠, 육십갑자 간지, 색깔 띠(청·적·황·백·흑)를 확인할 수 있습니다.",
-    keys: ["띠", "간지", "육십갑자", "무슨띠"], related: ["zodiac-age", "zodiac-match", "samjae"],
+    keys: ["띠", "간지", "육십갑자", "무슨띠"], related: ["zodiac-age", "zodiac-match", "samjae", "saju-2027-career"],
     form: `<form id="f" autocomplete="off">${yearField("y", "출생연도", "예: 1990")}${btns("찾기")}</form>`,
     info: card("색깔 띠", P("천간(갑을병정무기경신임계)은 오행에 따라 색이 정해집니다. 갑·을은 푸른색, 병·정은 붉은색, 무·기는 노란색, 경·신은 흰색, 임·계는 검은색입니다. 예를 들어 2026년 병오년은 붉은 말띠 해입니다.") + ZODIAC_NOTE),
     script: pre + `const f=$("y"),inp=$("y-y");
@@ -125,7 +125,7 @@ inp.addEventListener("input",run);$("f").addEventListener("submit",e=>{e.prevent
     slug: "zodiac-match", cat: "age", title: "띠궁합", short: "삼합·육합·충·원진으로 보는 궁합",
     lede: "두 사람의 출생연도를 넣으면 전통 띠궁합(삼합·육합·충·원진·해)을 알려줍니다. 재미로 보는 민속 참고 자료입니다.",
     description: "띠궁합 계산기. 두 사람의 출생연도로 삼합·육합(좋은 궁합)과 충·원진·해(주의 궁합)를 확인해 보세요.",
-    keys: ["띠궁합", "궁합", "삼합", "육합", "원진"], related: ["birthyear-zodiac", "samjae", "zodiac-gap"],
+    keys: ["띠궁합", "궁합", "삼합", "육합", "원진"], related: ["birthyear-zodiac", "samjae", "zodiac-gap", "saju-2027-career"],
     form: `<form id="f" autocomplete="off"><div class="form-row cols-2">${yearField("a", "첫 번째 출생연도")}${yearField("b", "두 번째 출생연도")}</div>${btns("궁합 보기")}</form>`,
     info: card("궁합 용어", P("<b>삼합</b>: 신자진·사유축·인오술·해묘미. 세 띠가 서로 돕는 조합입니다.") + P("<b>육합</b>: 자축·인해·묘술·진유·사신·오미. 둘이 짝을 이루는 조합입니다.") + P("<b>충</b>: 정반대 위치(자오·축미·인신·묘유·진술·사해). <b>원진</b>·<b>해</b>는 서로 꺼리는 조합으로 전해집니다.") + P("과학적 근거가 있는 것은 아니며, 실제 관계는 두 사람이 만듭니다.")),
     script: pre + `const a=$("a-y"),b=$("b-y");
@@ -163,7 +163,7 @@ f.addEventListener("input",run);$("f").addEventListener("submit",e=>{e.preventDe
     slug: "samjae", cat: "age", title: "삼재", short: "내 띠의 삼재 해와 들·눌·날삼재",
     lede: "출생연도를 넣으면 올해 삼재인지, 다음 삼재가 언제인지 들삼재·눌삼재·날삼재로 나눠 보여줍니다. 민속 참고 자료입니다.",
     description: "삼재 계산기. 띠별 삼재 연도(들삼재·눌삼재·날삼재)를 출생연도로 확인하고 올해가 삼재인지 알아보세요.",
-    keys: ["삼재", "들삼재", "날삼재", "눌삼재"], related: ["birthyear-zodiac", "zodiac-match", "holidays"],
+    keys: ["삼재", "들삼재", "날삼재", "눌삼재"], related: ["birthyear-zodiac", "zodiac-match", "saju-2027-career", "holidays"],
     form: `<form id="f" autocomplete="off">${yearField("y", "출생연도")}${btns("확인")}</form>`,
     info: card("삼재 규칙", P("삼재는 12년마다 3년씩 든다는 민간 속설입니다. 첫해를 들삼재, 둘째 해를 눌삼재, 마지막 해를 날삼재라 부릅니다.") + P("신·자·진(원숭이·쥐·용)띠는 인·묘·진년, 사·유·축(뱀·닭·소)띠는 해·자·축년, 인·오·술(호랑이·말·개)띠는 신·유·술년, 해·묘·미(돼지·토끼·양)띠는 사·오·미년이 삼재입니다.") + P("근거가 있는 예측은 아니며, 마음가짐의 참고로만 보세요.")),
     script: pre + `const inp=$("y-y");
