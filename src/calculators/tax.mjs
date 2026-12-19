@@ -270,7 +270,7 @@ export const tax = [
     slug: "dual-income", cat: "tax", title: "맞벌이 연말정산 몰아주기 계산기", short: "부양가족·의료비·12월 카드를 누구에게",
     lede: "부부 총급여와 가족을 넣으면 부양가족, 의료비, 12월 카드를 누구에게 몰아야 둘이 합쳐 세금을 가장 덜 내는지 모든 경우를 계산해 보여 줍니다. 로그인이 없고, 입력값은 브라우저 밖으로 나가지 않습니다." + LEDE_DISC,
     description: "맞벌이 부부 연말정산 몰아주기 계산기. 부양가족·의료비·12월 카드 배분의 모든 경우를 계산해 부부 합산 세금이 가장 적은 방법과 이유를 보여 줍니다. 2026년 귀속 세법 기준.",
-    keys: [...BASE_KEYS, "맞벌이 몰아주기", "부부 연말정산", "연말정산 미리보기"], related: ["dual-income-dependents", "dual-income-medical", "dual-income-card"],
+    keys: [...BASE_KEYS, "맞벌이 몰아주기", "부부 연말정산", "연말정산 미리보기"], related: ["dual-income-dependents", "dual-income-medical", "dual-income-card", "simple-vat"],
     form: form("all"), assets: ASSETS,
     info: INFO.all + EXAMPLE.all + MISTAKES.all + faq(FAQ_ITEMS.all) + CHANGES_2026 + PICK_CARD + LIMITS,
   },

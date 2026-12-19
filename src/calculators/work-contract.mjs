@@ -50,6 +50,6 @@ export const workContract = [{
   lede: `요일마다 근무시간이 다른 알바 근로계약서를 만들어요. 근로일별 시간, 휴게, 주휴일, 2027년 시급을 점검해서 채우고 인쇄하거나 PDF로 저장해요. <span class="kp-disc">${GEAR_DISCLOSURE}</span>`,
   description: "알바·단시간 근로자 근로계약서를 무료로 만듭니다. 요일별 근무시간과 휴게시간을 넣으면 기간제법이 정한 근로일별 근로시간, 주휴일·주휴수당, 2027년 최저임금 10,700원, 법정 휴게시간을 점검해 채우고 PDF로 저장합니다. 이름과 시급은 서버로 보내지 않습니다.",
   keys: ["알바 근로계약서", "단시간 근로계약서", "근로계약서 양식", "근로계약서 작성", "근로계약서 pdf", "아르바이트 계약서", "요일별 근로시간", "2027 근로계약서", "주휴일 근로계약서", "휴게시간"],
-  related: ["juhyu-pay", "alba-pay", "insurance", "minimum-wage"],
+  related: ["juhyu-pay", "alba-pay", "insurance", "minimum-wage", "simple-vat"],
   form: FORM, modules: ["work-contract-ui.js"], assets: [], info: INFO,
 }];
