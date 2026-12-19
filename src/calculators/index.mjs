@@ -19,13 +19,14 @@ import { workContract } from "./work-contract.mjs";
 import { examPlanner } from "./exam-planner.mjs";
 import { size } from "./size.mjs";
 import { solarTerms } from "./solar-terms.mjs";
+import { saju } from "./saju.mjs";
 import { seollal } from "./seollal.mjs";
 import { greeting } from "./greeting.mjs";
 import { calendar } from "./calendar.mjs";
 
 // src: 사이트맵 lastmod·dateModified를 페이지별 실제 수정일(git)로 내기 위한 원본 파일 이름
 const from = (list, src) => list.map((c) => ({ ...c, src }));
-export const calculators = [...from(age, "age.mjs"), ...from(date, "date.mjs"), ...from(solarTerms, "solar-terms.mjs"), ...from(seollal, "seollal.mjs"), ...from(greeting, "greeting.mjs"), ...from(calendar, "calendar.mjs"), ...from(holidayLeave, "holiday-leave.mjs"), ...from(tax, "tax.mjs"), ...from(simpleVat, "simple-vat.mjs"), ...from(kepco, "kepco.mjs"), ...from(heater, "heater.mjs"), ...from(alba, "alba.mjs"), ...from(juhyuPay, "juhyu.mjs"), ...from(insurance, "insurance.mjs"), ...from(severancePay, "severance.mjs"), ...from(annualLeavePay, "annual-leave.mjs"), ...from(minimumWagePay, "minimum-wage.mjs"), ...from(wedding, "wedding.mjs"), ...from(sebaetdonCalc, "sebaetdon.mjs"), ...from(schoolBreak, "school-break.mjs"), ...from(waste, "waste.mjs"), ...from(workContract, "work-contract.mjs"), ...from(examPlanner, "exam-planner.mjs"), ...from(size, "size.mjs")];
+export const calculators = [...from(age, "age.mjs"), ...from(date, "date.mjs"), ...from(solarTerms, "solar-terms.mjs"), ...from(saju, "saju.mjs"), ...from(seollal, "seollal.mjs"), ...from(greeting, "greeting.mjs"), ...from(calendar, "calendar.mjs"), ...from(holidayLeave, "holiday-leave.mjs"), ...from(tax, "tax.mjs"), ...from(simpleVat, "simple-vat.mjs"), ...from(kepco, "kepco.mjs"), ...from(heater, "heater.mjs"), ...from(alba, "alba.mjs"), ...from(juhyuPay, "juhyu.mjs"), ...from(insurance, "insurance.mjs"), ...from(severancePay, "severance.mjs"), ...from(annualLeavePay, "annual-leave.mjs"), ...from(minimumWagePay, "minimum-wage.mjs"), ...from(wedding, "wedding.mjs"), ...from(sebaetdonCalc, "sebaetdon.mjs"), ...from(schoolBreak, "school-break.mjs"), ...from(waste, "waste.mjs"), ...from(workContract, "work-contract.mjs"), ...from(examPlanner, "exam-planner.mjs"), ...from(size, "size.mjs")];
 
 // 필수 필드 점검
 for (const c of calculators) for (const k of ["slug", "title", "short", "lede", "description", "cat", "form", "info"]) if (!c[k]) throw new Error(`${c.slug || "?"}: ${k} 누락`);

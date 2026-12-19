@@ -1,0 +1,68 @@
+// 날짜·음력: 2027 이직·부업운 한 장 (AI 사주 사업 ventures/ai-saju 무료판).
+// 만세력 엔진·문장 은행은 비공개 저장소 revenue/ai-saju(src/manseryeok.mjs·reading.mjs)를 그대로 복사한 것이다
+// (docs/assets/saju-manseryeok.js·saju-reading.js). 엔진을 고치면 그쪽에서 고치고 시험한 뒤 다시 복사한다.
+// 계산은 브라우저 안에서만 하고 생년월일은 주소·저장소·통계에 넣지 않는다. 화면 docs/assets/saju-2027-ui.js.
+// 표현 원칙: 재미·참고용. "맞힌다"·"반드시" 같은 단정, 불안을 미끼로 쓰는 문구 금지.
+import { ARROW } from "../layout.mjs";
+import { card, P, UL } from "./kit.mjs";
+
+const CONCERNS = [["move", "이직"], ["side", "부업"], ["promote", "승진·인정"], ["first", "첫 취업"]];
+
+const CSS = `<style>
+.sj-time{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sj-time input[type=time]{flex:1;min-width:140px}
+.sj-seg{display:flex;flex-wrap:wrap;gap:6px}
+.sj-pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px;text-align:center}
+.sj-pillars div{border:1px solid var(--ring);border-radius:12px;padding:8px 4px}
+.sj-pillars small{display:block;color:var(--muted);font-size:12px}
+.sj-pillars b{font-size:18px}
+.sj-head{font-size:19px;font-weight:800;margin:0 0 10px;line-height:1.45}
+.sj-warn{border:1px solid rgba(214,160,45,.5);background:rgba(214,160,45,.10);border-radius:10px;padding:8px 12px;font-size:13px}
+.sj-months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sj-m{border:1px solid var(--ring);border-radius:10px;padding:8px;font-size:13px;min-height:62px}
+.sj-m b{display:block}
+.sj-m .v{filter:blur(5px);user-select:none}
+.sj-m.open{border-color:rgba(45,107,214,.7);background:rgba(45,107,214,.10)}
+.sj-m.open .v{filter:none}
+.sj-pay{margin-top:12px;padding:14px;border-radius:12px;background:rgba(45,107,214,.08)}
+.sj-share{display:flex;flex-direction:column;align-items:center;gap:10px}
+.sj-share canvas{width:100%;max-width:340px;height:auto;border-radius:14px;border:1px solid var(--ring)}
+</style>`;
+
+const FORM = `${CSS}<form id="sj" autocomplete="off" novalidate>
+  <div class="field"><label for="sj-date">양력 생년월일</label><input class="dt" id="sj-date" type="date" min="1940-01-01" max="2010-12-31" value="1992-08-14"><p class="help">1940~2010년생. 음력 생일은 <a href="/lunar-to-solar/">음력→양력 변환</a>으로 바꿔 넣으세요.</p><p class="err" id="sj-date-err" hidden>1940~2010년 사이 생년월일을 넣어 주세요.</p></div>
+  <div class="field"><label for="sj-time">태어난 시각</label><div class="sj-time"><input class="dt" id="sj-time" type="time" value="07:20"><label class="ck"><input type="checkbox" id="sj-notime"> 시간을 몰라요</label></div></div>
+  <div class="field"><label id="sj-c-l">지금 가장 큰 고민</label><div class="seg sj-seg" role="group" aria-labelledby="sj-c-l">${CONCERNS.map(([v, t], i) => `<button type="button" data-c="${v}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div></div>
+  <div class="actions"><button class="btn btn-primary" type="submit">무료로 보기${ARROW}</button></div>
+  <p class="note">생년월일은 이 브라우저 안에서만 계산하고 저장하거나 보내지 않아요. 재미·참고용 풀이예요.</p>
+</form>`;
+
+const INFO = [
+  card("무엇을 보여 주나요?", UL([
+    "생년월일·시로 네 기둥(연·월·일·시 간지)을 세우고, 태어난 날의 기운(일간)과 2027 정미년의 관계로 올해 일하는 흐름을 한 문단으로 풀어요.",
+    "고민(이직·부업·승진·첫 취업)에 맞춘 행동 제안, 생활 한 줄, 부족한 오행을 채우는 습관을 함께 보여 줘요.",
+    "2027년 열두 달(절기 기준 월) 중 움직이기 좋은 달이 몇 개인지와 첫 달을 무료로 알려 드려요.",
+  ])),
+  card("2027년은 무슨 해인가요?", P("2027년은 <b>정미년(丁未年)</b>, 붉은 양의 해예요. 사주에서 해가 바뀌는 기준은 설날이 아니라 <b>입춘</b>이라, 2027년 2월 4일 10:46(한국천문연구원 자료) 전에 태어난 사람은 전년도 띠로 봐요.") + P(`절기 날짜는 <a href="/24-solar-terms/">2027 24절기 달력</a>에서 볼 수 있어요.`)),
+  card("계산 기준", UL([
+    "절기 시각은 천문 계산(태양 황경)으로 구하고, 한국천문연구원 2026~2028년 24절기 72개와 1분 안으로 맞춰 시험했어요.",
+    "독립된 만세력 구현과 생년월일시 1,435건을 맞춰 봐 네 기둥이 모두 같았어요.",
+    "태어난 시각은 한국 표준시 변경 이력(1954~1961년 등)과 일광절약시간을 반영하고, 지방시(동경 127도, 약 32분)를 보정해요. 23시부터는 다음 날 자시로 봐요.",
+    "시간을 모르면 시 기둥 없이 세 기둥으로 풀어요.",
+  ])),
+  card("이 풀이에 대해", UL([
+    "재미·참고용 풀이예요. 이직·창업 같은 결정은 본인의 상황과 판단으로 하세요.",
+    "같은 생년월일·고민이면 언제 봐도 같은 풀이가 나와요.",
+    "열두 달마다 움직이기·준비하기·지키기와 달별 할 일을 담은 한 장 풀이(2,900원 예정)는 준비 중이에요.",
+    `함께 보기: <a href="/birthyear-zodiac/">태어난 해 띠</a>, <a href="/holiday-leave/">2027 연차 황금연휴</a>`,
+  ])),
+].join("");
+
+export const saju = [{
+  slug: "saju-2027-career", cat: "date", title: "2027 이직·부업운 한 장", short: "생년월일로 보는 2027 일하는 흐름",
+  lede: "생년월일과 지금 고민 하나만 고르면 2027 정미년에 일하는 흐름을 한 장으로 보여 드려요. 움직이기 좋은 달이 몇 개인지도 알려 드려요. 무료, 재미·참고용이에요.",
+  description: "2027 이직운·부업운 무료 풀이. 생년월일·태어난 시로 사주 네 기둥을 세우고 2027 정미년 흐름, 이직·부업·승진·첫 취업 고민별 행동 제안, 2027년 열두 달 중 움직이기 좋은 달을 보여 줍니다. 재미·참고용.",
+  keys: ["2027 이직운", "2027 부업운", "2027 사주", "2027 정미년 운세", "이직운 무료", "직장운", "2027 신년운세 무료", "사주 이직 시기"],
+  related: ["24-solar-terms", "birthyear-zodiac", "holiday-leave", "calendar-2027"],
+  form: FORM, modules: ["saju-2027-ui.js"], assets: [], info: INFO,
+}];
