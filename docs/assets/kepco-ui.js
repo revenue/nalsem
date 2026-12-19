@@ -1,6 +1,6 @@
 /* 날셈 고효율 가전 지원금 화면: #kf 폼을 읽어 KEPCO.calc 로 계산하고 #result 에 그린다.
    복지할인 유형과 금액은 주소(쿼리)·localStorage·통계 이벤트에 넣지 않고 어디로도 보내지 않는다.
-   통계는 N.bump 가 계산기 이름만 보낸다(calc.js). 쿠팡 링크는 window.KEPCO_LINKS(빌드 때 넣음, 품목 id → 제품 배열)가 있을 때만 보인다. */
+   통계는 N.bump 가 계산기 이름만 보낸다(calc.js). 쿠팡 링크 클릭은 "affiliate_click"(품목:모델, 입력값 없음). 쿠팡 링크는 window.KEPCO_LINKS(빌드 때 넣음, 품목 id → 제품 배열)가 있을 때만 보인다. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -68,7 +68,7 @@
       const ps = (L[x.item] || []).filter((p) => p && p.url);
       const img = (p) => p.img ? `<img class="kp-thumb" src="${esc(p.img)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer">` : "";
       const season = SEASON[x.item] ? `<small class="kp-buys-h">${esc(SEASON[x.item])}</small>` : "";
-      const link = ps.length ? `<span class="kp-buys">${season}<small class="kp-buys-h">쿠팡에서 대상 ${esc(x.label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener">${img(p)}<span>${esc(p.name)} (${esc(p.model)})</span></a>`).join("")}</span>` : "";
+      const link = ps.length ? `<span class="kp-buys">${season}<small class="kp-buys-h">쿠팡에서 대상 ${esc(x.label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-net="coupang" data-aff-id="${esc(x.item + ":" + (p.model || ""))}">${img(p)}<span>${esc(p.name)} (${esc(p.model)})</span></a>`).join("")}</span>` : "";
       return `<div><span class="k">${esc(x.label)}<small class="kp-why">${esc(why)}</small>${link}</span><span class="v">${x.eligible.ok ? K.wonStr(x.support) : "대상 아님"}</span></div>`;
     }).join("")}</div>`;
     const warn = [];
@@ -96,6 +96,11 @@
     render(h, r);
     N.bump(out);
   }
+  // 쿠팡 링크 클릭 (H1: 12-31까지 클릭 10회). 품목 id:모델명과 플랫폼만 보내고 입력값은 넣지 않는다.
+  out.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-aff-link]");
+    if (a && N) N.track("affiliate_click", { calculator: "kepco-appliance", item_id: a.dataset.affId, network: a.dataset.affNet });
+  });
   form.addEventListener("input", schedule);
   form.addEventListener("change", schedule);
   form.addEventListener("submit", (e) => { e.preventDefault(); run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); });

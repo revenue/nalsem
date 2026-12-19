@@ -133,5 +133,17 @@ t("점검 안내: 공지 시작일·확인일·신청 마감이 들어가고 마
 });
 t("점검 안내: 값을 null 로 두면 문구가 없다", () => { assert.equal(K.outageText(null), null); });
 
+// ── 쿠팡 링크 클릭 측정 (H1 클릭 10회를 쿠팡 리포트 말고 GA4로도 센다) ──
+t("쿠팡 링크에 클릭 표시가 있고 affiliate_click 은 입력값을 보내지 않는다", () => {
+  const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
+  const a = ui.match(/<a class="kp-buy kp-buy-row"[^>]*>/);
+  assert.ok(a, "쿠팡 링크 템플릿을 못 찾음");
+  for (const k of ['rel="sponsored nofollow noopener"', "data-aff-link", 'data-aff-net="coupang"', "data-aff-id="]) assert.ok(a[0].includes(k), k);
+  const call = ui.match(/N\.track\("affiliate_click", \{([^}]*)\}/);
+  assert.ok(call, "affiliate_click 호출이 없음");
+  const keys = [...call[1].matchAll(/(\w+):/g)].map((m) => m[1]).sort();
+  assert.deepEqual(keys, ["calculator", "item_id", "network"]);
+});
+
 console.log(`kepco: ${n}개 통과${failed ? `, ${failed}개 실패` : ""}`);
 if (failed) process.exit(1);
