@@ -24,6 +24,7 @@ export const APP_SLOTS = {
   "lunar-yearly": ["lunar-jesa"],
   "holidays": ["sebaetdon", "greeting-card"],
   "sebaetdon": ["sebaetdon", "greeting-card"],
+  "new-year-greeting": ["greeting-card", "sebaetdon"],
   "anniversary": ["greeting-card"],
   "baby-100": ["baby-diary", "kid-height"],
   "student-age": ["kid-height"],
