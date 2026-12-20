@@ -58,3 +58,15 @@ test("유료 미리보기: 결과 상자에서 예시 미리보기로 잇고, �
   assert.doesNotMatch(sec, /결제하기|구매하기|지금 결제|<form|<button/, "결제가 되는 것처럼 보이지 않음");
   assert.doesNotMatch(sec, /반드시|무조건|100%|확실히|맞힌|대박/);
 });
+
+test("고지: 미리보기에 자동 생성·재미 참고용·본인 판단, 'AI가 쓴' 같은 과장 표시 없음", () => {
+  const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
+  const notice = (sec.match(/<p class="note sj-notice">([\s\S]*?)<\/p>/) || [])[1];
+  assert.ok(notice, "미리보기 고지 한 줄이 있다");
+  assert.match(notice, /자동으로 만든/);
+  assert.match(notice, /재미·참고용/);
+  assert.match(notice, /본인 판단/);
+  assert.match(html, /프로그램이 미리 써 둔 문장/, "이 풀이에 대해 칸에도 만드는 방식을 밝힌다");
+  const page = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  assert.doesNotMatch(page, /AI|인공지능|역술가가 직접|전문가가 (쓴|풀이)/, "만드는 방식을 과장하지 않는다");
+});

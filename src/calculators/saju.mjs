@@ -68,7 +68,8 @@ const PAID_PREVIEW = `<section class="sj-paid" id="sj-paid" hidden aria-labelled
   <div class="sj-pm">${box(SAMPLE.open[0])}${box(SAMPLE.open[1])}${SAMPLE.locked.map((t) => `<div class="off" aria-label="잠긴 달">${t} · 잠김</div>`).join("")}</div>
   <p><b>결정 전에 답해 볼 질문</b> (5개 중 1개)</p>
   <p>1. ${SAMPLE.question}</p>
-  <p class="note">미리보기는 첫 달과 가장 움직이기 좋은 달 하나를 열어 보여 줘요. 내 생년월일로 만든 열두 달 전체와 질문 5개는 한 장 풀이(2,900원 예정)에 담을 예정이며, 결제는 아직 열리지 않았어요(준비 중). 재미·참고용 풀이예요.</p>
+  <p class="note">미리보기는 첫 달과 가장 움직이기 좋은 달 하나를 열어 보여 줘요. 내 생년월일로 만든 열두 달 전체와 질문 5개는 한 장 풀이(2,900원 예정)에 담을 예정이며, 결제는 아직 열리지 않았어요(준비 중).</p>
+  <p class="note sj-notice">사람 역술가가 아니라 프로그램이 미리 써 둔 문장을 골라 자동으로 만든 풀이예요. 재미·참고용이며, 이직·투자 같은 결정은 본인 판단으로 하세요.</p>
 </section>`;
 
 const INFO = PAID_PREVIEW + [
@@ -86,7 +87,7 @@ const INFO = PAID_PREVIEW + [
   ])),
   card("이 풀이에 대해", UL([
     "재미·참고용 풀이예요. 이직·창업 같은 결정은 본인의 상황과 판단으로 하세요.",
-    "같은 생년월일·고민이면 언제 봐도 같은 풀이가 나와요.",
+    "사람 역술가가 쓰는 글이 아니라, 프로그램이 미리 써 둔 문장 중에서 계산 결과에 맞는 것을 골라 자동으로 만들어요. 같은 생년월일·고민이면 언제 봐도 같은 풀이가 나와요.",
     "열두 달마다 움직이기·준비하기·지키기와 달별 할 일을 담은 한 장 풀이(2,900원 예정)는 준비 중이에요.",
     `함께 보기: <a href="/birthyear-zodiac/">태어난 해 띠</a>, <a href="/holiday-leave/">2027 연차 황금연휴</a>`,
   ])),
