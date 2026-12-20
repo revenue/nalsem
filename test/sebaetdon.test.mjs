@@ -127,3 +127,17 @@ test("빌드된 /sebaetdon/: 설 총 지출 체크 카드가 화면과 FAQ에 �
   assert.ok(!/평균|\d+\s*만\s*원/.test(body), "출처 없는 평균·금액 없음");
   assert.equal((h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || []).length, 3);
 });
+
+test("빌드된 /sebaetdon/: 증여세 안내 카드가 화면과 FAQ에 같이 들어가고, 공식 출처·공제 한도·상담 안내가 있으며 쿠팡 링크는 3개 그대로", async () => {
+  const { readFileSync } = await import("node:fs");
+  const h = readFileSync(new URL("../docs/sebaetdon/index.html", import.meta.url), "utf8");
+  const q = "세뱃돈에도 증여세가 붙나요?";
+  assert.ok(h.includes(`<h2>${q}</h2>`), "화면 카드");
+  assert.ok(h.includes(`"name":"${q}"`) || h.includes(`"name": "${q}"`), "FAQ 구조화 데이터");
+  const start = h.indexOf(`<h2>${q}</h2>`);
+  const body = h.slice(start, h.indexOf("</div>", start));
+  for (const w of ["제46조", "시행령 제35조", "통상 필요하다고 인정되는", "5,000만 원", "2,000만 원", "1,000만 원", "10년", "126"]) assert.ok(body.includes(w), `내용: ${w}`);
+  assert.ok(body.includes('<p class="src">출처: ') && body.includes("국세청") && body.includes("law.go.kr"), "공식 출처");
+  assert.ok(!/무조건|절대|걱정 없|안 내도 돼/.test(body), "단정 표현 없음");
+  assert.equal((h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || []).length, 3);
+});
