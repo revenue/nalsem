@@ -12,6 +12,23 @@ if (form && out) {
   segs.forEach((b) => b.addEventListener("click", () => { concern = b.dataset.c; segs.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
   const notime = $("sj-notime"), time = $("sj-time");
   notime.addEventListener("change", () => { time.disabled = notime.checked; });
+  let lunar = false;
+  const cals = [...form.querySelectorAll("[data-cal]")];
+  cals.forEach((b) => b.addEventListener("click", () => {
+    lunar = b.dataset.cal === "lunar";
+    cals.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("sj-solar").hidden = lunar; $("sj-lunar").hidden = !lunar; $("sj-date-err").hidden = true;
+  }));
+  // 음력 → 양력: 날셈 공용 엔진(calc.js, korean-lunar-calendar 한국천문연구원 기준). 없거나 없는 날이면 null
+  function lunarToSolar() {
+    const n = (id) => parseInt($(id).value, 10);
+    const y = n("sj-ly"), m = n("sj-lm"), d = n("sj-ld"), leap = $("sj-leap").checked;
+    if (!(y >= 1940 && y <= 2010 && m >= 1 && m <= 12 && d >= 1 && d <= 30)) return { err: "1940~2010년 사이 음력 생년월일을 넣어 주세요." };
+    const N = window.N;
+    const t = N && N.toSolar ? N.toSolar(y, m, d, leap) : null;
+    if (!t) return { err: leap ? `${y}년 ${m}월에는 윤달이 없거나 없는 날짜예요.` : "없는 음력 날짜예요. 작은달은 29일까지예요." };
+    return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate(), label: `음력 ${y}년 ${leap ? "윤" : ""}${m}월 ${d}일 = 양력 ${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일` };
+  }
 
   function wrap(ctx, text, x, y, max, lh) {
     let line = "";
@@ -36,7 +53,7 @@ if (form && out) {
     ctx.fillStyle = "#6b645d"; ctx.font = font(400, 24); ctx.fillText("nalsem.suik.me · 재미·참고용 풀이", W / 2, H - 70);
   }
 
-  function render(r) {
+  function render(r, convLabel) {
     const P = r.saju.pillars;
     const cell = (k, p) => `<div><small>${k}</small><b>${p ? esc(p.name) : "?"}</b><small>${p ? esc(p.hanja) : "시 모름"}</small></div>`;
     const firstOpen = r.months.findIndex((m) => m.fit === 2);
@@ -44,7 +61,7 @@ if (form && out) {
     const teaser = r.teaser.bestCount
       ? `올해 <b>${esc(r.concernLabel)}</b>에 움직이기 좋은 달은 <b>${r.teaser.bestCount}개</b>예요. 첫 달은 <b>${esc(r.teaser.firstBest)}</b>.`
       : `올해 <b>${esc(r.concernLabel)}</b>는 준비하는 달이 많은 해예요.`;
-    out.innerHTML = `<div class="sj-pillars">${cell("시", P.hour)}${cell("일", P.day)}${cell("월", P.month)}${cell("연", P.year)}</div>
+    out.innerHTML = `${convLabel ? `<p class="note">${esc(convLabel)}</p>` : ""}<div class="sj-pillars">${cell("시", P.hour)}${cell("일", P.day)}${cell("월", P.month)}${cell("연", P.year)}</div>
       ${r.warnings.map((w) => `<p class="sj-warn">${esc(w)}</p>`).join("")}
       <p class="sj-head">${esc(r.headline)}</p>
       ${r.free.map((t) => `<p>${esc(t)}</p>`).join("")}
@@ -64,18 +81,24 @@ if (form && out) {
       track("saju_card_save", { concern: r.concern });
     });
     $("sj-want").addEventListener("click", (e) => { e.currentTarget.disabled = true; $("sj-want-msg").hidden = false; track("saju_paid_interest", { concern: r.concern }); });
-    track("saju_reading_complete", { concern: r.concern, has_time: P.hour ? 1 : 0 });
+    track("saju_reading_complete", { concern: r.concern, has_time: P.hour ? 1 : 0, lunar_input: convLabel ? 1 : 0 });
     out.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const [year, month, day] = String($("sj-date").value).split("-").map(Number);
-    const ok = year >= 1940 && year <= 2010 && month && day;
-    $("sj-date-err").hidden = !!ok;
-    if (!ok) return;
+    let year, month, day, conv = null;
+    if (lunar) {
+      conv = lunarToSolar();
+      if (conv.err) { $("sj-date-err").textContent = conv.err; $("sj-date-err").hidden = false; return; }
+      ({ year, month, day } = conv);
+    } else {
+      [year, month, day] = String($("sj-date").value).split("-").map(Number);
+      if (!(year >= 1940 && year <= 2010 && month && day)) { $("sj-date-err").textContent = "1940~2010년 사이 생년월일을 넣어 주세요."; $("sj-date-err").hidden = false; return; }
+    }
+    $("sj-date-err").hidden = true;
     const birth = { year, month, day };
     if (!notime.checked && time.value) { const [h, m] = time.value.split(":").map(Number); birth.hour = h; birth.minute = m; }
-    render(R.careerReading(birth, { concern }));
+    render(R.careerReading(birth, { concern }), conv && conv.label);
   });
 }

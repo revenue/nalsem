@@ -37,3 +37,9 @@ test("개인정보: 생년월일을 통계·저장소·주소로 보내지 않�
   assert.doesNotMatch(ui, /localStorage|sessionStorage|history\.|location\.(search|hash)\s*=|fetch\(/);
   for (const call of ui.match(/track\("[a-z_]+", \{[^}]*\}/g) || []) assert.doesNotMatch(call, /year|month|day|birth|date/, call);
 });
+
+test("음력 입력: 화면에 양력·음력 선택과 윤달, 변환은 공용 엔진(N.toSolar) 사용", () => {
+  assert.match(html, /data-cal="lunar"/);
+  assert.match(html, /id="sj-leap"/);
+  assert.match(ui, /N\.toSolar\(y, m, d, leap\)/);
+});

@@ -30,7 +30,10 @@ const CSS = `<style>
 </style>`;
 
 const FORM = `${CSS}<form id="sj" autocomplete="off" novalidate>
-  <div class="field"><label for="sj-date">양력 생년월일</label><input class="dt" id="sj-date" type="date" min="1940-01-01" max="2010-12-31" value="1992-08-14"><p class="help">1940~2010년생. 음력 생일은 <a href="/lunar-to-solar/">음력→양력 변환</a>으로 바꿔 넣으세요.</p><p class="err" id="sj-date-err" hidden>1940~2010년 사이 생년월일을 넣어 주세요.</p></div>
+  <div class="field"><label id="sj-cal-l">생일 기준</label><div class="seg sj-seg" role="group" aria-labelledby="sj-cal-l"><button type="button" data-cal="solar" aria-pressed="true">양력</button><button type="button" data-cal="lunar" aria-pressed="false">음력</button></div></div>
+  <div class="field" id="sj-solar"><label for="sj-date">양력 생년월일</label><input class="dt" id="sj-date" type="date" min="1940-01-01" max="2010-12-31" value="1992-08-14"><p class="help">1940~2010년생. 음력 생일이면 위에서 '음력'을 고르세요.</p></div>
+  <div class="field" id="sj-lunar" hidden><label for="sj-ly">음력 생년월일</label><div class="sj-time"><input id="sj-ly" type="text" inputmode="numeric" maxlength="4" placeholder="1992" aria-label="음력 연도" style="max-width:110px"> 년 <input id="sj-lm" type="text" inputmode="numeric" maxlength="2" placeholder="7" aria-label="음력 월" style="max-width:70px"> 월 <input id="sj-ld" type="text" inputmode="numeric" maxlength="2" placeholder="17" aria-label="음력 일" style="max-width:70px"> 일 <label class="ck"><input type="checkbox" id="sj-leap"> 윤달</label></div><p class="help" id="sj-lunar-help">한국천문연구원 음양력 자료 기준으로 양력으로 바꿔 계산해요.</p></div>
+  <p class="err" id="sj-date-err" hidden>1940~2010년 사이 생년월일을 넣어 주세요.</p>
   <div class="field"><label for="sj-time">태어난 시각</label><div class="sj-time"><input class="dt" id="sj-time" type="time" value="07:20"><label class="ck"><input type="checkbox" id="sj-notime"> 시간을 몰라요</label></div></div>
   <div class="field"><label id="sj-c-l">지금 가장 큰 고민</label><div class="seg sj-seg" role="group" aria-labelledby="sj-c-l">${CONCERNS.map(([v, t], i) => `<button type="button" data-c="${v}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div></div>
   <div class="actions"><button class="btn btn-primary" type="submit">무료로 보기${ARROW}</button></div>
@@ -39,7 +42,7 @@ const FORM = `${CSS}<form id="sj" autocomplete="off" novalidate>
 
 const INFO = [
   card("무엇을 보여 주나요?", UL([
-    "생년월일·시로 네 기둥(연·월·일·시 간지)을 세우고, 태어난 날의 기운(일간)과 2027 정미년의 관계로 올해 일하는 흐름을 한 문단으로 풀어요.",
+    "양력이나 음력(윤달 포함) 생년월일·시로 네 기둥(연·월·일·시 간지)을 세우고, 태어난 날의 기운(일간)과 2027 정미년의 관계로 올해 일하는 흐름을 한 문단으로 풀어요.",
     "고민(이직·부업·승진·첫 취업)에 맞춘 행동 제안, 생활 한 줄, 부족한 오행을 채우는 습관을 함께 보여 줘요.",
     "2027년 열두 달(절기 기준 월) 중 움직이기 좋은 달이 몇 개인지와 첫 달을 무료로 알려 드려요.",
   ])),
@@ -62,7 +65,7 @@ export const saju = [{
   slug: "saju-2027-career", cat: "date", title: "2027 이직·부업운 한 장", short: "생년월일로 보는 2027 일하는 흐름",
   lede: "생년월일과 지금 고민 하나만 고르면 2027 정미년에 일하는 흐름을 한 장으로 보여 드려요. 움직이기 좋은 달이 몇 개인지도 알려 드려요. 무료, 재미·참고용이에요.",
   description: "2027 이직운·부업운 무료 풀이. 생년월일·태어난 시로 사주 네 기둥을 세우고 2027 정미년 흐름, 이직·부업·승진·첫 취업 고민별 행동 제안, 2027년 열두 달 중 움직이기 좋은 달을 보여 줍니다. 재미·참고용.",
-  keys: ["2027 이직운", "2027 부업운", "2027 사주", "2027 정미년 운세", "이직운 무료", "직장운", "2027 신년운세 무료", "사주 이직 시기"],
+  keys: ["2027 이직운", "2027 부업운", "2027 사주", "음력 생일 사주", "2027 정미년 운세", "이직운 무료", "직장운", "2027 신년운세 무료", "사주 이직 시기"],
   related: ["24-solar-terms", "birthyear-zodiac", "holiday-leave", "calendar-2027"],
   form: FORM, modules: ["saju-2027-ui.js"], assets: [], info: INFO,
 }];
