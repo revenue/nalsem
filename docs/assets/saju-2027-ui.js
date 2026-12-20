@@ -1,5 +1,5 @@
 /* 날셈 2027 이직·부업운 한 장 화면 (ES 모듈). 생년월일·시각은 주소·localStorage·통계에 넣지 않고 어디로도 보내지 않는다.
-   통계(GA4)에는 고민 종류만 보낸다: saju_reading_complete, saju_card_save, saju_paid_interest, saju_paid_preview. */
+   통계(GA4)에는 고민 종류만 보낸다: saju_reading_complete, saju_card_save, saju_paid_interest, saju_paid_preview, saju_price_vote(고민·ok/lower). */
 const v = new URL(import.meta.url).search;
 const R = await import("./saju-reading.js" + v);
 const $ = (id) => document.getElementById(id), form = $("sj"), out = $("result");
@@ -7,7 +7,14 @@ const track = (name, params) => { try { if (typeof window.gtag === "function") w
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 if (form && out) {
-  let concern = "move";
+  let concern = "move", lastConcern = null;
+  // 미리보기 안 가격 반응(결제 없음): 한 번만 답을 받고 고민 종류와 답만 보낸다
+  const votes = [...document.querySelectorAll("[data-vote]")];
+  votes.forEach((b) => b.addEventListener("click", () => {
+    votes.forEach((x) => { x.disabled = true; x.setAttribute("aria-pressed", String(x === b)); });
+    const msg = $("sj-vote-msg"); if (msg) msg.hidden = false;
+    track("saju_price_vote", { concern: lastConcern || concern, vote: b.dataset.vote });
+  }));
   const segs = [...form.querySelectorAll("[data-c]")];
   segs.forEach((b) => b.addEventListener("click", () => { concern = b.dataset.c; segs.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
   const notime = $("sj-notime"), time = $("sj-time");
@@ -81,6 +88,7 @@ if (form && out) {
       const a = document.createElement("a"); a.download = "2027-이직부업운.png"; a.href = $("sj-card").toDataURL("image/png"); a.click();
       track("saju_card_save", { concern: r.concern });
     });
+    lastConcern = r.concern;
     $("sj-preview").addEventListener("click", () => {
       const sec = $("sj-paid");
       if (!sec) return;

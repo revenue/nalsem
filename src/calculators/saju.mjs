@@ -31,6 +31,8 @@ const CSS = `<style>
 .sj-pm div{border:1px solid var(--ring);border-radius:10px;padding:8px;font-size:13px}
 .sj-pm .on{grid-column:1/-1;border-color:rgba(45,107,214,.7);background:rgba(45,107,214,.08);font-size:14px}
 .sj-pm .off{color:var(--muted);background:repeating-linear-gradient(135deg,transparent,transparent 8px,rgba(127,127,127,.08) 8px,rgba(127,127,127,.08) 16px)}
+.sj-vote{margin:12px 0;padding:12px;border-radius:12px;background:rgba(45,107,214,.08)}
+.sj-vote p{margin:0 0 8px}
 .sj-share{display:flex;flex-direction:column;align-items:center;gap:10px}
 .sj-share canvas{width:100%;max-width:340px;height:auto;border-radius:14px;border:1px solid var(--ring)}
 </style>`;
@@ -69,6 +71,10 @@ const PAID_PREVIEW = `<section class="sj-paid" id="sj-paid" hidden aria-labelled
   <p><b>결정 전에 답해 볼 질문</b> (5개 중 1개)</p>
   <p>1. ${SAMPLE.question}</p>
   <p class="note">미리보기는 첫 달과 가장 움직이기 좋은 달 하나를 열어 보여 줘요. 내 생년월일로 만든 열두 달 전체와 질문 5개는 한 장 풀이(2,900원 예정)에 담을 예정이며, 결제는 아직 열리지 않았어요(준비 중).</p>
+  <div class="sj-vote" role="group" aria-labelledby="sj-vote-q"><p id="sj-vote-q"><b>결제는 아직 없어요. 이 한 장이 나오면 어떠세요?</b></p>
+    <button class="btn btn-ghost btn-sm" type="button" data-vote="ok">2,900원이면 볼래요</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-vote="lower">더 싸야 볼래요</button>
+    <p class="note" id="sj-vote-msg" hidden>답해 줘서 고마워요. 가격과 출시 시기를 정할 때 참고할게요. 결제는 아직 열리지 않았어요.</p></div>
   <p class="note sj-notice">사람 역술가가 아니라 프로그램이 미리 써 둔 문장을 골라 자동으로 만든 풀이예요. 재미·참고용이며, 이직·투자 같은 결정은 본인 판단으로 하세요.</p>
 </section>`;
 

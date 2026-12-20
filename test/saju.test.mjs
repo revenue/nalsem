@@ -55,7 +55,10 @@ test("유료 미리보기: 결과 상자에서 예시 미리보기로 잇고, �
   assert.equal((sec.match(/class="on"/g) || []).length, 2, "열린 달은 2개");
   assert.equal((sec.match(/잠긴 달/g) || []).length, 10, "잠긴 달은 10개");
   assert.match(sec, /움직이기 좋은 달<\/b>/, "둘째로 연 달은 움직이기 달");
-  assert.doesNotMatch(sec, /결제하기|구매하기|지금 결제|<form|<button/, "결제가 되는 것처럼 보이지 않음");
+  assert.doesNotMatch(sec, /결제하기|구매하기|지금 결제|<form/, "결제가 되는 것처럼 보이지 않음");
+  const btns = sec.match(/<button[^>]*>/g) || [];
+  assert.equal(btns.length, 2, "미리보기 안 버튼은 가격 반응 2개뿐");
+  btns.forEach((b) => assert.match(b, /data-vote="(ok|lower)"/));
   assert.doesNotMatch(sec, /반드시|무조건|100%|확실히|맞힌|대박/);
 });
 
@@ -78,4 +81,14 @@ test("취업운 FAQ: 실제 '첫 취업' 문장 갈래와 맞고, 합격을 약�
   assert.doesNotMatch(html, /합격(을)? (보장|확실)|반드시 (합격|붙)/);
   assert.match(html, /data-c="first"[^>]*>첫 취업</, "FAQ가 말하는 '첫 취업' 선택지가 화면에 있다");
   for (const href of ["/exam-planner/", "/insurance/", "/minimum-wage/"]) assert.ok(html.includes(`href="${href}"`), href);
+});
+
+test("가격 반응: 미리보기에서 2,900원 괜찮음/더 싸야 함을 묻고, 결제 없음을 밝히고, 고민·답만 보낸다", () => {
+  const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
+  assert.match(sec, /결제는 아직 없어요/);
+  assert.match(sec, /2,900원이면 볼래요/);
+  assert.match(sec, /더 싸야 볼래요/);
+  assert.match(sec, /id="sj-vote-msg" hidden>[^<]*결제는 아직 열리지 않았어요/);
+  assert.match(ui, /track\("saju_price_vote", \{ concern: lastConcern \|\| concern, vote: b\.dataset\.vote \}\)/);
+  assert.doesNotMatch(ui, /saju_price_vote[^\n]*(year|month|day|hour|birth)/, "가격 반응에 생년월일을 넣지 않는다");
 });
