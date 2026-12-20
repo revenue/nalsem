@@ -164,7 +164,7 @@ export const insurance = [
     lede: "2027년 1월부터 국민연금이 5.0%로 오르고 장기요양보험료도 올라요. 월급별로 근로자 4대보험이 2026년 12월보다 얼마나 더 빠지는지 표로 비교했어요. 내 월급을 넣으면 2027년 요율로 바로 계산해요.",
     description: "2027년 4대보험 인상 정리. 국민연금 9.5%→10.0%(근로자 5.0%), 장기요양 13.14%→13.90%, 건강보험 동결, 고용보험 정부안 1.0%(미확정). 월급 250만~700만 원의 2026년 12월과 2027년 1월 근로자 공제액 차이를 계산했습니다.",
     keys: ["2027 국민연금 인상", "2027 4대보험 인상", "2027 월급 공제", "국민연금 5%", "2027 장기요양보험료율", "2027 달라지는 것 월급", "국민연금 인상 얼마", "2027 실수령액"],
-    form: FORM, modules: ["insurance-ui.js"], related: ["insurance", "alba-pay", "minimum-wage", "severance"],
+    form: FORM, modules: ["insurance-ui.js"], related: ["insurance", "alba-pay", "minimum-wage", "severance", "saju-2027-career"],
     info: CHANGE_INFO,
   },
 ];

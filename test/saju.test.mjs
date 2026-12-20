@@ -92,3 +92,15 @@ test("가격 반응: 미리보기에서 2,900원 괜찮음/더 싸야 함을 묻
   assert.match(ui, /track\("saju_price_vote", \{ concern: lastConcern \|\| concern, vote: b\.dataset\.vote \}\)/);
   assert.doesNotMatch(ui, /saju_price_vote[^\n]*(year|month|day|hour|birth)/, "가격 반응에 생년월일을 넣지 않는다");
 });
+
+test("승진운 FAQ: 실제 '승진·인정' 문장 갈래와 맞고, 승진을 단정하지 않으며, FAQPage에 들어간다", () => {
+  assert.match(html, /<h2>2027 승진운은 어떻게 보나요\?<\/h2>/);
+  assert.match(html, /"name":"2027 승진운은 어떻게 보나요\?"/, "FAQPage 구조화 데이터에 반영");
+  assert.match(html, /승진 여부·시기는 풀이로 단정할 수 없어요/);
+  assert.doesNotMatch(html, /승진(을|이)? (보장|확실)|반드시 승진/);
+  assert.match(html, /data-c="promote"[^>]*>승진·인정</, "FAQ가 말하는 '승진·인정' 선택지가 화면에 있다");
+  const eng = readFileSync("docs/assets/saju-reading.js", "utf8");
+  for (const k of ["팀 성과로 말하세요", "분기마다 성과를 한 장으로 정리하세요", "매출·절감액을 기록해 두세요", "맡은 책임을 끝까지 마무리", "멘토 한 명과 정기적으로 이야기하세요"]) assert.ok(eng.includes(k), `화면 갈래 문장: ${k}`);
+  for (const href of ["/insurance-2027-change/", "/overtime-pay/"]) assert.ok(html.includes(`href="${href}"`), href);
+  for (const p of ["insurance-2027-change", "overtime-pay"]) assert.ok(readFileSync(`docs/${p}/index.html`, "utf8").includes('href="/saju-2027-career/"'), `${p} 함께 보기`);
+});

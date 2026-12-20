@@ -89,7 +89,7 @@ export const overtimePayCalc = [
     lede: "시급이나 월급, 이번 달 연장·야간·휴일근로 시간을 넣으면 받아야 할 수당을 항목별로 계산해요. 연장 1.5배, 야간 가산 50%, 휴일 8시간 이내 1.5배·초과 2배, 겹칠 때 배율과 5인 미만 사업장까지 반영해요. 참고용이고 노무 자문이 아니에요.",
     description: `2027 연장수당·야간수당·휴일수당 계산기. 시급 또는 월급(통상시급 = 월 통상임금 ÷ 209시간)과 한 달 연장·야간·휴일근로 시간으로 가산수당을 계산합니다. 연장 1.5배, 야간(22~06시) 50% 가산, 휴일 8시간 이내 1.5배·초과 2배, 5인 미만 사업장 미적용, 2027 최저임금 ${won(MIN_2027)} 기준 예시.`,
     keys: ["연장수당 계산기", "야간수당 계산기", "휴일수당 계산기", "연장근로수당 계산", "야간근로수당", "휴일근로수당", "통상시급 계산", "가산수당 1.5배", "2027 야간수당"],
-    form: FORM, modules: ["overtime-pay-ui.js"], related: ["juhyu-pay", "minimum-wage", "alba-pay"],
+    form: FORM, modules: ["overtime-pay-ui.js"], related: ["juhyu-pay", "minimum-wage", "alba-pay", "saju-2027-career"],
     info: INFO,
   },
 ];
