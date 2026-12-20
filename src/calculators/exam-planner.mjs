@@ -37,6 +37,6 @@ export const examPlanner = [{
   lede: `2027년 기사·산업기사·기능사·한국사 시험을 고르면 접수일과 시험일에 맞춰 하루 공부 시간과 주별 목표를 거꾸로 계산합니다. 달력 파일로 받을 수 있습니다.${HAS ? ` <span class="kp-disc">${COUPANG_DISCLOSURE}</span>` : ""}`,
   description: "2027년 국가기술자격(기사·산업기사·기능사·기능장·기술사)과 한국사능력검정 시험일정을 담은 공부 계획표. 시험을 고르면 원서접수 D-day와 하루 필요 공부 시간, 주별 목표를 시험일에서 거꾸로 계산하고 달력 파일(.ics)로 저장합니다.",
   keys: ["2027 기사 시험일정", "2027 기능사 시험일정", "2027 산업기사 시험일정", "정보처리기사 2027", "전기기사 2027", "한국사능력검정 2027", "큐넷 시험일정", "자격증 공부 계획표", "공부 시간 계산", "기사 필기 접수"],
-  related: ["d-day", "date-diff", "holiday-leave"],
+  related: ["d-day", "date-diff", "holiday-leave", "saju-2027-career"],
   form: FORM, assets: ["exam-planner.js", "exam-planner-ui.js"], info: INFO,
 }];

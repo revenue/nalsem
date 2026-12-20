@@ -217,6 +217,13 @@
   let touched = false, lastCalc = 0;
   if (typeof document !== "undefined") ["input", "change", "click", "submit"].forEach((t) => document.addEventListener(t, () => { touched = true; }, true));
   // 결과가 갱신될 때 1회 집계 (자동 렌더는 제외, 연속 입력은 5초에 1번)
+  // 공용 상품 묶음(pickCard 등, data-aff-pick) 쿠팡 링크 클릭: 계산기 이름·단축 코드·플랫폼만 보낸다.
+  if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+    const a = e.target && e.target.closest && e.target.closest("a[data-aff-pick]");
+    if (!a) return;
+    const id = a.dataset.affId || String(a.href).split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop();
+    track("affiliate_click", { calculator: calcName(), item_id: id, network: a.dataset.affNet || "coupang" });
+  });
   function calcEvent(extra) { if (!touched) return; const now = Date.now(); if (now - lastCalc < 5000) return; lastCalc = now; track("calculate", Object.assign({ calculator: calcName() }, extra || {})); }
   function bump(el) { el.hidden = false; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); calcEvent(); }
   function qs(k) { return new URLSearchParams(location.search).get(k); }

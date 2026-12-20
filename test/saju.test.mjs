@@ -1,0 +1,94 @@
+// 2027 이직·부업운 페이지: 복사한 엔진이 원본과 같은 결과를 내는지(표본), 화면 문구 원칙, 개인정보. `npm test`
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { careerReading, shareCard } from "../docs/assets/saju-reading.js";
+
+const html = readFileSync("docs/saju-2027-career/index.html", "utf8");
+const ui = readFileSync("docs/assets/saju-2027-ui.js", "utf8").replace(/\/\*[\s\S]*?\*\//g, ""); // 주석 제외
+
+test("만세력 표본: 1992-08-14 07:20 → 임신년 무신월 (원본 저장소 시험과 같은 기준)", () => {
+  const r = careerReading({ year: 1992, month: 8, day: 14, hour: 7, minute: 20 }, { concern: "move" });
+  assert.equal(r.saju.pillars.year.name, "임신");
+  assert.equal(r.saju.pillars.month.name, "무신");
+  assert.ok(r.saju.pillars.hour);
+  assert.equal(r.months.length, 12);
+});
+
+test("고민 4종 × 생년 표본에서 빈 문장·과장 표현이 없다", () => {
+  const BAD = /반드시|무조건|100%|확실히|맞힌|대박|undefined|null|NaN/;
+  for (const concern of ["move", "side", "promote", "first"]) for (const y of [1950, 1975, 1988, 1999, 2010]) {
+    const r = careerReading({ year: y, month: 3, day: 9 }, { concern });
+    const text = [r.headline, ...r.free, r.lifeLine, r.tip, r.basis, ...Object.values(shareCard(r))].join(" ");
+    assert.doesNotMatch(text, BAD, `${concern} ${y}`);
+    assert.ok(r.free.every((t) => t.length > 10), `${concern} ${y}`);
+    assert.ok(!r.saju.pillars.hour, "시간 없으면 시 기둥 없음");
+  }
+});
+
+test("페이지: 재미·참고용 고지, 계산 기준, 유료판은 준비 중", () => {
+  assert.match(html, /재미·참고용/);
+  assert.match(html, /동경 127도/);
+  assert.match(html, /준비 중/);
+  assert.match(html, /saju-2027-ui\.js/);
+});
+
+test("개인정보: 생년월일을 통계·저장소·주소로 보내지 않는다", () => {
+  assert.doesNotMatch(ui, /localStorage|sessionStorage|history\.|location\.(search|hash)\s*=|fetch\(/);
+  for (const call of ui.match(/track\("[a-z_]+", \{[^}]*\}/g) || []) assert.doesNotMatch(call, /year|month|day|birth|date/, call);
+});
+
+test("음력 입력: 화면에 양력·음력 선택과 윤달, 변환은 공용 엔진(N.toSolar) 사용", () => {
+  assert.match(html, /data-cal="lunar"/);
+  assert.match(html, /id="sj-leap"/);
+  assert.match(ui, /N\.toSolar\(y, m, d, leap\)/);
+});
+
+test("유료 미리보기: 결과 상자에서 예시 미리보기로 잇고, 결제는 준비 중으로만 보인다", () => {
+  assert.match(ui, /id="sj-preview"/);
+  assert.match(ui, /track\("saju_paid_preview", \{ concern: r\.concern \}\)/);
+  const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
+  assert.ok(sec, "미리보기 칸이 페이지에 있다");
+  assert.match(sec, /예시/);
+  assert.match(sec, /준비 중/);
+  assert.match(sec, /재미·참고용/);
+  assert.equal((sec.match(/class="on"/g) || []).length, 2, "열린 달은 2개");
+  assert.equal((sec.match(/잠긴 달/g) || []).length, 10, "잠긴 달은 10개");
+  assert.match(sec, /움직이기 좋은 달<\/b>/, "둘째로 연 달은 움직이기 달");
+  assert.doesNotMatch(sec, /결제하기|구매하기|지금 결제|<form/, "결제가 되는 것처럼 보이지 않음");
+  const btns = sec.match(/<button[^>]*>/g) || [];
+  assert.equal(btns.length, 2, "미리보기 안 버튼은 가격 반응 2개뿐");
+  btns.forEach((b) => assert.match(b, /data-vote="(ok|lower)"/));
+  assert.doesNotMatch(sec, /반드시|무조건|100%|확실히|맞힌|대박/);
+});
+
+test("고지: 미리보기에 자동 생성·재미 참고용·본인 판단, 'AI가 쓴' 같은 과장 표시 없음", () => {
+  const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
+  const notice = (sec.match(/<p class="note sj-notice">([\s\S]*?)<\/p>/) || [])[1];
+  assert.ok(notice, "미리보기 고지 한 줄이 있다");
+  assert.match(notice, /자동으로 만든/);
+  assert.match(notice, /재미·참고용/);
+  assert.match(notice, /본인 판단/);
+  assert.match(html, /프로그램이 미리 써 둔 문장/, "이 풀이에 대해 칸에도 만드는 방식을 밝힌다");
+  const page = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  assert.doesNotMatch(page, /AI|인공지능|역술가가 직접|전문가가 (쓴|풀이)/, "만드는 방식을 과장하지 않는다");
+});
+
+test("취업운 FAQ: 실제 '첫 취업' 문장 갈래와 맞고, 합격을 약속하지 않으며, FAQPage에 들어간다", () => {
+  assert.match(html, /<h2>2027 취업운은 어떻게 보나요\?<\/h2>/);
+  assert.match(html, /"name":"2027 취업운은 어떻게 보나요\?"/, "FAQPage 구조화 데이터에 반영");
+  assert.match(html, /합격 여부는 풀이로 알 수 없어요/);
+  assert.doesNotMatch(html, /합격(을)? (보장|확실)|반드시 (합격|붙)/);
+  assert.match(html, /data-c="first"[^>]*>첫 취업</, "FAQ가 말하는 '첫 취업' 선택지가 화면에 있다");
+  for (const href of ["/exam-planner/", "/insurance/", "/minimum-wage/"]) assert.ok(html.includes(`href="${href}"`), href);
+});
+
+test("가격 반응: 미리보기에서 2,900원 괜찮음/더 싸야 함을 묻고, 결제 없음을 밝히고, 고민·답만 보낸다", () => {
+  const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
+  assert.match(sec, /결제는 아직 없어요/);
+  assert.match(sec, /2,900원이면 볼래요/);
+  assert.match(sec, /더 싸야 볼래요/);
+  assert.match(sec, /id="sj-vote-msg" hidden>[^<]*결제는 아직 열리지 않았어요/);
+  assert.match(ui, /track\("saju_price_vote", \{ concern: lastConcern \|\| concern, vote: b\.dataset\.vote \}\)/);
+  assert.doesNotMatch(ui, /saju_price_vote[^\n]*(year|month|day|hour|birth)/, "가격 반응에 생년월일을 넣지 않는다");
+});

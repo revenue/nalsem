@@ -42,6 +42,7 @@
   if (qy && ys.querySelector(`option[value="${qy}"]`)) ys.value = qy;
   if (qn) ni.value = qn;
   form.addEventListener("submit", (e) => { e.preventDefault(); render(); });
+  // 쿠팡 링크(여행 짐 묶음, 공용 pickCard) 클릭은 공용 calc.js가 data-aff-pick으로 affiliate_click을 보낸다(calculator holiday-leave).
   ys.addEventListener("change", render);
   ni.addEventListener("input", () => { if (read().n) render(); });
   render();

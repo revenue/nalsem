@@ -1,6 +1,5 @@
 /* 날셈 난방기 전기요금 화면: #hf 폼을 읽어 HEATER.calc 로 계산하고 #result 에 그린다.
    입력값은 주소·localStorage·통계 이벤트에 넣지 않는다. 통계는 N.bump 가 계산기 이름만 보낸다(calc.js).
-   쿠팡 링크 클릭은 "affiliate_click"(링크 그룹:쿠팡 단축 코드, 입력값 없음).
    쿠팡 링크는 window.HEATER_LINKS(빌드 때 넣음, 링크 그룹 id → 제품 배열)가 있을 때만 보인다. */
 (function () {
   "use strict";
@@ -57,12 +56,10 @@
   }
 
   const img = (p) => (p.img ? `<img class="kp-thumb" src="${esc(p.img)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer">` : "");
-  // 쿠팡 단축 주소 끝 코드(예 iYnajY6ZsO)를 상품 구분값으로 쓴다. 개인 정보가 아니다.
-  const affCode = (url) => String(url).split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop();
   function buyLinks(kindId, label) {
     const ps = (links()[GROUP[kindId]] || []).filter((p) => p && p.url);
     if (!ps.length) return "";
-    return `<span class="kp-buys"><small class="kp-buys-h">쿠팡에서 많이 사는 ${esc(label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-net="coupang" data-aff-id="${esc(GROUP[kindId] + ":" + affCode(p.url))}">${img(p)}<span>${esc(p.name)}</span></a>`).join("")}</span>`;
+    return `<span class="kp-buys"><small class="kp-buys-h">쿠팡에서 많이 사는 ${esc(label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-net="coupang">${img(p)}<span>${esc(p.name)}</span></a>`).join("")}</span>`;
   }
 
   function render(h, r) {
@@ -95,11 +92,6 @@
     render(h, r);
     N.bump(out);
   }
-  // 쿠팡 링크 클릭. 링크 그룹:단축 코드와 플랫폼만 보내고 입력값은 넣지 않는다.
-  out.addEventListener("click", (e) => {
-    const a = e.target.closest("[data-aff-link]");
-    if (a && N) N.track("affiliate_click", { calculator: "heater-electricity", item_id: a.dataset.affId, network: a.dataset.affNet });
-  });
   form.addEventListener("input", schedule);
   form.addEventListener("change", schedule);
   form.addEventListener("submit", (e) => { e.preventDefault(); run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); });

@@ -88,7 +88,7 @@ export const annualLeavePay = [
     lede: "입사일과 기준일을 넣으면 지금까지 생긴 연차를 근속연수별로 보여 주고, 지금 쓸 수 있는 연차와 남은 연차 수당을 계산해요. 1년 미만 월 단위 연차, 1년만 일하고 퇴사할 때, 주 40시간 미만 알바, 5인 미만 사업장까지 반영해요. 참고용이고 노무 자문이 아니에요.",
     description: "2027 연차수당 계산기. 입사일·기준일·월급(또는 시급)을 넣으면 1년 미만 월 단위 연차(최대 11일), 근속연수별 연차(15~25일), 지금 쓸 수 있는 연차, 남은 연차 수당을 계산합니다. 1년 근무 후 퇴사 시 15일 미발생(대법원 판결), 단시간 근로자 시간 비례, 5인 미만 미적용 반영.",
     keys: ["연차수당 계산기", "연차 계산기", "2027 연차", "연차 일수 계산", "연차수당 계산법", "1년 미만 연차", "알바 연차", "퇴사 연차수당"],
-    form: FORM, modules: ["annual-leave-ui.js"], related: ["severance", "insurance", "alba-pay"],
+    form: FORM, modules: ["annual-leave-ui.js"], related: ["severance", "insurance", "alba-pay", "saju-2027-career"],
     info: INFO,
   },
 ];
