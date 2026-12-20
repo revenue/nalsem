@@ -70,3 +70,12 @@ test("고지: 미리보기에 자동 생성·재미 참고용·본인 판단, 'A
   const page = html.replace(/<script[\s\S]*?<\/script>/g, "");
   assert.doesNotMatch(page, /AI|인공지능|역술가가 직접|전문가가 (쓴|풀이)/, "만드는 방식을 과장하지 않는다");
 });
+
+test("취업운 FAQ: 실제 '첫 취업' 문장 갈래와 맞고, 합격을 약속하지 않으며, FAQPage에 들어간다", () => {
+  assert.match(html, /<h2>2027 취업운은 어떻게 보나요\?<\/h2>/);
+  assert.match(html, /"name":"2027 취업운은 어떻게 보나요\?"/, "FAQPage 구조화 데이터에 반영");
+  assert.match(html, /합격 여부는 풀이로 알 수 없어요/);
+  assert.doesNotMatch(html, /합격(을)? (보장|확실)|반드시 (합격|붙)/);
+  assert.match(html, /data-c="first"[^>]*>첫 취업</, "FAQ가 말하는 '첫 취업' 선택지가 화면에 있다");
+  for (const href of ["/exam-planner/", "/insurance/", "/minimum-wage/"]) assert.ok(html.includes(`href="${href}"`), href);
+});
