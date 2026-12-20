@@ -138,8 +138,12 @@ t("쿠팡 링크에 클릭 표시가 있고 affiliate_click 은 입력값을 보
   const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
   const a = ui.match(/<a class="kp-buy kp-buy-row"[^>]*>/);
   assert.ok(a, "쿠팡 링크 템플릿을 못 찾음");
-  for (const k of ['rel="sponsored nofollow noopener"', "data-aff-link", 'data-aff-net="coupang"', "data-aff-id="]) assert.ok(a[0].includes(k), k);
-  const call = ui.match(/N\.track\("affiliate_click", \{([^}]*)\}/);
+  // 클릭은 calc.js 공용 처리(data-aff-pick)가 센다. 페이지에 따로 세는 코드가 있으면 두 번 세므로 없어야 한다.
+  for (const k of ['rel="sponsored nofollow noopener"', "data-aff-pick", 'data-aff-net="coupang"']) assert.ok(a[0].includes(k), k);
+  assert.ok(!ui.includes("affiliate_click"), "페이지 자체 affiliate_click 이 있으면 중복 집계");
+  const calc = readFileSync("docs/assets/calc.js", "utf8");
+  assert.ok(calc.includes('closest("a[data-aff-pick]")'), "공용 클릭 처리가 없음");
+  const call = calc.match(/track\("affiliate_click", \{([^}]*)\}/);
   assert.ok(call, "affiliate_click 호출이 없음");
   const keys = [...call[1].matchAll(/(\w+):/g)].map((m) => m[1]).sort();
   assert.deepEqual(keys, ["calculator", "item_id", "network"]);
