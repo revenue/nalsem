@@ -99,3 +99,18 @@ test("설날 D-day: 2027-02-07 한국 시각 기준", () => {
   assert.equal(ddayLabel(kst(2027, 2, 7, 0)), "오늘이 설날이에요"); // 한국 0시(UTC 전날 15시)
   assert.equal(ddayLabel(kst(2027, 2, 8)), "설날이 지났어요");
 });
+
+test("빌드된 /sebaetdon/: 신권 교환·봉투 카드가 화면과 FAQ 구조화 데이터에 같은 질문으로 들어가고 2027 교환 날짜를 지어내지 않는다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const h = readFileSync(new URL("../docs/sebaetdon/index.html", import.meta.url), "utf8");
+  for (const q of ["세뱃돈 신권은 어디서, 언제 바꾸나요?", "세뱃돈 봉투는 어떻게 쓰고 건네나요?"]) {
+    assert.ok(h.includes(`<h2>${q}</h2>`), `화면: ${q}`);
+    assert.ok(h.includes(`"name":"${q}"`) || h.includes(`"name": "${q}"`), `FAQ: ${q}`);
+  }
+  assert.ok(h.includes("2027년 설 교환 기간과 한도는 아직 발표되지 않았어요"));
+  assert.ok(!/2027년 (1|2)월 \d+일?~/.test(h), "2027 교환 기간 날짜 없음");
+  const coupang = h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || [];
+  assert.equal(coupang.length, 3);
+  for (const a of coupang) assert.equal((a.match(/data-aff-(link|pick)\b/g) || []).length, 1);
+  assert.ok(h.indexOf("쿠팡 파트너스 활동의 일환") < h.indexOf("link.coupang.com"), "대가 문구가 묶음 위");
+});
