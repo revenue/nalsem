@@ -25,6 +25,12 @@ const CSS = `<style>
 .sj-m.open{border-color:rgba(45,107,214,.7);background:rgba(45,107,214,.10)}
 .sj-m.open .v{filter:none}
 .sj-pay{margin-top:12px;padding:14px;border-radius:12px;background:rgba(45,107,214,.08)}
+.sj-paid{margin:0 0 18px;padding:16px;border:1px solid rgba(45,107,214,.45);border-radius:14px}
+.sj-paid h3{margin:0 0 6px;font-size:17px}
+.sj-pm{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0}
+.sj-pm div{border:1px solid var(--ring);border-radius:10px;padding:8px;font-size:13px}
+.sj-pm .on{grid-column:1/-1;border-color:rgba(45,107,214,.7);background:rgba(45,107,214,.08);font-size:14px}
+.sj-pm .off{color:var(--muted);background:repeating-linear-gradient(135deg,transparent,transparent 8px,rgba(127,127,127,.08) 8px,rgba(127,127,127,.08) 16px)}
 .sj-share{display:flex;flex-direction:column;align-items:center;gap:10px}
 .sj-share canvas{width:100%;max-width:340px;height:auto;border-radius:14px;border:1px solid var(--ring)}
 </style>`;
@@ -40,7 +46,32 @@ const FORM = `${CSS}<form id="sj" autocomplete="off" novalidate>
   <p class="note">생년월일은 이 브라우저 안에서만 계산하고 저장하거나 보내지 않아요. 재미·참고용 풀이예요.</p>
 </form>`;
 
-const INFO = [
+// 유료 한 장 미리보기 예시: revenue/ai-saju src/paid-view.mjs 의 paidView(1992-08-14 07:20, 이직) 결과를 옮긴 것.
+// 미리보기 규칙(첫 달 + 나머지 중 가장 강한 달)은 그쪽 previewIndices. 이 저장소는 공개라 유료 문장 은행 전체는 옮기지 않고
+// 표본 한 명의 열린 2달·질문 1개만 정적으로 싣는다. 결제(PG)가 없으므로 결제 버튼은 두지 않고 '준비 중'만 적는다.
+const SAMPLE = {
+  title: "2027 이직운 열두 달 한 장",
+  headline: "임수에게 2027 정미년은 \"꾸준한 수입 구조를 만드는 해\"",
+  open: [
+    ["2월 (입춘부터) · 지키기 좋은 달", "2월 4일 ~ 3월 5일 · 임인월", "큰 결정은 미루고 지금 자리에서 평판을 지키세요. 소개는 받아 두기만 하세요.", "설 연휴 뒤 경력 채용 공고가 늘어나는 때입니다."],
+    ["6월 (망종부터) · 움직이기 좋은 달", "6월 6일 ~ 7월 6일 · 병오월", "받고 싶은 연봉·조건을 숫자로 적고, 제안이 오면 비교표에 넣어 협상하세요.", "상반기 평가 전이라 남을지 옮길지 기준을 점검하기 좋습니다."],
+  ],
+  locked: ["3월 6일부터", "4월 5일부터", "5월 6일부터", "7월 7일부터", "8월 8일부터", "9월 8일부터", "10월 8일부터", "11월 8일부터", "12월 7일부터", "2028년 1월 6일부터"],
+  question: "지금 회사에 1년 더 있으면 얻는 것은 무엇인가요?",
+};
+const box = ([t, p, a, c]) => `<div class="on"><b>${t}</b><span class="note">${p}</span><p>${a}</p><p class="note">${c}</p></div>`;
+const PAID_PREVIEW = `<section class="sj-paid" id="sj-paid" hidden aria-labelledby="sj-paid-h">
+  <p class="note">유료 한 장 미리보기 · 예시: 1992년 8월 14일 07:20생, 이직 고민</p>
+  <h3 id="sj-paid-h">${SAMPLE.title}</h3>
+  <p><b>${SAMPLE.headline}</b></p>
+  <p>움직이기 좋은 달이 4개 있어요. 한 장 풀이에서는 어느 달인지와 달마다 할 일을 모두 볼 수 있어요.</p>
+  <div class="sj-pm">${box(SAMPLE.open[0])}${box(SAMPLE.open[1])}${SAMPLE.locked.map((t) => `<div class="off" aria-label="잠긴 달">${t} · 잠김</div>`).join("")}</div>
+  <p><b>결정 전에 답해 볼 질문</b> (5개 중 1개)</p>
+  <p>1. ${SAMPLE.question}</p>
+  <p class="note">미리보기는 첫 달과 가장 움직이기 좋은 달 하나를 열어 보여 줘요. 내 생년월일로 만든 열두 달 전체와 질문 5개는 한 장 풀이(2,900원 예정)에 담을 예정이며, 결제는 아직 열리지 않았어요(준비 중). 재미·참고용 풀이예요.</p>
+</section>`;
+
+const INFO = PAID_PREVIEW + [
   card("무엇을 보여 주나요?", UL([
     "양력이나 음력(윤달 포함) 생년월일·시로 네 기둥(연·월·일·시 간지)을 세우고, 태어난 날의 기운(일간)과 2027 정미년의 관계로 올해 일하는 흐름을 한 문단으로 풀어요.",
     "고민(이직·부업·승진·첫 취업)에 맞춘 행동 제안, 생활 한 줄, 부족한 오행을 채우는 습관을 함께 보여 줘요.",

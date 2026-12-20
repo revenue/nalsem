@@ -43,3 +43,18 @@ test("음력 입력: 화면에 양력·음력 선택과 윤달, 변환은 공용
   assert.match(html, /id="sj-leap"/);
   assert.match(ui, /N\.toSolar\(y, m, d, leap\)/);
 });
+
+test("유료 미리보기: 결과 상자에서 예시 미리보기로 잇고, 결제는 준비 중으로만 보인다", () => {
+  assert.match(ui, /id="sj-preview"/);
+  assert.match(ui, /track\("saju_paid_preview", \{ concern: r\.concern \}\)/);
+  const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
+  assert.ok(sec, "미리보기 칸이 페이지에 있다");
+  assert.match(sec, /예시/);
+  assert.match(sec, /준비 중/);
+  assert.match(sec, /재미·참고용/);
+  assert.equal((sec.match(/class="on"/g) || []).length, 2, "열린 달은 2개");
+  assert.equal((sec.match(/잠긴 달/g) || []).length, 10, "잠긴 달은 10개");
+  assert.match(sec, /움직이기 좋은 달<\/b>/, "둘째로 연 달은 움직이기 달");
+  assert.doesNotMatch(sec, /결제하기|구매하기|지금 결제|<form|<button/, "결제가 되는 것처럼 보이지 않음");
+  assert.doesNotMatch(sec, /반드시|무조건|100%|확실히|맞힌|대박/);
+});

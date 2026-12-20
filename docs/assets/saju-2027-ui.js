@@ -1,5 +1,5 @@
 /* 날셈 2027 이직·부업운 한 장 화면 (ES 모듈). 생년월일·시각은 주소·localStorage·통계에 넣지 않고 어디로도 보내지 않는다.
-   통계(GA4)에는 고민 종류만 보낸다: saju_reading_complete, saju_card_save, saju_paid_interest. */
+   통계(GA4)에는 고민 종류만 보낸다: saju_reading_complete, saju_card_save, saju_paid_interest, saju_paid_preview. */
 const v = new URL(import.meta.url).search;
 const R = await import("./saju-reading.js" + v);
 const $ = (id) => document.getElementById(id), form = $("sj"), out = $("result");
@@ -69,6 +69,7 @@ if (form && out) {
       <h2>2027 열두 달, 언제 움직일까</h2>
       <div class="sj-months">${months}</div>
       <div class="sj-pay"><div>${teaser}</div><p class="note">한 장 풀이(2,900원 예정): 열두 달마다 움직이기·준비하기·지키기와 달별 할 일, 지금 회사와 옮길 곳을 비교하는 질문 5개.</p>
+        <button class="btn btn-primary btn-sm" type="button" id="sj-preview">한 장 미리보기 (예시)</button>
         <button class="btn btn-ghost btn-sm" type="button" id="sj-want">나오면 보고 싶어요</button><p class="note" id="sj-want-msg" hidden>고마워요. 준비되면 이 페이지에 먼저 열게요.</p></div>
       <h2>공유 카드</h2>
       <div class="sj-share"><canvas id="sj-card" width="720" height="900" aria-label="공유용 결과 카드"></canvas>
@@ -79,6 +80,12 @@ if (form && out) {
     $("sj-save").addEventListener("click", () => {
       const a = document.createElement("a"); a.download = "2027-이직부업운.png"; a.href = $("sj-card").toDataURL("image/png"); a.click();
       track("saju_card_save", { concern: r.concern });
+    });
+    $("sj-preview").addEventListener("click", () => {
+      const sec = $("sj-paid");
+      if (!sec) return;
+      sec.hidden = false; sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      track("saju_paid_preview", { concern: r.concern });
     });
     $("sj-want").addEventListener("click", (e) => { e.currentTarget.disabled = true; $("sj-want-msg").hidden = false; track("saju_paid_interest", { concern: r.concern }); });
     track("saju_reading_complete", { concern: r.concern, has_time: P.hour ? 1 : 0, lunar_input: convLabel ? 1 : 0 });
