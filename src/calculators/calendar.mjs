@@ -87,7 +87,20 @@ const FORM = `${CSS}<form id="cal" autocomplete="off" novalidate>
   <div class="actions"><button class="btn btn-primary" type="button" id="cal-print">인쇄 (한 장에 12달)</button><button class="btn btn-ghost btn-sm" type="button" id="cal-print1">한 달에 한 장</button><button class="btn btn-ghost btn-sm" type="button" data-share=""><iconify-icon icon="solar:share-linear"></iconify-icon> 공유</button></div>
 </form>`;
 
+// ── 제휴 링크 묶음 (페이지당 1곳, 성장 루프 실험 G-1220-01) ─────────────
+// 근거: 본부 저장소 ops/growth-loop/experiments.md G-1220-01. 12-20 이전엔 시즌 1순위 페이지인데 쿠팡 링크 0개였다.
+// 쿠팡 검색 결과 링크(상품을 고르지 않고 가격을 저장·표시하지 않는다). 대가 문구는 묶음 맨 위에 확정 표현.
+// <aside>라 FAQ 구조화 데이터에 안 들어가고, 인쇄 CSS가 #result 밖을 숨겨 인쇄에도 안 나온다.
+// 클릭은 calendar-ui.js가 affiliate_click(계산기·항목 id·플랫폼)만 보낸다.
+const AFF_DISC = "이 영역의 링크로 구매하면 날셈이 판매 수수료를 받습니다. 구매 가격은 같습니다. 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.";
+const AFF = [
+  { id: "desk-calendar", name: `${YEAR} 탁상달력`, url: "https://link.coupang.com/a/jCYBdso7XM" },
+  { id: "wall-calendar", name: `${YEAR} 벽걸이 달력`, url: "https://link.coupang.com/a/jCYCh5ZjlA" },
+];
+const AFF_BOX = `<aside class="card bz wd-aff" aria-label="광고: 종이 달력 찾아보기"><p class="wd-aff-disc"><b>광고</b> ${AFF_DISC}</p><h2>인쇄 대신 종이 달력이 필요하면</h2><ul class="wd-aff-list">${AFF.map((x) => `<li><a href="${x.url}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-id="${x.id}" data-aff-net="coupang">${x.name}</a><small>쿠팡 검색 결과</small></li>`).join("")}</ul><p class="wd-aff-note">가격과 재고는 쿠팡에서 확인하세요. 날셈은 상품을 팔거나 추천 순위를 매기지 않습니다.</p></aside>`;
+
 const INFO = [
+  AFF_BOX,
   card(`${YEAR}년 공휴일은 며칠인가요?`, P(`${YEAR}년 공휴일은 대체공휴일을 포함해 <b>${HS.length}일</b>이고, 그중 평일에 쉬는 날은 <b>${weekdayOff}일</b>입니다. 설날은 ${md(seol.date)}, 추석은 ${md(chuseok.date)}입니다.`)
     + table(["날짜", "공휴일"], HS.map((h) => [md(h.date), h.name])), a("https://www.law.go.kr/법령/관공서의공휴일에관한규정", "관공서의 공휴일에 관한 규정")),
   card(`${YEAR}년 3일 이상 연휴는 언제인가요?`, P(`주말과 공휴일이 이어져 3일 이상 쉬는 연휴는 <b>${BREAKS.length}번</b>입니다. 연차를 하루 이틀 붙여 더 길게 쉬는 방법은 <a href="/holiday-leave/">연차 황금연휴 계산기</a>에서 볼 수 있습니다.`)

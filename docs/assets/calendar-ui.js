@@ -88,5 +88,9 @@
   $("cal-print").addEventListener("click", () => print(false));
   $("cal-print1").addEventListener("click", () => print(true));
   form.addEventListener("submit", (e) => { e.preventDefault(); render(); });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-aff-link]");
+    if (a && N.track) N.track("affiliate_click", { calculator: "calendar-2027", item_id: a.dataset.affId, network: a.dataset.affNet });
+  });
   render();
 })();
