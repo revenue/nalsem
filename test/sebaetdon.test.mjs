@@ -114,3 +114,16 @@ test("빌드된 /sebaetdon/: 신권 교환·봉투 카드가 화면과 FAQ 구�
   for (const a of coupang) assert.equal((a.match(/data-aff-(link|pick)\b/g) || []).length, 1);
   assert.ok(h.indexOf("쿠팡 파트너스 활동의 일환") < h.indexOf("link.coupang.com"), "대가 문구가 묶음 위");
 });
+
+test("빌드된 /sebaetdon/: 설 총 지출 체크 카드가 화면과 FAQ에 같이 들어가고, 출처 없는 평균 금액을 쓰지 않으며 쿠팡 링크는 3개 그대로", async () => {
+  const { readFileSync } = await import("node:fs");
+  const h = readFileSync(new URL("../docs/sebaetdon/index.html", import.meta.url), "utf8");
+  const q = "설 총 지출은 세뱃돈만이 아니에요. 무엇을 같이 잡아야 하나요?";
+  assert.ok(h.includes(`<h2>${q}</h2>`), "화면 카드");
+  assert.ok(h.includes(`"name":"${q}"`) || h.includes(`"name": "${q}"`), "FAQ 구조화 데이터");
+  const start = h.indexOf(`<h2>${q}</h2>`);
+  const body = h.slice(start, h.indexOf("</div>", start));
+  for (const w of ["세뱃돈", "부모님", "선물", "귀성 교통비", "차례 장보기"]) assert.ok(body.includes(w), `항목: ${w}`);
+  assert.ok(!/평균|\d+\s*만\s*원/.test(body), "출처 없는 평균·금액 없음");
+  assert.equal((h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || []).length, 3);
+});
