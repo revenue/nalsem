@@ -68,7 +68,7 @@
       const ps = (L[x.item] || []).filter((p) => p && p.url);
       const img = (p) => p.img ? `<img class="kp-thumb" src="${esc(p.img)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer">` : "";
       const season = SEASON[x.item] ? `<small class="kp-buys-h">${esc(SEASON[x.item])}</small>` : "";
-      const link = ps.length ? `<span class="kp-buys">${season}<small class="kp-buys-h">쿠팡에서 대상 ${esc(x.label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener">${img(p)}<span>${esc(p.name)} (${esc(p.model)})</span></a>`).join("")}</span>` : "";
+      const link = ps.length ? `<span class="kp-buys">${season}<small class="kp-buys-h">쿠팡에서 대상 ${esc(x.label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-net="coupang">${img(p)}<span>${esc(p.name)} (${esc(p.model)})</span></a>`).join("")}</span>` : "";
       return `<div><span class="k">${esc(x.label)}<small class="kp-why">${esc(why)}</small>${link}</span><span class="v">${x.eligible.ok ? K.wonStr(x.support) : "대상 아님"}</span></div>`;
     }).join("")}</div>`;
     const warn = [];

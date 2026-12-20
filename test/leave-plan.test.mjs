@@ -73,12 +73,18 @@ t("2027 설: 연차 3일(2/10~12)로 2/6~2/14 9일, 설명문·검색어에 설 
   assert.ok(d.includes("2027 설 연휴(2월 6~9일)는 연차 3일(2/10~12)을 붙이면 9일"), d);
   assert.ok(h.includes("2027 설 연휴"));
 });
-t("쿠팡 링크 클릭은 affiliate_click(calculator·단축 코드·플랫폼만)", () => {
+t("쿠팡 링크 클릭은 공용 data-aff-pick 측정(페이지 스크립트는 따로 안 세서 두 번 세지 않음)", () => {
   const ui = readFileSync("docs/assets/leave-plan-ui.js", "utf8");
-  assert.ok(ui.includes('N.track("affiliate_click", { calculator: "holiday-leave", item_id: affCode(a.href), network: "coupang" })'));
-  assert.ok(ui.includes("a.kp-buy[href*='link.coupang.com']"));
+  assert.ok(!ui.includes('"affiliate_click"'));
   const h = readFileSync("docs/holiday-leave/index.html", "utf8");
-  assert.ok((h.match(/<a class="kp-buy" href="https:\/\/link\.coupang\.com/g) || []).length === TRAVEL_PICKS.reduce((s, g) => s + g.items.length, 0));
+  const total = TRAVEL_PICKS.reduce((s, g) => s + g.items.length, 0);
+  assert.equal((h.match(/<a class="kp-buy" href="https:\/\/link\.coupang\.com[^"]*" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-id="[A-Za-z0-9]+" data-aff-net="coupang">/g) || []).length, total);
+});
+
+t("연휴 ↔ 세뱃돈 함께 보기 서로 링크", () => {
+  const rel = (f) => (readFileSync(f, "utf8").match(/<h2>함께 보기<\/h2><div class="related">(.*?)<\/div><\/div>/s) || [])[1] || "";
+  assert.ok(rel("docs/holiday-leave/index.html").includes('href="/sebaetdon/"'));
+  assert.ok(rel("docs/sebaetdon/index.html").includes('href="/holiday-leave/"'));
 });
 
 console.log(`leave plan: ${n} passed, ${failed} failed`);

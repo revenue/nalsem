@@ -42,13 +42,7 @@
   if (qy && ys.querySelector(`option[value="${qy}"]`)) ys.value = qy;
   if (qn) ni.value = qn;
   form.addEventListener("submit", (e) => { e.preventDefault(); render(); });
-  // 쿠팡 링크(여행 짐 묶음, 공용 pickCard 마크업 a.kp-buy) 클릭은 "affiliate_click".
-  // 쿠팡 단축 주소 끝 코드(예 iYxobl9gQu)를 상품 구분값으로 쓰고 입력값은 넣지 않는다.
-  const affCode = (url) => String(url).split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop();
-  document.addEventListener("click", (e) => {
-    const a = e.target.closest("a.kp-buy[href*='link.coupang.com']");
-    if (a && N.track) N.track("affiliate_click", { calculator: "holiday-leave", item_id: affCode(a.href), network: "coupang" });
-  });
+  // 쿠팡 링크(여행 짐 묶음, 공용 pickCard) 클릭은 공용 calc.js가 data-aff-pick으로 affiliate_click을 보낸다(calculator holiday-leave).
   ys.addEventListener("change", render);
   ni.addEventListener("input", () => { if (read().n) render(); });
   render();
