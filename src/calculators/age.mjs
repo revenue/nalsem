@@ -112,10 +112,10 @@ inp.addEventListener("input",run);run();`,
   {
     slug: "birthyear-age", cat: "age", title: "출생년도별 나이 일람표", short: "이 사람은 몇 년도에 몇 살이었나",
     lede: "출생연도를 넣으면 해마다 몇 살이었고 몇 살이 되는지, 환갑·고희 같은 기념 나이가 언제인지 표로 보여줍니다.",
-    description: "출생년도 나이 일람표. 출생연도를 입력하면 연도별 만나이·세는나이와 환갑·칠순·팔순이 되는 해를 확인할 수 있습니다.",
-    keys: ["연도별나이", "나이일람", "환갑년도"], related: ["age-table", "age-terms", "school"],
+    description: "출생년도 나이 일람표. 2027년 환갑은 1967년생, 칠순은 1958년생, 팔순은 1948년생(세는나이 기준)입니다. 출생연도를 입력하면 연도별 만나이·세는나이와 환갑·칠순·팔순이 되는 해를 확인할 수 있습니다.",
+    keys: ["연도별나이", "나이일람", "환갑년도", "2027환갑", "칠순년도"], related: ["age-table", "age-terms", "school"],
     form: `<form id="f" autocomplete="off">${yearField("y", "출생연도", "예: 1965")}${btns("보기")}</form>`,
-    info: card("표 읽는 법", P("만나이는 그 해 생일이 지난 뒤의 나이입니다. 생일 전이면 1세 적습니다.") + P("기념 나이 열에는 세는나이 기준 용어를 표시합니다.")),
+    info: card("표 읽는 법", P("만나이는 그 해 생일이 지난 뒤의 나이입니다. 생일 전이면 1세 적습니다.") + P("기념 나이 열에는 세는나이 기준 용어를 표시합니다.") + P("<b>2027년</b>에 환갑(만 60세)을 맞는 사람은 1967년생, 칠순(세는나이 70)은 1958년생, 팔순(세는나이 80)은 1948년생입니다. 칠순·팔순을 만나이로 치르는 집이라면 1957년생·1947년생입니다.")),
     script: pre + `const inp=$("y-y");const terms=new Map(N.AGE_TERMS.map(([a,t])=>[a,t]));
 function run(){const y=parseInt(inp.value,10);if(!(y>=1000&&y<=TY)){out.hidden=true;return;}const rows=[];for(let v=y;v<=y+100;v++){const k=v-y+1;rows.push(\`<tr class="\${v===TY?"hl":""}"><td>\${v}년</td><td class="num">\${v-y}세</td><td class="num">\${k}살</td><td>\${terms.get(k)||""}</td></tr>\`);}
 out.innerHTML=\`<div class="tbl-wrap tbl-tall"><table class="tbl"><thead><tr><th>연도</th><th class="num">만나이</th><th class="num">세는나이</th><th>기념 나이</th></tr></thead><tbody>\${rows.join("")}</tbody></table></div>\`;N.bump(out);N.setQS({y});}

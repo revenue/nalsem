@@ -127,3 +127,14 @@ test("삼재 페이지: 2027년 삼재띠(엔진과 같은 돼지·토끼·양�
   assert.match(p, /<a href="\/saju-2027-career\/">2027 이직운·부업운 무료 사주<\/a>/);
   assert.doesNotMatch(p, /coupang/i, "삼재 쪽에 제휴 링크를 새로 넣지 않음");
 });
+
+test("출생년도 나이 일람표: 2027년 환갑·칠순·팔순 출생연도가 calc.js 나이 용어(세는나이)와 같음", () => {
+  const p = readFileSync("docs/birthyear-age/index.html", "utf8");
+  const src = readFileSync("docs/assets/calc.js", "utf8");
+  for (const [a, t] of [[61, "환갑"], [70, "고희"], [80, "산수"]]) assert.match(src, new RegExp(`\\[${a}, "${t}`), `${t}=세는나이 ${a}`);
+  const born = (a) => 2027 - a + 1;
+  assert.match(p, new RegExp(`2027년 환갑은 ${born(61)}년생, 칠순은 ${born(70)}년생, 팔순은 ${born(80)}년생\\(세는나이 기준\\)`));
+  assert.match(p, new RegExp(`<b>2027년</b>에 환갑\\(만 60세\\)을 맞는 사람은 ${born(61)}년생`));
+  assert.match(p, new RegExp(`만나이로 치르는 집이라면 ${born(70) - 1}년생·${born(80) - 1}년생`));
+  assert.doesNotMatch(p, /coupang/i, "제휴 링크를 새로 넣지 않음");
+});
