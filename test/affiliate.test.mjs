@@ -63,3 +63,11 @@ test("2027 달력: 종이 달력 쿠팡 묶음 안에서 쿠팡 묶음이 있는
     assert.ok(/href="https:\/\/link\.coupang\.com\/a\//.test(t), `${s}에 쿠팡 링크가 있어야 한다`);
   }
 });
+
+test("2027 달력: 종이 달력 쿠팡 묶음에 탁상·벽걸이·다이어리 세 칸, 대가 문구가 먼저", () => {
+  const h = readFileSync("docs/calendar-2027/index.html", "utf8");
+  const box = (h.match(/<aside class="card bz wd-aff"[\s\S]*?<\/aside>/) || [])[0] || "";
+  for (const id of ["desk-calendar", "wall-calendar", "diary-planner"]) assert.ok(box.includes(`data-aff-id="${id}"`), id);
+  assert.ok(box.includes('href="https://link.coupang.com/a/jEzHY4JlyC"'));
+  assert.ok(box.indexOf("쿠팡 파트너스 활동의 일환") < box.indexOf("jEzHY4JlyC"));
+});

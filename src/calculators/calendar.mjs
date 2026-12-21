@@ -96,6 +96,7 @@ const AFF_DISC = "이 영역의 링크로 구매하면 날셈이 판매 수수�
 const AFF = [
   { id: "desk-calendar", name: `${YEAR} 탁상달력`, url: "https://link.coupang.com/a/jCYBdso7XM" },
   { id: "wall-calendar", name: `${YEAR} 벽걸이 달력`, url: "https://link.coupang.com/a/jCYCh5ZjlA" },
+  { id: "diary-planner", name: `${YEAR} 다이어리·플래너`, url: "https://link.coupang.com/a/jEzHY4JlyC" },
 ];
 const AFF_BOX = `<aside class="card bz wd-aff" aria-label="광고: 종이 달력 찾아보기"><p class="wd-aff-disc"><b>광고</b> ${AFF_DISC}</p><h2>인쇄 대신 종이 달력이 필요하면</h2><ul class="wd-aff-list">${AFF.map((x) => `<li><a href="${x.url}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-id="${x.id}" data-aff-net="coupang">${x.name}</a><small>쿠팡 검색 결과</small></li>`).join("")}</ul><p class="wd-aff-note">가격과 재고는 쿠팡에서 확인하세요. 날셈은 상품을 팔거나 추천 순위를 매기지 않습니다.</p><p class="wd-aff-note" data-cal-next>달력을 걸었다면 다음은 설 준비입니다. 설 선물세트·세뱃돈 봉투 찾아보기는 <a href="/sebaetdon/">세뱃돈 계산기</a>와 <a href="/seollal-${YEAR}/">${YEAR} 설 연휴 계산</a>에 모아 두었습니다.</p></aside>`;
 
