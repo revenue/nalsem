@@ -92,7 +92,7 @@ export const holidayLeave = [
     lede: `가진 연차 일수를 넣으면 2027년 공휴일·대체공휴일에 어디를 붙여야 가장 길게 쉬는지 조합을 찾아 줍니다. 노동절·제헌절(2026년부터 공휴일)과 대체공휴일 7일을 반영했고, 2028년도 볼 수 있습니다. <span class="kp-disc">${COUPANG_DISCLOSURE}</span>`,
     description: "2027 연차 황금연휴 계산기. 2027 설 연휴(2월 6~9일)는 연차 3일(2/10~12)을 붙이면 9일, 추석은 연차 2일로 9일, 개천절~한글날은 연차 4일로 10일. 연차 일수를 넣으면 2027년 공휴일·대체공휴일(노동절·제헌절 포함)에 연차를 어디에 붙여야 가장 길게 쉬는지 꿀조합과 공휴일별 연차 사다리를 보여 줍니다.",
     keys: ["2027 연휴", "2027 설 연휴", "설 연휴 연차", "2027 황금연휴", "2027 연차 꿀조합", "연차 꿀조합", "2027 공휴일", "2027 대체공휴일", "징검다리 연휴", "연차 계산 연휴", "노동절 공휴일", "제헌절 공휴일"],
-    related: ["holidays", "seollal-2027", "sebaetdon", "annual-leave", "d-day", "saju-2027-career"],
+    related: ["holidays", "seollal-2027", "sebaetdon", "charye-cost", "annual-leave", "d-day", "saju-2027-career"],
     form: FORM, assets: ["leave-plan.js", "leave-plan-ui.js"],
     info: INFO,
   },

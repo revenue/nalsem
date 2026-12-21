@@ -67,6 +67,6 @@ export const seollal = [{
   lede: `${YEAR}년 설 연휴 날짜와, 연차를 하루부터 닷새까지 붙이면 며칠 쉴 수 있는지 계산합니다. 연차 쓸 날짜와 일정표, 해마다 설 연휴 날짜도 함께 보여 줍니다.`,
   description: `${YEAR} 설 연휴 계산. 설날 ${md(B.seol)}, 연휴 ${range(base)} ${base.total}일(대체공휴일 포함). 연차 ${L[1] ? L[1].leave + "일이면 " + L[1].total + "일" : ""}${L[2] ? ", " + L[2].leave + "일이면 " + L[2].total + "일" : ""} 쉬는 날짜와 ${years[1]}~${years[3]}년 설 연휴도 확인하세요.`,
   keys: [`${YEAR} 설 연휴`, `${YEAR} 설날`, "설 연휴 계산", "설 연휴 연차", `${YEAR} 설 대체공휴일`, `${YEAR + 1} 설 연휴`, "설날 연휴 며칠", "정월대보름"],
-  related: ["sebaetdon", "new-year-greeting", "holiday-leave", "calendar-2027", "saju-2027-career"],
+  related: ["sebaetdon", "charye-cost", "new-year-greeting", "holiday-leave", "calendar-2027", "saju-2027-career"],
   form: FORM, assets: ["leave-plan.js", "seollal-ui.js"], info: INFO,
 }];
