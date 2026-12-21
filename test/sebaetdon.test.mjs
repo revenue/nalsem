@@ -136,9 +136,14 @@ test("빌드된 /sebaetdon/: 증여세 안내 카드가 화면과 FAQ에 같이 
   assert.ok(h.includes(`"name":"${q}"`) || h.includes(`"name": "${q}"`), "FAQ 구조화 데이터");
   const start = h.indexOf(`<h2>${q}</h2>`);
   const body = h.slice(start, h.indexOf("</div>", start));
-  for (const w of ["제46조", "시행령 제35조", "통상 필요하다고 인정되는", "5,000만 원", "2,000만 원", "1,000만 원", "10년", "126"]) assert.ok(body.includes(w), `내용: ${w}`);
+  for (const w of ["제46조", "시행령 제35조", "통상 필요하다고 인정되는", "해당 용도에 직접 지출한 것", "제35조 제4항", "예금하거나 투자하면 증여로 볼 수 있어요", "4촌 이내 혈족·3촌 이내 인척", "제53조", "5,000만 원", "2,000만 원", "1,000만 원", "10년", "126"]) assert.ok(body.includes(w), `내용: ${w}`);
   assert.ok(body.includes('<p class="src">출처: ') && body.includes("국세청") && body.includes("law.go.kr"), "공식 출처");
   assert.ok(!/무조건|절대|걱정 없|안 내도 돼/.test(body), "단정 표현 없음");
+  for (const u of ["https://www.law.go.kr/법령/상속세및증여세법/제46조", "https://www.law.go.kr/법령/상속세및증여세법/제53조", "https://www.law.go.kr/법령/상속세및증여세법시행령/제35조"]) assert.ok(body.includes(`href="${u}"`), `원문 링크: ${u}`);
+  assert.ok(!/coupang|sponsored/.test(body), "이 카드엔 제휴 링크 없음");
+  const faq = JSON.parse(h.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema.org","@type":"FAQPage".*?)<\/script>/)[1]);
+  const a = faq.mainEntity.find((e) => e.name === q).acceptedAnswer.text;
+  assert.ok(a.includes("해당 용도에 직접 지출한 것") && a.includes("126") && !/<a |law\.go\.kr\/법령/.test(a), "FAQ 답에 새 문장, 링크 태그 없음");
   assert.equal((h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || []).length, 3);
 });
 
