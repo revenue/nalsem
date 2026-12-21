@@ -343,6 +343,19 @@ t("페이지: 제휴 묶음 대가 문구 위치와 카드 페이지 제외", ()
   assert.ok(!cardPage.includes("link.coupang.com"), "12월 카드 페이지에는 쇼핑 링크 없음");
 });
 
+// 12월 31일 전 할 일 카드(2026-12-21): 메인 페이지에만, 문턱 예시가 엔진과 같고, 쇼핑 링크·금지어 없음.
+t("페이지: 12월 31일 전에 맞벌이가 할 일 카드", () => {
+  const h = readFileSync("docs/dual-income/index.html", "utf8");
+  const i = h.indexOf("<h2>12월 31일 전에 맞벌이가 할 일</h2>");
+  assert.ok(i > 0, "카드 제목");
+  const c = h.slice(i, h.indexOf("</div>", i));
+  for (const s of ["12월 31일까지", "25%", "1,500만 원", "3%", "기준일 2026-12-21", 'href="/dual-income-card/"', 'href="/dual-income-medical/"', "law.go.kr"]) assert.ok(c.includes(s), "포함: " + s);
+  assert.ok(!c.includes("link.coupang.com"), "쇼핑 링크 없음");
+  assert.equal(ctx.TAX.cardDeduction(60_000_000, { credit: 15_000_000 }, 0).threshold, 15_000_000);
+  assert.equal(ctx.TAX.cardDeduction(60_000_000, { credit: 15_000_000 }, 0).amount, 0, "문턱까지는 공제 없음");
+  for (const slug of ["dual-income-card", "dual-income-dependents", "dual-income-medical"]) assert.ok(!readFileSync(`docs/${slug}/index.html`, "utf8").includes("12월 31일 전에 맞벌이가 할 일"), slug + ": 중복 없음");
+});
+
 // 생활 계산기 쿠팡 파트너스 묶음(2026-11-26): 손없는 날·아기 100일·입학 연도. 대가 문구가 첫 링크보다 먼저, 링크는 sponsored.
 t("페이지: 생활 계산기 제휴 묶음 대가 문구 위치", () => {
   const disc = "쿠팡 파트너스 활동의 일환으로, 구매가 일어나면 날셈이 일정액의 수수료를 받습니다";
