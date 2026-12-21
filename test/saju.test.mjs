@@ -104,3 +104,7 @@ test("승진운 FAQ: 실제 '승진·인정' 문장 갈래와 맞고, 승진을 
   for (const href of ["/insurance-2027-change/", "/overtime-pay/"]) assert.ok(html.includes(`href="${href}"`), href);
   for (const p of ["insurance-2027-change", "overtime-pay"]) assert.ok(readFileSync(`docs/${p}/index.html`, "utf8").includes('href="/saju-2027-career/"'), `${p} 함께 보기`);
 });
+
+test("설 시즌 쪽(세뱃돈·명절 날짜) '함께 보기'에 무료판 링크가 있다", () => {
+  for (const p of ["sebaetdon", "folk-holidays-2027"]) assert.ok(readFileSync(`docs/${p}/index.html`, "utf8").includes('href="/saju-2027-career/"'), `${p} 함께 보기`);
+});
