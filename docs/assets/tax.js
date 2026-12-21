@@ -405,8 +405,30 @@
       if (n > 0 && n <= PREFILL_MAX) v[id] = n;
     }
     const kind = p.get("kind") === "debit" ? "debit" : p.get("kind") === "credit" ? "credit" : null;
-    return Object.keys(v).length ? { v, kind } : null;
+    // 가족 줄(2026-12-22): kid·par·sib = 출생연도를 쉼표로(예 kid=2014,2019). 4자리·1900~귀속연도만, 모두 합쳐 6명까지.
+    const deps = [];
+    for (const [k, rel] of Object.entries(PREFILL_DEPS)) {
+      const raw = p.get(k);
+      if (raw == null || !/^\d{4}(,\d{4}){0,5}$/.test(raw.trim())) continue;
+      for (const y of raw.trim().split(",").map(Number)) if (y >= 1900 && y <= YEAR && deps.length < PREFILL_DEPS_MAX) deps.push([rel, { by: y }]);
+    }
+    return Object.keys(v).length || deps.length ? { v, kind, deps } : null;
+  }
+  const PREFILL_DEPS = { kid: "child", par: "parent", sib: "other" };
+  const PREFILL_DEPS_MAX = 6;
+
+  // '내가 정한 배분'과 추천 비교(2026-12-22, yugacrew 자동/수동 배분 참고). picks[i] = 가족 i 를 기본공제 받을 사람(0 나·1 배우자·null 정하지 않음).
+  // optimize 가 이미 계산한 후보 중 내가 정한 가족 배정을 지키는 것의 최솟값(정하지 않은 것·의료비 결제자·12월 카드는 그 안에서 가장 유리하게)을 고른다. 새 세법 수치는 없다.
+  function compareMine(r, picks) {
+    if (!r || !r.candidates || !Array.isArray(picks)) return null;
+    const fixed = picks.map((w, i) => (w === 0 || w === 1) && r.best.assign[i] != null ? w : null);
+    if (!fixed.some((w) => w != null)) return null;
+    let mine = null;
+    for (const c of r.candidates) if (fixed.every((w, i) => w == null || c.assign[i] === w) && (!mine || c.total < mine.total)) mine = c;
+    if (!mine) return null;
+    const same = fixed.every((w, i) => w == null || w === r.best.assign[i]);
+    return { mine, diff: mine.total - r.best.total, same, fixed };
   }
 
-  g.TAX = { YEAR, prefill, PREFILL_KEYS, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
+  g.TAX = { YEAR, prefill, PREFILL_KEYS, PREFILL_DEPS, compareMine, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
 })(typeof window !== "undefined" ? window : globalThis);

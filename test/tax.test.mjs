@@ -437,5 +437,42 @@ t("귀속연도 표기: 맞벌이 4쪽 모두 '2026년 귀속(2027년 1~2월 정
   assert.ok(readFileSync("docs/assets/tax-ui.js", "utf8").includes("2026년 귀속(2027년 1~2월 정산) 세법 기준 추정"), "결과 아래 문구");
 });
 
+// 부양가족 쪽 미리 채우기·내가 정한 배분 비교(2026-12-22)
+t("미리 채우기: 가족 출생연도 kid·par·sib 는 4자리·1900~귀속연도·6명까지만", () => {
+  const r = J(T.prefill("?sal0=9000&sal1=4800&kid=2014,2019&par=1952"));
+  assert.deepEqual(r.deps, [["child", { by: 2014 }], ["child", { by: 2019 }], ["parent", { by: 1952 }]]);
+  assert.deepEqual(r.v, { "s0-sal": 9000, "s1-sal": 4800 });
+  assert.deepEqual(J(T.prefill("?kid=2015")).deps, [["child", { by: 2015 }]], "가족만 있어도 채움");
+  assert.equal(T.prefill("?kid=15&par=abcd&sib=2014;2019"), null, "형식 밖은 버림");
+  assert.equal(T.prefill(`?kid=1899,${T.YEAR + 1}`), null, "연도 범위 밖은 버림");
+  assert.equal(J(T.prefill("?kid=2010,2011,2012,2013,2014,2015&par=1950")).deps.length, 6, "6명까지");
+});
+t("내가 정한 배분: 엔진 후보 중 내 배정을 지키는 최솟값과 비교(새 수치 없음)", () => {
+  const h = { spouses: [{ salary: 90_000_000 }, { salary: 48_000_000 }], deps: [{ rel: "child", birthYear: 2014 }, { rel: "child", birthYear: 2019 }, { rel: "parent", birthYear: 1952 }] };
+  const r = T.optimize(h);
+  assert.equal(T.compareMine(r, [null, null, null]), null, "정하지 않으면 줄 없음");
+  const same = T.compareMine(r, r.best.assign.slice());
+  assert.ok(same.same && same.diff === 0);
+  const all1 = T.compareMine(r, [1, 1, 1]);
+  assert.equal(all1.diff, r.worst.total - r.best.total, "셋 다 배우자 = 가장 불리한 배분");
+  assert.ok(T.man(all1.diff).includes("54"), "설명 카드 '약 54만 원'과 같음: " + T.man(all1.diff));
+  const one = T.compareMine(r, [null, null, 1]);
+  assert.ok(one.diff > 0 && one.diff < all1.diff && one.mine.assign[2] === 1, "아버지만 배우자에게");
+});
+t("부양가족 화면: '기본공제 받을 사람' 칸·비교 줄·예시 값 링크(= 예시로 채우기 값)", () => {
+  const ui = readFileSync("docs/assets/tax-ui.js", "utf8");
+  assert.ok(ui.includes("T.compareMine(r, h.deps.map((d) => d.who))") && ui.includes("hero + vsHigh + mine + list"));
+  assert.ok(ui.includes("pre.deps.forEach(([rel, vals]) => addDep(rel, vals))"));
+  const dep = readFileSync("docs/dual-income-dependents/index.html", "utf8"), cardP = readFileSync("docs/dual-income-card/index.html", "utf8");
+  assert.ok(dep.includes('data-k="who"') && dep.includes("기본공제 받을 사람 (내 계획, 선택)"));
+  const m = dep.match(/href="(\/dual-income-dependents\/\?[^"]+)"/);
+  assert.ok(m, "부양가족 쪽 예시 링크");
+  const pv = J(T.prefill("?" + m[1].replace(/&amp;/g, "&").split("?")[1]));
+  const ex = ui.match(/deps: \{ v: (\{[^}]*\}), deps: (\[.*?\]) \},/);
+  assert.deepEqual(pv.v, JSON.parse(ex[1].replace(/"?([\w-]+)"?:/g, '"$1":')));
+  assert.deepEqual(pv.deps, JSON.parse(ex[2].replace(/(\w+):/g, '"$1":')));
+  assert.ok(cardP.includes(m[1]), "12월 카드 FAQ에도 같은 링크");
+});
+
 console.log(`tax engine: ${n} passed, ${failed} failed`);
 if (failed) process.exit(1);

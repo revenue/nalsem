@@ -1,6 +1,6 @@
 /* 날셈 연말정산 화면: #tf 폼을 읽어 TAX.optimize 로 계산하고 #result 에 그린다.
    금액 입력값은 주소(쿼리)·localStorage·통계 이벤트에 넣지 않고 어디로도 보내지 않는다.
-   본문 링크의 예시 값(?sal0=…)은 TAX.prefill 로 읽어 칸을 채운 뒤 주소에서 바로 지운다(공유 버튼은 페이지 주소만).
+   본문 링크의 예시 값(?sal0=…, 가족 출생연도 ?kid=2014,2019&par=1952)은 TAX.prefill 로 읽어 칸을 채운 뒤 주소에서 바로 지운다(공유 버튼은 페이지 주소만).
    통계는 N.bump 가 계산기 이름만 1회 보낸다(calc.js). */
 (function () {
   "use strict";
@@ -76,6 +76,7 @@
         education: { amount: rel === "parent" ? 0 : won(q("ea")), kind: q("ek").value, payer: +q("ep").value },
         insurance: { amount: won(q("ia")), payer: +q("ip").value },
         card: rel === "other" ? 0 : won(q("cd")),
+        who: q("who") && q("who").value !== "" ? +q("who").value : null, // 내가 정한 사람(비교용, 계산 자체에는 안 씀)
       });
     }
     return { names: NAMES, spouses, deps, plannedMedicalCouple: [val("s0-medPlan"), val("s1-medPlan")], december: { amount: val("dec-amt"), kind: decKind }, errs };
@@ -97,6 +98,10 @@
     if (h.december.amount > 0) base.push(`12월 카드${h.deps.length ? "도" : "는"} ${hiName} 카드로`);
     if (r.planned.length) base.push("앞으로 낼 의료비는 본인·기본공제 받는 사람이 결제");
     const vsHigh = r.candidates.length > 1 && base.length ? `<p class="note">흔한 방식(${base.join(", ")})과 비교하면 ${r.diffVsAllHigh >= 10_000 ? `<b>${man(r.diffVsAllHigh)}</b> 덜 냅니다.` : "결과가 같습니다(차이 1만 원 미만)."} 금액은 부부의 결정세액과 지방소득세를 합친 것입니다.</p>` : "";
+    // 내가 정한 배분 vs 추천(엔진 후보 중 내 배정을 지키는 최솟값과 비교)
+    const cm = T.compareMine && T.compareMine(r, h.deps.map((d) => d.who));
+    const mineWho = cm ? h.deps.map((d, i) => (cm.fixed[i] == null ? "" : `${d.name}은(는) ${NAMES[cm.fixed[i]]}`)).filter(Boolean).join(", ") : "";
+    const mine = !cm ? "" : `<p class="note tx-mine">내가 정한 배분(${esc(mineWho)})${cm.same ? "은 추천과 같습니다." : cm.diff >= 10_000 ? `보다 추천대로 하면 <b>${man(cm.diff)}</b> 덜 냅니다.` : "과 추천의 차이는 1만 원 미만입니다."} 정하지 않은 가족·의료비 결제자·12월 카드는 양쪽 모두 가장 유리하게 두고 비교했습니다.</p>`;
     const list = reasons.length ? `<h3 class="tx-h">추천과 이유</h3><ol class="tx-reco">${reasons.map((x) => `<li class="${x.even ? "even" : ""}"><span class="tag${x.even ? " neutral" : ""}">${KIND_TAG[x.kind]}</span><p>${esc(x.text)}</p></li>`).join("")}</ol>` : `<p class="note">부양가족, 앞으로 낼 의료비, 12월 카드 중 나눌 것이 없어 두 사람의 세금만 계산했습니다. 위 칸을 채우면 추천이 나옵니다.</p>`;
     const row = (label, f) => `<tr><td>${label}</td>${P.map((p) => `<td class="num">${f(p)}</td>`).join("")}</tr>`;
     const credits = (p) => p.creditSum - Math.max(0, p.creditSum - p.calc);
@@ -115,7 +120,7 @@
     if (h.errs.length) warn.push(`${h.errs.join(", ")}: 출생연도를 확인해 주세요. 계산에서 뺐습니다.`);
     const warnHtml = warn.length ? `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
     const disc = `<p class="note tx-disc"><b>2026년 귀속(2027년 1~2월 정산) 세법 기준 추정.</b> 실제 결과는 1월 홈택스 '맞벌이 근로자 절세 안내'에서 확인하세요. 홈택스는 1월 중순 간소화 자료가 열린 뒤, 부부가 각자 공제신고서를 작성하고 배우자 자료 제공에 동의하면 부양가족 배분별 세금을 비교해 줍니다. 2026년에 혼인신고했다면 결혼세액공제(처음 받는 사람 각 50만 원)도 받을 수 있습니다(배분과 무관).</p>`;
-    out.innerHTML = hero + vsHigh + list + warnHtml + table + disc;
+    out.innerHTML = hero + vsHigh + mine + list + warnHtml + table + disc;
   }
 
   // ── 실행 ──
@@ -144,6 +149,7 @@
   const pre = T.prefill && T.prefill(location.search);
   if (pre) {
     Object.entries(pre.v).forEach(([id, v]) => { const el = $(id); if (el) { el.value = v; const d = el.closest("details"); if (d) d.open = true; } });
+    if (pre.deps && pre.deps.length && box) { box.innerHTML = ""; pre.deps.forEach(([rel, vals]) => addDep(rel, vals)); const d = box.closest("details"); if (d) d.open = true; }
     if (pre.kind && seg) { decKind = pre.kind; seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === decKind))); }
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
     form.dataset.prefilled = "1";
