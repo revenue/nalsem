@@ -29,6 +29,17 @@ export const KID_AMOUNTS = {
   high: { thrifty: 5, normal: 7, generous: 10 },
   college: { thrifty: 5, normal: 10, generous: 20 },
 };
+/** 2026 설 보도에 나온 나이대별 세뱃돈 범위 (만 원, [아래, 위]).
+ * 출처: 매일신문 2026-02 보도 '"조카 무서워 귀성 포기"…손떨리는 세뱃돈 국룰은 얼마?'(https://www.imaeil.com/page/view/2026021217150788280,
+ * 2026-12-21 원문 확인). 기사는 '2026 설 명절 세뱃돈 적정 금액' 설문(유통업계·리서치 기관 발표)을 인용하며 원 조사 기관명은 적지 않았다.
+ * 기관·표본이 없어 공신력 있는 통계가 아니라 '보도에 정리된 일반적 관행'으로만 쓴다. 더위드카 2026-02-11 기사도 비슷한 범위(초등 3~5만 등)를 출처 없이 적었다.
+ * 미취학과 초등 저학년은 한 범위(1만~3만), 중학생과 고등학생은 한 범위(5만~10만)로 묶여 있다. 어른 용돈 범위는 기사에 없다. */
+export const REPORTED_RANGES = {
+  preschool: [1, 3], elementaryLow: [1, 3], elementaryHigh: [3, 5], middle: [5, 10], high: [5, 10], college: [10, 20],
+};
+export const REPORTED_SOURCE = "매일신문 2026년 2월 14일 보도('2026 설 명절 세뱃돈 적정 금액' 설문 인용, 원 조사 기관·표본·조사일은 기사에 없음)";
+/** 계산기 금액이 보도 범위 안이면 true */
+export const inReportedRange = (group, level) => { const [lo, hi] = REPORTED_RANGES[group]; const v = KID_AMOUNTS[group][level]; return v >= lo && v <= hi; };
 /** 어른(부모님 등) 1분당 용돈 (만 원) */
 export const ADULT_AMOUNTS = { thrifty: 10, normal: 20, generous: 30 };
 

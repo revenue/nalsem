@@ -2,7 +2,7 @@
 // 계산은 docs/assets/sebaetdon-calc.js(토스 앱과 같은 표·규칙)가, 화면은 docs/assets/sebaetdon-ui.js가 한다. 예시 카드 숫자는 빌드 때 엔진으로 계산한다.
 // 입력값(인원·금액)은 주소·통계·저장소에 넣지 않는다.
 import { ARROW } from "../layout.mjs";
-import { sebaetdon, AGE_GROUPS, LEVELS, KID_AMOUNTS, ADULT_AMOUNTS, SOURCES, EXAMPLE, HOLIDAY_TEXT, formatManwon, budgetMessage, MAX_KIDS_PER_GROUP, MAX_ADULTS } from "../../docs/assets/sebaetdon-calc.js";
+import { sebaetdon, AGE_GROUPS, LEVELS, KID_AMOUNTS, ADULT_AMOUNTS, REPORTED_RANGES, REPORTED_SOURCE, inReportedRange, SOURCES, EXAMPLE, HOLIDAY_TEXT, formatManwon, budgetMessage, MAX_KIDS_PER_GROUP, MAX_ADULTS } from "../../docs/assets/sebaetdon-calc.js";
 
 const card = (h2, body, src = "") => `<div class="card bz"><h2>${h2}</h2>${body}${src ? `<p class="src">출처: ${src}</p>` : ""}</div>`;
 const P = (s) => `<p>${s}</p>`;
@@ -52,7 +52,7 @@ const FORM = `<form id="sbf" autocomplete="off" novalidate ${RESULT_AFF}>
   <fieldset class="tx-group"><legend>용돈 드릴 어른</legend>
     ${field("sb-adults", "부모님·어른 수", unitInput(`id="sb-adults"`, "분", { ph: "0" }), `양가 부모님, 조부모님처럼 용돈 봉투를 따로 드릴 분 수예요. 최대 ${MAX_ADULTS}분이에요.`)}
   </fieldset>
-  ${seg("sb-level", "금액 기준", LEVELS, "normal", "보통은 2026년 설 보도에 나온 나이대별 범위의 가운데 값이에요.")}
+  ${seg("sb-level", "금액 기준", LEVELS, "normal", "보통 금액은 모두 2026년 설 보도에 정리된 나이대별 범위(일반적 관행, 공식 통계 아님) 안에 있어요. 아래 '나이대별 세뱃돈' 표에서 범위와 같이 볼 수 있어요.")}
   <fieldset class="tx-group"><legend>선택 입력 (만 원)</legend>
     <div class="form-row cols-3">
       ${field("sb-budget", "세뱃돈 예산", unitInput(`id="sb-budget"`, "만 원", { ph: "예: 30" }), "넣으면 이 안에 맞춰 1인 금액을 다시 나눠요.")}
@@ -67,7 +67,10 @@ const FORM = `<form id="sbf" autocomplete="off" novalidate ${RESULT_AFF}>
 // ── 설명 카드 ─────────────
 const ex = sebaetdon(EXAMPLE);
 const exKids = ex.rows.map((r) => `${r.label} ${r.count}명`).join(", ");
-const amountTable = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>나이대</th>${LEVELS.map((l) => `<th>${l.label}</th>`).join("")}</tr></thead><tbody>${AGE_GROUPS.map((g) => `<tr><td>${g.label}</td>${LEVELS.map((l) => `<td>${M(KID_AMOUNTS[g.id][l.value])}</td>`).join("")}</tr>`).join("")}<tr><td>부모님·어른 (1분)</td>${LEVELS.map((l) => `<td>${M(ADULT_AMOUNTS[l.value])}</td>`).join("")}</tr></tbody></table></div>`;
+// 2026-12-21: 나이대별 '2026 설 보도 범위'와 알뜰하게·보통·넉넉하게 금액을 한 표로. 보도 범위 밖인 칸은 *로 표시한다(조사 수치가 아님을 숨기지 않는다).
+const range = (g) => { const [lo, hi] = REPORTED_RANGES[g]; return `${lo}만~${M(hi)}`; };
+const amountTable = `<div class="tbl-wrap"><table class="tbl sb-range"><thead><tr><th>나이대 (보도 범위)</th>${LEVELS.map((l) => `<th>${l.label}</th>`).join("")}</tr></thead><tbody>${AGE_GROUPS.map((g) => `<tr><td>${g.label}<br><small>보도 ${range(g.id)}</small></td>${LEVELS.map((l) => `<td>${M(KID_AMOUNTS[g.id][l.value])}${inReportedRange(g.id, l.value) ? "" : "*"}</td>`).join("")}</tr>`).join("")}<tr><td>부모님·어른 (1분)<br><small>보도 범위 없음</small></td>${LEVELS.map((l) => `<td>${M(ADULT_AMOUNTS[l.value])}</td>`).join("")}</tr></tbody></table></div>`;
+const OUT_OF_RANGE = AGE_GROUPS.flatMap((g) => LEVELS.filter((l) => !inReportedRange(g.id, l.value)).map((l) => `${g.label} ${l.label} ${M(KID_AMOUNTS[g.id][l.value])}`));
 
 const INFO = [
   affBox(),
@@ -76,7 +79,16 @@ const INFO = [
     "설날이 일요일과 겹쳐서 연휴 다음 평일인 2월 9일(화)이 대체공휴일이에요.",
     "세뱃돈 신권은 연휴 직전 주에 은행 창구가 붐비니 미리 준비하는 편이 편해요.",
   ]), "한국천문연구원 월력 자료 2027, 관공서의 공휴일에 관한 규정"),
-  card("나이대별 세뱃돈, 보통 얼마 주나요?", P("2024~2026년 설 무렵 보도된 조사를 나이대별로 정리했어요. 정답이 아니라 참고값이에요. 보통은 2026년 설 보도에 나온 범위의 가운데 값이고, 넉넉하게의 어른 30만 원은 당근 설문에서 가장 많이 고른 금액이에요.") + amountTable, SOURCES.join(" / ")),
+  card("나이대별 세뱃돈, 알뜰·보통·넉넉하게 얼마씩인가요?", P(`나이대마다 2026년 설 보도에 정리된 범위(작은 글씨)와 이 계산기의 알뜰하게·보통·넉넉하게 금액을 같이 적었어요. 정답이 아니라 참고값이에요. <b>이 범위는 공식 통계가 아니에요.</b> 기사가 어느 기관의 몇 명 조사인지 밝히지 않아, 흔히 주고받는 금액(일반적 관행)을 정리한 것으로 보는 편이 맞아요. 보도는 미취학과 초등 저학년을 1만~3만 원, 중학생과 고등학생을 5만~10만 원으로 묶어 적었어요.`) + amountTable + UL([
+    "<b>보통</b> 금액은 모두 보도 범위 안에 있어요. 2024년 설 중고생 평균 7.4만 원(카카오페이 송금봉투)과 중고생 적정액 투표 1위 5만 원(카카오페이 투표)도 같이 봤어요.",
+    `<b>*</b> 표시는 보도 범위 밖이에요(${OUT_OF_RANGE.join(", ")}). 형편에 맞게 고를 수 있게 계산기가 둔 값이고, 조사에서 나온 숫자가 아니에요.`,
+    "부모님·어른 용돈은 이 보도에 범위가 없어요. 보통 20만 원은 카카오페이 송금봉투 평균(약 20만 원), 넉넉하게 30만 원은 당근 설문에서 가장 많이 고른 금액이에요. 알뜰하게 10만 원은 계산기가 둔 값이에요.",
+  ]), [REPORTED_SOURCE, ...SOURCES.slice(0, 3)].join(" / ")),
+  card("초등학생 세뱃돈은 얼마가 적당한가요?", UL([
+    `2026년 설 보도에 정리된 일반적 범위(공식 통계 아님)로는 <b>초등 1~3학년은 ${range("elementaryLow")}</b>, <b>초등 4~6학년은 ${range("elementaryHigh")}</b>이에요.`,
+    `이 계산기의 '보통'은 초등 1~3학년 ${M(KID_AMOUNTS.elementaryLow.normal)}, 4~6학년 ${M(KID_AMOUNTS.elementaryHigh.normal)}으로 범위의 위쪽 끝이에요. 조카가 여럿이면 '알뜰하게'(${M(KID_AMOUNTS.elementaryLow.thrifty)}·${M(KID_AMOUNTS.elementaryHigh.thrifty)})로 합계를 먼저 비교해 보세요.`,
+    "정해진 금액은 없어요. 형제·사촌끼리 나이대별 금액을 미리 맞춰 두면 아이들끼리 비교할 일이 줄어요.",
+  ]), REPORTED_SOURCE),
   card(`예시: 아이 ${ex.kidsCount}명, 부모님 ${ex.adults}분`, P(`${exKids}에게 '보통' 기준으로 주고, 부모님 두 분께 용돈을 드리고, 교통비 ${M(EXAMPLE.travel)}·차례·선물비 ${M(EXAMPLE.gifts)}을 넣었어요.`) + UL([
     `세뱃돈 ${M(ex.kidsTotal)} + 부모님 용돈 ${M(ex.adultTotal)} + 교통비 ${M(ex.travel)} + 차례·선물비 ${M(ex.gifts)} = <b>${M(ex.grandTotal)}</b>`,
     `신권은 5만 원권 ${ex.bills.fiveMan}장, 1만 원권 ${ex.bills.oneMan}장 (세뱃돈·용돈 봉투만 셈)`,

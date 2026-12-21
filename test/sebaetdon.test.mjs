@@ -164,3 +164,23 @@ test("빌드된 /sebaetdon/: 결과 봉투 준비 줄은 기존 쿠팡 링크(�
   assert.ok(/<p class="wd-aff-disc"><b>광고<\/b> \$\{esc\(affDisc\)\}<\/p><ul class="wd-aff-list">\$\{links\.join/.test(ui), "대가 문구가 링크 목록 위");
   assert.ok(/rel="sponsored nofollow noopener" data-aff-link data-aff-id="result-envelope"/.test(ui));
 });
+
+test("나이대별 범위 보기: 보도 범위와 알뜰·보통·넉넉, 보통은 모두 범위 안, 범위 밖 칸은 * 표시, 한계 문구", async () => {
+  const { REPORTED_RANGES, inReportedRange, REPORTED_SOURCE } = await import("../docs/assets/sebaetdon-calc.js");
+  assert.deepEqual(REPORTED_RANGES, { preschool: [1, 3], elementaryLow: [1, 3], elementaryHigh: [3, 5], middle: [5, 10], high: [5, 10], college: [10, 20] });
+  for (const g of AGE_GROUPS) assert.ok(inReportedRange(g.id, "normal"), `${g.label} 보통은 보도 범위 안`);
+  const out = AGE_GROUPS.flatMap((g) => LEVELS.filter((l) => !inReportedRange(g.id, l.value)).map((l) => `${g.id}:${l.value}`));
+  assert.deepEqual(out, ["elementaryLow:generous", "elementaryHigh:generous", "middle:thrifty", "college:thrifty"]);
+  const { readFileSync } = await import("node:fs");
+  const h = readFileSync(new URL("../docs/sebaetdon/index.html", import.meta.url), "utf8");
+  assert.ok(h.includes("나이대별 세뱃돈, 알뜰·보통·넉넉하게 얼마씩인가요?"));
+  assert.ok(h.includes("보도 1만~3만 원") && h.includes("보도 10만~20만 원"));
+  assert.ok(h.includes("이 범위는 공식 통계가 아니에요") && h.includes("조사에서 나온 숫자가 아니에요"));
+  assert.ok(h.includes(REPORTED_SOURCE.slice(0, 20)));
+  assert.ok(!h.includes("범위의 가운데 값"), "사실과 다른 '가운데 값' 설명 제거");
+  const ld = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const faq = ld.flatMap((x) => (x["@graph"] || [x])).find((x) => x["@type"] === "FAQPage");
+  const qs = faq.mainEntity.map((e) => e.name);
+  assert.ok(qs.includes("초등학생 세뱃돈은 얼마가 적당한가요?"));
+  assert.ok(!faq.mainEntity.some((e) => /쿠팡|수수료/.test(e.acceptedAnswer.text)), "FAQ에 제휴 문구 없음");
+});
