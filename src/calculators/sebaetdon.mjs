@@ -69,7 +69,7 @@ const ex = sebaetdon(EXAMPLE);
 const exKids = ex.rows.map((r) => `${r.label} ${r.count}명`).join(", ");
 // 2026-12-21: 나이대별 '2026 설 보도 범위'와 알뜰하게·보통·넉넉하게 금액을 한 표로. 보도 범위 밖인 칸은 *로 표시한다(조사 수치가 아님을 숨기지 않는다).
 const range = (g) => { const [lo, hi] = REPORTED_RANGES[g]; return `${lo}만~${M(hi)}`; };
-const amountTable = `<div class="tbl-wrap"><table class="tbl sb-range"><thead><tr><th>나이대 (보도 범위)</th>${LEVELS.map((l) => `<th>${l.label}</th>`).join("")}</tr></thead><tbody>${AGE_GROUPS.map((g) => `<tr><td>${g.label}<br><small>보도 ${range(g.id)}</small></td>${LEVELS.map((l) => `<td>${M(KID_AMOUNTS[g.id][l.value])}${inReportedRange(g.id, l.value) ? "" : "*"}</td>`).join("")}</tr>`).join("")}<tr><td>부모님·어른 (1분)<br><small>보도 범위 없음</small></td>${LEVELS.map((l) => `<td>${M(ADULT_AMOUNTS[l.value])}</td>`).join("")}</tr></tbody></table></div>`;
+const amountTable = `<div class="tbl-wrap"><table class="tbl sb-range"><thead><tr><th>나이대</th>${LEVELS.map((l) => `<th>${l.label}</th>`).join("")}</tr></thead><tbody>${AGE_GROUPS.map((g) => `<tr><td>${g.label}<br><small>보도 ${range(g.id)}</small></td>${LEVELS.map((l) => `<td style="white-space:nowrap">${M(KID_AMOUNTS[g.id][l.value])}${inReportedRange(g.id, l.value) ? "" : "*"}</td>`).join("")}</tr>`).join("")}<tr><td>부모님·어른 (1분)<br><small>보도 범위 없음</small></td>${LEVELS.map((l) => `<td style="white-space:nowrap">${M(ADULT_AMOUNTS[l.value])}</td>`).join("")}</tr></tbody></table></div>`;
 const OUT_OF_RANGE = AGE_GROUPS.flatMap((g) => LEVELS.filter((l) => !inReportedRange(g.id, l.value)).map((l) => `${g.label} ${l.label} ${M(KID_AMOUNTS[g.id][l.value])}`));
 
 const INFO = [
