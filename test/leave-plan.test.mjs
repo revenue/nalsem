@@ -81,6 +81,16 @@ t("쿠팡 링크 클릭은 공용 data-aff-pick 측정(페이지 스크립트는
   assert.equal((h.match(/<a class="kp-buy" href="https:\/\/link\.coupang\.com[^"]*" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-id="[A-Za-z0-9]+" data-aff-net="coupang">/g) || []).length, total);
 });
 
+t("설 시즌 쿠팡 묶음: 귀성 선물이 맨 앞, 묶음은 꿀조합 표 다음·공휴일 표 앞, 함께 보기에 설 연휴 계산", () => {
+  assert.equal(TRAVEL_PICKS[0].label, "설 귀성 선물");
+  const h = readFileSync("docs/holiday-leave/index.html", "utf8");
+  const pick = h.indexOf("<h2>설 연휴 귀성·여행 준비물</h2>");
+  assert.ok(pick > h.indexOf("<h2>2027년 연차 꿀조합 한눈에</h2>") && pick < h.indexOf("<h2>2027년 공휴일과 대체공휴일</h2>"));
+  assert.ok(h.indexOf("link.coupang.com/a/iYxOMGcj2y") > pick && h.indexOf("link.coupang.com/a/iYxOMGcj2y") < h.indexOf("link.coupang.com/a/iYxobl9gQu"));
+  const rel = (h.match(/<h2>함께 보기<\/h2><div class="related">(.*?)<\/div><\/div>/s) || [])[1] || "";
+  assert.ok(rel.includes('href="/seollal-2027/"'));
+});
+
 t("연휴 ↔ 세뱃돈 함께 보기 서로 링크", () => {
   const rel = (f) => (readFileSync(f, "utf8").match(/<h2>함께 보기<\/h2><div class="related">(.*?)<\/div><\/div>/s) || [])[1] || "";
   assert.ok(rel("docs/holiday-leave/index.html").includes('href="/sebaetdon/"'));
