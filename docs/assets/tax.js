@@ -392,5 +392,21 @@
     return { kind: "card", label: `12월 카드 ${man(amt)}`, gain, even: false, text: `12월 카드 ${man(amt)}은 ${split} 쓰면 가장 불리하게 나눌 때보다 ${man(gain)} 덜 냅니다${wide}. ${notes.join(" / ")}.` };
   }
 
-  g.TAX = { YEAR, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
+  // 링크에 붙은 예시 값(쿼리) → 입력칸 id 와 만 원 단위 값. 허용한 키·숫자만 받고 나머지는 버린다.
+  // 화면(tax-ui.js)은 채운 뒤 주소에서 쿼리를 지운다. 서버·통계로 보내는 값은 없다(GA4 page_location 은 쿼리를 빼고 보낸다).
+  const PREFILL_KEYS = { sal0: "s0-sal", sal1: "s1-sal", cr0: "s0-credit", cr1: "s1-credit", db0: "s0-debit", db1: "s1-debit", mk0: "s0-market", mk1: "s1-market", dec: "dec-amt" };
+  const PREFILL_MAX = 100_000; // 만 원(10억 원)
+  function prefill(search) {
+    const p = new URLSearchParams(search || ""), v = {};
+    for (const [k, id] of Object.entries(PREFILL_KEYS)) {
+      const raw = p.get(k);
+      if (raw == null || !/^\d{1,6}$/.test(raw.trim())) continue;
+      const n = parseInt(raw, 10);
+      if (n > 0 && n <= PREFILL_MAX) v[id] = n;
+    }
+    const kind = p.get("kind") === "debit" ? "debit" : p.get("kind") === "credit" ? "credit" : null;
+    return Object.keys(v).length ? { v, kind } : null;
+  }
+
+  g.TAX = { YEAR, prefill, PREFILL_KEYS, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
 })(typeof window !== "undefined" ? window : globalThis);

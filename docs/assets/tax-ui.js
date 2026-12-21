@@ -1,5 +1,6 @@
 /* 날셈 연말정산 화면: #tf 폼을 읽어 TAX.optimize 로 계산하고 #result 에 그린다.
    금액 입력값은 주소(쿼리)·localStorage·통계 이벤트에 넣지 않고 어디로도 보내지 않는다.
+   본문 링크의 예시 값(?sal0=…)은 TAX.prefill 로 읽어 칸을 채운 뒤 주소에서 바로 지운다(공유 버튼은 페이지 주소만).
    통계는 N.bump 가 계산기 이름만 1회 보낸다(calc.js). */
 (function () {
   "use strict";
@@ -113,7 +114,7 @@
     if (h.spouses.some((s) => s.salary > 0 && s.salary <= 5_000_000)) warn.push("총급여 500만 원 이하인 배우자는 맞벌이가 아니라 상대방의 배우자 기본공제 대상일 수 있습니다. 이 계산기는 두 사람 모두 공제 대상이 아닌 맞벌이 부부를 가정합니다.");
     if (h.errs.length) warn.push(`${h.errs.join(", ")}: 출생연도를 확인해 주세요. 계산에서 뺐습니다.`);
     const warnHtml = warn.length ? `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
-    const disc = `<p class="note tx-disc"><b>2026년 귀속 세법 기준 추정.</b> 실제 결과는 1월 홈택스 '맞벌이 근로자 절세 안내'에서 확인하세요. 홈택스는 1월 중순 간소화 자료가 열린 뒤, 부부가 각자 공제신고서를 작성하고 배우자 자료 제공에 동의하면 부양가족 배분별 세금을 비교해 줍니다. 2026년에 혼인신고했다면 결혼세액공제(처음 받는 사람 각 50만 원)도 받을 수 있습니다(배분과 무관).</p>`;
+    const disc = `<p class="note tx-disc"><b>2026년 귀속(2027년 1~2월 정산) 세법 기준 추정.</b> 실제 결과는 1월 홈택스 '맞벌이 근로자 절세 안내'에서 확인하세요. 홈택스는 1월 중순 간소화 자료가 열린 뒤, 부부가 각자 공제신고서를 작성하고 배우자 자료 제공에 동의하면 부양가족 배분별 세금을 비교해 줍니다. 2026년에 혼인신고했다면 결혼세액공제(처음 받는 사람 각 50만 원)도 받을 수 있습니다(배분과 무관).</p>`;
     out.innerHTML = hero + vsHigh + list + warnHtml + table + disc;
   }
 
@@ -139,6 +140,16 @@
     medical: { v: { "s0-sal": 7000, "s1-sal": 3000, "s1-medPlan": 800 }, deps: [["child", { by: 2022, m1: 150 }]] },
     card: { v: { "s0-sal": 6000, "s1-sal": 4000, "s0-credit": 1300, "s1-credit": 1400, "dec-amt": 300 }, deps: [] },
   };
+  // ── 링크 예시 값 미리 채우기 (본문 '이 예시로 계산해 보기' 링크) ──
+  const pre = T.prefill && T.prefill(location.search);
+  if (pre) {
+    Object.entries(pre.v).forEach(([id, v]) => { const el = $(id); if (el) { el.value = v; const d = el.closest("details"); if (d) d.open = true; } });
+    if (pre.kind && seg) { decKind = pre.kind; seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === decKind))); }
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+    form.dataset.prefilled = "1";
+    if (window.N && N.track) N.track("calc_prefill", { calculator: location.pathname.replace(/^\/|\/$/g, "") }); // 값은 보내지 않는다
+    run();
+  }
   const ex = $("tx-example");
   if (ex) ex.addEventListener("click", () => {
     const E = EXAMPLES[focus];

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 
-const ctx = { console };
+const ctx = { console, URLSearchParams };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
 vm.runInContext(readFileSync("docs/assets/tax.js", "utf8"), ctx, { filename: "tax.js" });
@@ -395,6 +395,46 @@ t("연봉 조합 표: 같은 세율 구간이면 차이 1만 원 미만, 차이 
   assert.equal(depRow([40, 30], kid).to, "연봉 높은 쪽");
   assert.equal(medRow([70, 30], 3_000_000).payer, "배우자 본인");
   assert.equal(medRow([70, 30], 8_000_000).payer, "연봉 높은 쪽");
+});
+
+// 링크 예시 값 미리 채우기(2026-12-22): 허용한 키·숫자만, 값은 카드 예시와 같고, 쿼리는 서버·통계로 가지 않는다.
+t("미리 채우기: TAX.prefill 은 허용한 키·숫자만 받는다", () => {
+  const r = J(T.prefill("?sal0=6000&sal1=4000&cr0=1300&cr1=1400&dec=300&kind=debit"));
+  assert.deepEqual(r.v, { "s0-sal": 6000, "s1-sal": 4000, "s0-credit": 1300, "s1-credit": 1400, "dec-amt": 300 });
+  assert.equal(r.kind, "debit");
+  assert.equal(T.prefill(""), null);
+  assert.equal(T.prefill("?utm_source=x&name=홍길동"), null, "모르는 키는 버림");
+  assert.equal(T.prefill("?sal0=-5&sal1=abc&cr0=1e9&dec=0"), null, "음수·문자·지수·0은 버림");
+  assert.equal(T.prefill("?sal0=1000000"), null, "10억 원 초과는 버림");
+  assert.equal(J(T.prefill("?sal0=6000&kind=bad")).kind, null);
+});
+t("미리 채우기: 화면은 채운 뒤 주소에서 쿼리를 지우고 통계에는 값을 넣지 않는다", () => {
+  const ui = readFileSync("docs/assets/tax-ui.js", "utf8");
+  assert.ok(ui.includes("T.prefill(location.search)"));
+  assert.ok(/history\.replaceState\(null, "", location\.pathname \+ location\.hash\)/.test(ui), "쿼리 지움");
+  const ev = ui.match(/N\.track\("calc_prefill", \{([^}]*)\}\)/);
+  assert.ok(ev && !/pre\.|value|sal/.test(ev[1]), "이벤트에 값 없음");
+  const layout = readFileSync("src/layout.mjs", "utf8");
+  assert.ok(layout.includes("return x.origin+x.pathname"), "GA4 page_location 은 쿼리 제외");
+});
+t("미리 채우기: 링크 값 = 카드 예시 = '예시로 채우기' 값, 링크는 맞벌이 대표·카드 페이지에", () => {
+  const card = readFileSync("docs/dual-income-card/index.html", "utf8"), all = readFileSync("docs/dual-income/index.html", "utf8");
+  const m = card.match(/href="(\/dual-income-card\/\?[^"]+)"/);
+  assert.ok(m, "카드 페이지 링크");
+  const q = m[1].replace(/&amp;/g, "&").split("?")[1];
+  const v = J(T.prefill("?" + q)).v;
+  const ui = readFileSync("docs/assets/tax-ui.js", "utf8");
+  const ex = ui.match(/card: \{ v: (\{[^}]*\})/)[1].replace(/"?([\w-]+)"?:/g, '"$1":');
+  assert.deepEqual(v, JSON.parse(ex));
+  // 엔진으로 돌린 추천도 설명 카드와 같다: 배우자 카드로 전부
+  const r = T.optimize({ spouses: [0, 1].map((k) => sp(v[`s${k}-sal`] * 10_000, { card: { credit: v[`s${k}-credit`] * 10_000 } })), deps: [], december: { amount: v["dec-amt"] * 10_000, kind: "credit" } });
+  assert.equal(r.best.decRatio, 0, "12월 카드는 배우자 카드로 전부"); assert.equal(gainOf(r, "card"), 5);
+  assert.ok(all.includes(m[1]), "대표 페이지 '12월 31일 전' 카드에도 같은 링크");
+  assert.ok((card.match(/이 예시 값으로 계산해 보기/g) || []).length >= 2);
+});
+t("귀속연도 표기: 맞벌이 4쪽 모두 '2026년 귀속(2027년 1~2월 정산)'", () => {
+  for (const slug of ["dual-income", "dual-income-card", "dual-income-dependents", "dual-income-medical"]) assert.ok(readFileSync(`docs/${slug}/index.html`, "utf8").includes("2026년 귀속(2027년 1~2월 정산)"), slug);
+  assert.ok(readFileSync("docs/assets/tax-ui.js", "utf8").includes("2026년 귀속(2027년 1~2월 정산) 세법 기준 추정"), "결과 아래 문구");
 });
 
 console.log(`tax engine: ${n} passed, ${failed} failed`);
