@@ -39,7 +39,7 @@ function init() {
     const gov = r.rows.filter((x) => x.gov);
     if (gov.length) {
       html += h3("공무원·교사·언론인 등에게 주는 선물") + `<ul class="tx-ul">${gov.map((x) => `<li>${esc(x.label)}: ${x.gov.kind === "agri" ? "농수산물·가공품" : "그 밖의 물건"} 상한 <b>${M(x.gov.limit)}</b>${x.gov.over ? ` → <b>1인 ${M(x.amount)}은 상한을 넘어요.</b>` : " 안이에요."}</li>`).join("")}</ul>`;
-      html += `<p class="note">농수산물 30만 원 상한은 ${C.PERIOD.from.slice(5).replace("-", "월 ")}일~${C.PERIOD.to.slice(5).replace("-", "월 ")}일(2027 설 기간)에만 적용돼요. 현금과 백화점상품권 같은 금액상품권은 선물로 줄 수 없어요.</p>`;
+      html += `<p class="note">농수산물 30만 원 상한은 ${+C.PERIOD.from.slice(5, 7)}월 ${+C.PERIOD.from.slice(8)}일~${+C.PERIOD.to.slice(5, 7)}월 ${+C.PERIOD.to.slice(8)}일(2027 설 기간)에만 적용돼요. 현금과 백화점상품권 같은 금액상품권은 선물로 줄 수 없어요.</p>`;
     }
     html += h3("설 지출 전체로 보기") + `<p>세뱃돈·귀성 교통비·차례상까지 합치려면 <a href="/sebaetdon/">2027 설 세뱃돈 계산기</a>의 '차례·선물비' 칸에 이 합계를 넣고, 장보기 비용은 <a href="/charye-cost/">2027 설 차례상 비용 계산기</a>로 따로 보세요.</p>`;
     html += `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul><li>입력한 금액을 더한 값이에요. 받는 사람별 '적정 금액'은 정해진 답이 없어요.</li><li>법 위반 여부는 직무 관련성 등 사정에 따라 달라요. 애매하면 받는 분 소속 기관에 확인하세요.</li></ul></div>`;
