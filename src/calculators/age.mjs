@@ -104,7 +104,7 @@ inp.addEventListener("input",run);run();`,
     description: "나이 용어 모음. 지학·약관·이립·불혹·지천명·이순·환갑·고희·희수·산수·미수·백수의 뜻과 올해 해당 출생연도를 확인하세요.",
     keys: ["환갑", "고희", "희수", "미수", "백수", "칠순", "팔순", "나이용어"], related: ["age-table", "age", "anniversary"],
     form: `<form id="f" autocomplete="off"><div class="field"><label for="ty">기준 연도</label><div class="ymd" style="grid-template-columns:1fr"><div class="unit" data-unit="년"><input id="ty" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></div></div><p class="help">용어의 나이는 세는나이 기준 관용 표기입니다. 환갑은 만 60세(세는나이 61)입니다.</p></div></form>`,
-    info: card("칠순·팔순·구순", P("칠순(70)·팔순(80)·구순(90)은 세는나이로 부르는 것이 관례이고, 요즘은 만나이로 잔치를 하는 집도 많습니다. 가족과 기준을 먼저 맞추는 것이 좋습니다.") + P("환갑은 태어난 해의 간지가 60년 만에 돌아오는 해라 만 60세입니다. 진갑은 그 다음 해입니다.")),
+    info: card("칠순·팔순·구순", P("칠순(70)·팔순(80)·구순(90)은 세는나이로 부르는 것이 관례이고, 요즘은 만나이로 잔치를 하는 집도 많습니다. 가족과 기준을 먼저 맞추는 것이 좋습니다.") + P("환갑은 태어난 해의 간지가 60년 만에 돌아오는 해라 만 60세입니다. 진갑은 그 다음 해입니다.") + P('올해 환갑·칠순을 맞는 부모님께 드릴 설 선물 예산은 <a href="/seollal-gift-2027/">2027 설 선물, 받는 사람별 얼마가 적당할까</a>에서 받는 사람별 금액과 청탁금지법 상한을 함께 볼 수 있습니다.')),
     script: pre + `const inp=$("ty");inp.value=TY;
 function run(){const y=parseInt(inp.value,10)||TY;out.innerHTML=\`<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">세는나이</th><th>용어</th><th>뜻</th><th>\${y}년 기준 출생연도</th></tr></thead><tbody>\${N.AGE_TERMS.map(([a,t,d])=>\`<tr><td class="num">\${a}</td><td><b>\${t}</b></td><td style="white-space:normal">\${d}</td><td>\${y-a+1}년생</td></tr>\`).join("")}</tbody></table></div>\`;out.hidden=false;}
 inp.addEventListener("input",run);run();`,
