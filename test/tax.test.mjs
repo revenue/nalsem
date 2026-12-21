@@ -356,6 +356,22 @@ t("페이지: 12월 31일 전에 맞벌이가 할 일 카드", () => {
   for (const slug of ["dual-income-card", "dual-income-dependents", "dual-income-medical"]) assert.ok(!readFileSync(`docs/${slug}/index.html`, "utf8").includes("12월 31일 전에 맞벌이가 할 일"), slug + ": 중복 없음");
 });
 
+// 12월 카드 페이지 질문형 FAQ(2026-12-21): FAQPage에 질문 3개가 그대로 들어가고, 수치가 엔진과 같고, 다른 맞벌이 페이지와 중복되지 않는다.
+t("페이지: 12월 카드 질문형 FAQ와 FAQPage", () => {
+  const h = readFileSync("docs/dual-income-card/index.html", "utf8");
+  const qs = ["12월 카드는 남편·아내 누구 걸로 써야 하나요?", "이미 한쪽이 25% 문턱을 넘었으면 어떻게 하나요?", "12월 31일이 지나면 바꿀 수 있나요?"];
+  const names = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => [].concat(JSON.parse(m[1]))).filter((x) => x["@type"] === "FAQPage").flatMap((x) => x.mainEntity.map((q) => q.name));
+  for (const q of qs) { assert.ok(h.includes(`<h2>${q}</h2>`), "본문: " + q); assert.ok(names.includes(q), "FAQPage: " + q); }
+  for (const s of ["기준일 2026-12-21", "개인 상황", "2027년 1월 15일", "30%", "15%", "300만 원"]) assert.ok(h.includes(s), "포함: " + s);
+  assert.ok(!h.includes("link.coupang.com"), "쇼핑 링크 없음");
+  // 예시 수치: 6,000만 원 문턱 1,500만 원(1,300만 사용 → 200만 남음), 4,000만 원은 1,400만 원으로 문턱 1,000만 원을 이미 넘음.
+  assert.equal(ctx.TAX.cardDeduction(60_000_000, { credit: 13_000_000 }, 0).threshold, 15_000_000);
+  assert.ok(ctx.TAX.cardDeduction(40_000_000, { credit: 14_000_000 }, 0).amount > 0, "배우자는 이미 문턱을 넘음");
+  const credit = ctx.TAX.cardDeduction(40_000_000, { credit: 11_000_000 }, 0).amount, debit = ctx.TAX.cardDeduction(40_000_000, { credit: 10_000_000, debit: 1_000_000 }, 0).amount;
+  assert.equal(debit, credit * 2, "문턱을 넘은 뒤 체크 30%는 신용 15%의 두 배");
+  for (const slug of ["dual-income", "dual-income-dependents", "dual-income-medical"]) assert.ok(!readFileSync(`docs/${slug}/index.html`, "utf8").includes(qs[0]), slug + ": 중복 없음");
+});
+
 // 생활 계산기 쿠팡 파트너스 묶음(2026-11-26): 손없는 날·아기 100일·입학 연도. 대가 문구가 첫 링크보다 먼저, 링크는 sponsored.
 t("페이지: 생활 계산기 제휴 묶음 대가 문구 위치", () => {
   const disc = "쿠팡 파트너스 활동의 일환으로, 구매가 일어나면 날셈이 일정액의 수수료를 받습니다";
