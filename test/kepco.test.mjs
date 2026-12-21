@@ -130,6 +130,9 @@ t("점검 안내: 공지 시작일·확인일·신청 마감이 들어가고 마
   assert.ok(x.status.includes("2026-12-01"));
   assert.ok(x.todo.some((v) => v.includes("1551-1212")));
   assert.ok(x.todo.some((v) => v.includes("12월 31일") && v.includes("연장 안내는 확인하지 못했습니다")));
+  // 마감 전 재개 여부는 확정되지 않았으므로 '~수 있어요'로만 쓰고 확인일을 붙인다
+  const late = x.todo.find((v) => v.includes("올해분"));
+  assert.ok(late && late.includes("어려울 수 있어요") && late.includes("2026-12-01 확인") && late.includes("한전 공지"));
 });
 t("점검 안내: 값을 null 로 두면 문구가 없다", () => { assert.equal(K.outageText(null), null); });
 
