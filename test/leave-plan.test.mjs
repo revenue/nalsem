@@ -73,6 +73,16 @@ t("2027 설: 연차 3일(2/10~12)로 2/6~2/14 9일, 설명문·검색어에 설 
   assert.ok(d.includes("2027 설 연휴(2월 6~9일)는 연차 3일(2/10~12)을 붙이면 9일"), d);
   assert.ok(h.includes("2027 설 연휴"));
 });
+t("제목·H1·설명 앞부분이 '2027 연차 꿀조합'이고 연차 5일 20일 숫자가 엔진과 같다 (G-1222-07)", () => {
+  const p = LP.plan(2027, 5);
+  assert.equal(p.total, 20);
+  assert.equal(p.chosen.map((w) => w.total).join(), "9,5,6");
+  const h = readFileSync("docs/holiday-leave/index.html", "utf8");
+  assert.ok(h.includes("<title>2027 연차 꿀조합·황금연휴 계산기 | 날셈</title>"));
+  assert.ok(h.includes("<h1>2027 연차 꿀조합·황금연휴 계산기</h1>"));
+  const d = (h.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
+  assert.ok(d.startsWith("2027 연차 꿀조합·황금연휴 계산기. 연차 5일이면 설 9일+노동절 5일+추석 6일로 20일."), d);
+});
 t("쿠팡 링크 클릭은 공용 data-aff-pick 측정(페이지 스크립트는 따로 안 세서 두 번 세지 않음)", () => {
   const ui = readFileSync("docs/assets/leave-plan-ui.js", "utf8");
   assert.ok(!ui.includes('"affiliate_click"'));
