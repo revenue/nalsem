@@ -97,7 +97,7 @@ const AFF = [
   { id: "desk-calendar", name: `${YEAR} 탁상달력`, url: "https://link.coupang.com/a/jCYBdso7XM" },
   { id: "wall-calendar", name: `${YEAR} 벽걸이 달력`, url: "https://link.coupang.com/a/jCYCh5ZjlA" },
 ];
-const AFF_BOX = `<aside class="card bz wd-aff" aria-label="광고: 종이 달력 찾아보기"><p class="wd-aff-disc"><b>광고</b> ${AFF_DISC}</p><h2>인쇄 대신 종이 달력이 필요하면</h2><ul class="wd-aff-list">${AFF.map((x) => `<li><a href="${x.url}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-id="${x.id}" data-aff-net="coupang">${x.name}</a><small>쿠팡 검색 결과</small></li>`).join("")}</ul><p class="wd-aff-note">가격과 재고는 쿠팡에서 확인하세요. 날셈은 상품을 팔거나 추천 순위를 매기지 않습니다.</p></aside>`;
+const AFF_BOX = `<aside class="card bz wd-aff" aria-label="광고: 종이 달력 찾아보기"><p class="wd-aff-disc"><b>광고</b> ${AFF_DISC}</p><h2>인쇄 대신 종이 달력이 필요하면</h2><ul class="wd-aff-list">${AFF.map((x) => `<li><a href="${x.url}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-id="${x.id}" data-aff-net="coupang">${x.name}</a><small>쿠팡 검색 결과</small></li>`).join("")}</ul><p class="wd-aff-note">가격과 재고는 쿠팡에서 확인하세요. 날셈은 상품을 팔거나 추천 순위를 매기지 않습니다.</p><p class="wd-aff-note" data-cal-next>달력을 걸었다면 다음은 설 준비입니다. 설 선물세트·세뱃돈 봉투 찾아보기는 <a href="/sebaetdon/">세뱃돈 계산기</a>와 <a href="/seollal-${YEAR}/">${YEAR} 설 연휴 계산</a>에 모아 두었습니다.</p></aside>`;
 
 const INFO = [
   AFF_BOX,
@@ -115,6 +115,6 @@ export const calendar = [{
   lede: `${YEAR}년 12달을 한 화면에 보여주는 달력입니다. 공휴일과 대체공휴일은 빨간색, 날짜 아래는 음력입니다. 손없는 날 표시를 켜고, A4 한 장이나 한 달 한 장으로 인쇄할 수 있습니다.`,
   description: `${YEAR}년 달력. 공휴일 ${HS.length}일(대체공휴일 포함)과 설날 ${N.M(seol.date)}월 ${N.D(seol.date)}일·추석 ${N.M(chuseok.date)}월 ${N.D(chuseok.date)}일, 3일 이상 연휴 ${BREAKS.length}번, 음력과 손없는 날을 표시하고 A4로 인쇄하거나 PDF로 저장하세요.`,
   keys: [`${YEAR}년 달력`, `${YEAR} 달력`, `${YEAR}년 달력 인쇄`, `${YEAR} 달력 pdf`, `${YEAR}년 공휴일`, `${YEAR} 음력 달력`, `${YEAR}년 연휴`, "달력 출력", "탁상달력"],
-  related: ["holidays", "holiday-leave", "son-eomneun-nal", "today-lunar", "saju-2027-career"],
+  related: ["holidays", "holiday-leave", "seollal-2027", "sebaetdon", "son-eomneun-nal", "today-lunar", "saju-2027-career"],
   form: FORM, assets: ["calendar-ui.js"], info: INFO,
 }];

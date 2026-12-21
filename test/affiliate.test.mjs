@@ -50,3 +50,16 @@ test("빌드된 모든 페이지: 쿠팡 링크는 측정 속성을 정확히 �
   assert.ok(count > 0);
   assert.deepEqual(bad, []);
 });
+
+test("2027 달력: 종이 달력 쿠팡 묶음 안에서 쿠팡 묶음이 있는 설 페이지(세뱃돈·설 연휴)로 잇는다", () => {
+  const h = readFileSync("docs/calendar-2027/index.html", "utf8");
+  const box = (h.match(/<aside class="card bz wd-aff"[\s\S]*?<\/aside>/) || [])[0] || "";
+  assert.ok(box.includes("쿠팡 파트너스 활동의 일환"));
+  assert.ok(box.indexOf("쿠팡 파트너스 활동의 일환") < box.indexOf("link.coupang.com"));
+  assert.match(box, /data-cal-next[^>]*>[^<]*<a href="\/sebaetdon\/">/);
+  assert.ok(box.includes('href="/seollal-2027/"'));
+  for (const s of ["sebaetdon", "seollal-2027"]) {
+    const t = readFileSync(`docs/${s}/index.html`, "utf8");
+    assert.ok(/href="https:\/\/link\.coupang\.com\/a\//.test(t), `${s}에 쿠팡 링크가 있어야 한다`);
+  }
+});
