@@ -82,7 +82,7 @@ export const charye = [
     lede: `차례 음식 먹을 인원과 차리는 상 수, 살 품목군을 고르면 aT 설 차례상 비용 조사(2026년 설, 4인 기준) 금액으로 전통시장과 대형마트 장보기 비용을 계산해요. 2027년 조사가 나오면 갱신해요.`,
     description: `2027 설 차례상 비용 계산기. 인원·상 수·품목군을 고르면 aT 2026 설 조사 기준(4인 전통시장 ${W(SURVEY.total.market)}, 대형마트 ${W(SURVEY.total.mart)})으로 전통시장과 대형마트 차례상 비용을 계산합니다. 2027 설 연휴 2월 6~9일.`,
     keys: ["차례상 비용", "2027 차례상 비용", "설 차례상 비용", "차례상 비용 계산기", "설 장보기 비용", "차례상 전통시장 대형마트", "설 제수용품 가격", "차례상 가격", "설 명절 장보기", "차례상 비용 4인"],
-    form: FORM, modules: ["charye-ui.js"], related: ["sebaetdon", "holiday-leave", "seollal-2027", "holidays"],
+    form: FORM, modules: ["charye-ui.js"], related: ["sebaetdon", "seollal-gift-2027", "holiday-leave", "seollal-2027", "holidays"],
     info: INFO,
   },
 ];
