@@ -33,7 +33,7 @@ function init() {
     const who = `${r.people}인${r.houses > 1 ? ` · 상 ${r.houses}번` : ""}${r.allGroups ? "" : ` · 품목군 ${r.groups.length}개`}`;
     let html = `<div class="result-hero"><div class="k">차례상 장보기 추정 (${esc(who)})</div><div class="v accent">${W(r.market)}<small>전통시장 기준 · 대형마트는 ${W(r.mart)}</small></div></div>`;
     html += `<div class="stats cols-3"><div class="stat"><div class="k">전통시장</div><div class="v">${W(r.market)}</div></div><div class="stat"><div class="k">대형마트</div><div class="v">${W(r.mart)}</div></div><div class="stat"><div class="k">품목군마다 싼 곳</div><div class="v">${W(r.mix)}</div></div></div>`;
-    html += `<p>${cheap}</p>`;
+    html += `<p>${cheap}</p>` + N.familyButton(C.shareText(r));
     html += h3("품목군별 금액") + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>품목군</th><th>전통시장</th><th>대형마트</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td>${W(x.market)}</td><td>${W(x.mart)}</td></tr>`).join("")}</tbody></table></div>`;
     const man = C.toManwonCeil(r.market);
     html += h3("설 지출 전체로 보기") + `<p>세뱃돈·부모님 용돈·귀성 교통비까지 합치려면 <a href="/sebaetdon/">2027 설 세뱃돈 계산기</a>의 '차례·선물비' 칸에 <b>${man}만 원</b>(전통시장 기준)을 넣으세요. 연휴에 연차를 붙일 계획이면 <a href="/holiday-leave/">연차 황금연휴 계산기</a>도 같이 보세요.</p>`;

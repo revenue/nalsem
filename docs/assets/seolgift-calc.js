@@ -82,3 +82,6 @@ export function giftBudget(raw) {
 }
 
 export const formatManwon = (n) => `${Number(n).toLocaleString("ko-KR")}만 원`;
+
+// 공유 글 한 줄 (합계만, 받는 사람·1인 금액은 넣지 않는다)
+export const shareText = (r) => `2027 설 선물·용돈 예산 합계 ${formatManwon(r.total)}. 받는 사람별 예산은 여기서 계산해 봐요.`;

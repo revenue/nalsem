@@ -23,14 +23,18 @@ const ICON = {
 export const ARROW = '<span class="ico" aria-hidden="true"><iconify-icon icon="solar:arrow-right-linear"></iconify-icon></span>';
 
 export const BUILD_DATE = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // KST 기준
-export function shell({ title, description, path, body, script = "", nav = "", jsonld = null, keywords = [], assets = [], modules = [] }) {
+// "가족에게 보내기" 링크에 붙는 고정 표시. docs/assets/calc.js 의 SHARE_QS 와 같아야 한다.
+export const SHARE_QS = "?utm_source=share&utm_medium=family&utm_campaign=seollal2027";
+// og: { image: "/assets/og/<slug>.png", alt } 를 준 쪽만 전용 미리보기 이미지를 쓰고, 공유 링크로 온 방문(고정 표시와 똑같은 쿼리)을 GA4 주소에 남긴다.
+export function shell({ title, description, path, body, script = "", nav = "", jsonld = null, keywords = [], assets = [], modules = [], og = null }) {
+  const ogImage = `${SITE.url}${og ? og.image : "/assets/og.png"}`, ogAlt = og ? og.alt : `${SITE.name}: ${SITE.tagline}`;
   const fullTitle = path === "/" ? `${SITE.name}: ${SITE.tagline}` : `${title} | ${SITE.name}`;
   const ld = Array.isArray(jsonld) ? jsonld : jsonld ? [jsonld] : [];
   return `<!doctype html>
 <html lang="ko">
 <head>
 ${GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());(function(){var st=function(u){try{var x=new URL(u);return x.origin+x.pathname;}catch(e){return "";}};var r=document.referrer;if(r&&/(^|\.)suik\.me$/.test(new URL(r).hostname))r=st(r);gtag("config","${GA_ID}",{content_group:"${nav || (path === "/" ? "home" : "info")}",page_location:st(location.href),page_referrer:r});})();</script>` : ""}
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());(function(){var st=function(u){try{var x=new URL(u);return x.origin+x.pathname;}catch(e){return "";}};var r=document.referrer;if(r&&/(^|\.)suik\.me$/.test(new URL(r).hostname))r=st(r);gtag("config","${GA_ID}",{content_group:"${nav || (path === "/" ? "home" : "info")}",page_location:st(location.href)${og ? `+(location.search.indexOf("${SHARE_QS}")===0?"${SHARE_QS}":"")` : ""},page_referrer:r});})();</script>` : ""}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(fullTitle)}</title>
@@ -50,14 +54,14 @@ ${keywords.length ? `<meta name="keywords" content="${esc(keywords.join(", "))}"
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE.url}${path}">
 <meta property="og:site_name" content="${SITE.name}">
-<meta property="og:image" content="${SITE.url}/assets/og.png">
+<meta property="og:image" content="${ogImage}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${SITE.name}: ${SITE.tagline}">
+<meta property="og:image:alt" content="${esc(ogAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(fullTitle)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${SITE.url}/assets/og.png">
+<meta name="twitter:image" content="${ogImage}">
 <meta name="theme-color" content="#e6f0fb">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://code.iconify.design" crossorigin>

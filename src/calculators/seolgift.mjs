@@ -90,6 +90,7 @@ export const seolgift = [
     lede: `부모님·친척 어른·직장 상사·거래처·조카별로 인원과 1인 금액을 넣으면 설 선물·용돈 합계를 계산하고, 받는 사람이 공무원·교사 등이면 청탁금지법 선물 상한(2027 설 기간 ${md(PERIOD.from)}~${md(PERIOD.to)} 농수산물 ${LIMITS.agriHoliday}만 원)을 넘는지 알려 줘요. 가격 기준일 ${BASE_DATE}.`,
     description: `2027 설 선물 예산 계산기. 받는 사람별 인원·금액으로 합계를 내고, 공무원 등에게 주는 선물은 청탁금지법 상한(일반 ${LIMITS.other}만 원, 농수산물 ${LIMITS.agri}만 원·설 기간 ${LIMITS.agriHoliday}만 원)을 확인합니다. 부모님 용돈 평균 약 20만 원(카카오페이 2024 설), 선물세트 개당 5만 원 이하 43%(aT 2025 설 조사).`,
     keys: ["설 선물 얼마", "설 선물 가격대", "2027 설 선물", "부모님 설 선물 금액", "직장 상사 설 선물", "거래처 설 선물", "김영란법 설 선물", "청탁금지법 명절 선물 30만원", "설 선물 예산", "시댁 처가 설 선물"],
+    og: { image: "/assets/og/seollal-gift-2027.png", alt: `2027 설 선물, 누구에게 얼마가 적당할까? 부모님 용돈 평균 약 20만 원 (카카오페이 2024 설)` },
     form: FORM, modules: ["seolgift-ui.js"], related: ["sebaetdon", "charye-cost", "seollal-2027", "holiday-leave"],
     info: INFO,
   },

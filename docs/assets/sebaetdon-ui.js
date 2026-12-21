@@ -61,7 +61,7 @@ function init() {
   function render(r) {
     const hero = `<div class="result-hero"><div class="k">올해 설에 나갈 돈 (${esc(C.levelLabel(r.level))} 기준)</div><div class="v accent">${M(r.grandTotal)}<small>세뱃돈 ${M(r.kidsTotal)} · 용돈 ${M(r.adultTotal)}${r.travel + r.gifts ? ` · 교통·차례·선물 ${M(r.travel + r.gifts)}` : ""}</small></div></div>`;
     const stats = `<div class="stats cols-3"><div class="stat"><div class="k">세뱃돈 (${r.kidsCount}명)</div><div class="v">${M(r.kidsTotal)}</div></div><div class="stat"><div class="k">어른 용돈 (${r.adults}분)</div><div class="v">${M(r.adultTotal)}</div></div><div class="stat"><div class="k">교통·차례·선물</div><div class="v">${M(r.travel + r.gifts)}</div></div></div>`;
-    let html = hero + stats + h3("봉투별 금액") + rowTable(r.rows, r.adults, r.adultPerPerson);
+    let html = hero + stats + N.familyButton(C.shareText(r)) + h3("봉투별 금액") + rowTable(r.rows, r.adults, r.adultPerPerson);
     html += h3("은행에서 바꿀 신권") + `<p>${billsLine(r.bills)} <small class="note">봉투마다 5만 원권을 먼저 넣고 나머지를 1만 원권으로 채운 장수예요. 교통비·차례·선물비는 빼고 셌어요.</small></p>`;
     html += envelopeAff(r);
     const p = r.budgetPlan;

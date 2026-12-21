@@ -84,3 +84,6 @@ export function formatWon(n) {
 
 /** 세뱃돈 계산기의 '차례·선물비(만 원)' 칸에 넣을 값: 만 원 단위 올림 */
 export const toManwonCeil = (won) => Math.ceil((Number(won) || 0) / 10000);
+
+// 공유 글 한 줄 (합계만, 주소는 붙이지 않는다)
+export const shareText = (r) => `2027 설 차례상 장보기 추정 ${r.people}인${r.houses > 1 ? ` 상 ${r.houses}번` : ""}${r.allGroups ? "" : " 일부 품목"}: 전통시장 ${formatWon(r.market)}, 대형마트 ${formatWon(r.mart)} (2026 설 조사 기준).`;

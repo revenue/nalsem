@@ -186,3 +186,6 @@ export function ddayLabel(nowMs, seollal = SEOLLAL) {
   if (d === 0) return "오늘이 설날이에요";
   return "설날이 지났어요";
 }
+
+// 공유 글 한 줄 (합계만, 주소는 붙이지 않는다)
+export const shareText = (r) => `2027 설에 나갈 돈 ${formatManwon(r.grandTotal)} (세뱃돈 ${formatManwon(r.kidsTotal)}, 어른 용돈 ${formatManwon(r.adultTotal)}${r.travel + r.gifts ? `, 교통·차례·선물 ${formatManwon(r.travel + r.gifts)}` : ""}). 나이대별 세뱃돈은 여기서 계산해 봐요.`;

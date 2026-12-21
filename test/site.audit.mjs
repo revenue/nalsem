@@ -13,7 +13,10 @@ const pathOf = (f) => "/" + relative(ROOT, f).replace(/index\.html$/, "");
 const REQUIRED = [
   ["canonical", (h, p) => h.includes(`<link rel="canonical" href="${BASE}${p}">`)],
   ["og:url", (h, p) => h.includes(`<meta property="og:url" content="${BASE}${p}">`)],
-  ["og:image", (h) => h.includes(`content="${BASE}/assets/og.png"`)],
+  ["og:image(파일 있음·twitter:image와 같음)", (h) => {
+    const m = h.match(/<meta property="og:image" content="([^"]+)">/);
+    return Boolean(m) && m[1].startsWith(`${BASE}/assets/og`) && existsSync(join(ROOT, m[1].slice(BASE.length))) && h.includes(`<meta name="twitter:image" content="${m[1]}">`);
+  }],
   ["애드센스 스크립트", (h) => h.includes("adsbygoogle.js?client=ca-pub-2298882938781262")],
   ["애드센스 계정 메타", (h) => h.includes('name="google-adsense-account" content="ca-pub-2298882938781262"')],
   ["Search Console 태그", (h) => h.includes("4xD7Nv4vd_ABr-AbzHS7bG4BPbM-FVy0nVW8v0wqTwU")],

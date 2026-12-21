@@ -47,8 +47,12 @@
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-share]"); if (!b) return;
     N.track("share_click", { calculator: location.pathname.replace(/^\/|\/$/g, "") || "home" });
-    const r = await N.share(document.title, b.dataset.share || document.title);
-    if (r === "copied") { const t = b.textContent; b.textContent = "링크 복사됨"; setTimeout(() => (b.textContent = t), 1600); }
+    const r = await N.share(document.title, b.dataset.share || document.title, "shareFamily" in b.dataset ? N.familyUrl() : undefined);
+    if ((r === "copied" || r === "failed") && !b.dataset.busy) {
+      const t = b.innerHTML; b.dataset.busy = "1";
+      b.textContent = r === "copied" ? "링크 복사됨" : "복사하지 못했어요";
+      setTimeout(() => { b.innerHTML = t; delete b.dataset.busy; }, 1600);
+    }
   });
 
   // 날셈이 만든 토스 앱 카드 클릭 (src/apps.mjs): 앱 id와 페이지만 보낸다

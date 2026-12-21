@@ -228,11 +228,23 @@
   function bump(el) { el.hidden = false; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); calcEvent(); }
   function qs(k) { return new URLSearchParams(location.search).get(k); }
   function setQS(obj) { const p = new URLSearchParams(location.search); Object.entries(obj).forEach(([k, v]) => v == null || v === "" ? p.delete(k) : p.set(k, v)); history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "")); }
-  async function share(title, text) {
-    const url = location.href;
-    if (navigator.share) { try { await navigator.share({ title, text, url }); return "shared"; } catch (e) { return "cancel"; } }
-    await navigator.clipboard.writeText(url); return "copied";
+  async function copyText(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) {}
+    // 클립보드 API가 없거나 막힌 브라우저(일부 앱 안 브라우저)
+    const t = document.createElement("textarea"); t.value = s; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;opacity:0";
+    document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    t.remove(); return ok;
   }
+  // url 을 주면 그 주소를 보내고, 공유가 안 되는 브라우저에서는 글과 주소를 같이 복사한다. 안 주면 지금 주소만 복사한다.
+  async function share(title, text, url) {
+    if (navigator.share) { try { await navigator.share({ title, text, url: url || location.href }); return "shared"; } catch (e) { if (e && e.name === "AbortError") return "cancel"; } }
+    return (await copyText(url ? `${text}\n${url}` : location.href)) ? "copied" : "failed";
+  }
+  // "가족에게 보내기": 결과 한 줄 + 고정 표시(utm)만 붙인 쪽 주소. 입력값·지금 주소의 쿼리는 넣지 않는다. src/layout.mjs 의 SHARE_QS 와 같아야 한다.
+  const SHARE_QS = "?utm_source=share&utm_medium=family&utm_campaign=seollal2027";
+  const familyUrl = () => location.origin + location.pathname + SHARE_QS;
+  const familyButton = (text) => `<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-share="${esc(text)}" data-share-family><iconify-icon icon="solar:share-linear"></iconify-icon> 가족에게 보내기</button></div>`;
   const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -240,5 +252,5 @@
     mk, today, isValid, Y, M, D, W, addDays, addMonths, diffDays, isLeap, daysInMonth, dayOfYear, pad, iso, fmt, fmtShort, comma, parseISO,
     diffYMD, ages, nextBirthday, zodiacOf, zodiacHanja, jijiIndexOf, ganjiOf, yearsOfZodiac, zodiacMatch, samjae,
     toLunar, toSolar, holidays, isSonEomneun, suneung, school,
-    ymdInputs, setYMD, showErr, bump, track, calcEvent, qs, setQS, share, el, esc };
+    ymdInputs, setYMD, showErr, bump, track, calcEvent, qs, setQS, share, SHARE_QS, familyUrl, familyButton, el, esc };
 })(window);

@@ -34,7 +34,7 @@ function init() {
 
   const h3 = (t) => `<h3 class="tx-h">${t}</h3>`;
   function render(r) {
-    let html = `<div class="result-hero"><div class="k">설 선물·용돈 합계 (${r.people}명)</div><div class="v accent">${M(r.total)}</div></div>`;
+    let html = `<div class="result-hero"><div class="k">설 선물·용돈 합계 (${r.people}명)</div><div class="v accent">${M(r.total)}</div></div>` + N.familyButton(C.shareText(r));
     html += h3("받는 사람별") + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>받는 사람</th><th>인원</th><th>1인 금액</th><th>소계</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td>${x.count}${esc(x.unit)}</td><td>${M(x.amount)}</td><td>${M(x.subtotal)}</td></tr>`).join("")}</tbody></table></div>`;
     const gov = r.rows.filter((x) => x.gov);
     if (gov.length) {
