@@ -23,7 +23,8 @@ const REQUIRED = [
   ["상단 메뉴", (h) => h.includes('href="/#age"') && h.includes('href="/#date"') && h.includes('href="/#tax"')],
   ["검색 버튼", (h) => h.includes('id="open-search"')],
   ["테마 토글", (h) => h.includes('id="toggle-theme"')],
-  ["푸터 링크 3종", (h) => ["/about/", "/privacy/", "/contact/"].every((l) => h.includes(`href="${l}"`))],
+  ["푸터 링크 5종", (h) => ["/about/", "/terms/", "/privacy/", "/refund/", "/contact/"].every((l) => h.includes(`href="${l}"`))],
+  ["푸터 사업자 정보", (h) => ["와이제이스토어", "대표자 정수익", "737-51-01082", "제2025-경기김포-10473호", "테헤란로70길 12, 4층 402-J957호", "suik79@gmail.com"].every((t) => h.includes(t))],
   ["JSON-LD", (h) => h.includes("application/ld+json") || false],
   ["lang=ko", (h) => h.includes('<html lang="ko">')],
 ];

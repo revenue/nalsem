@@ -4,6 +4,16 @@ export const V = Date.now().toString(36); // 자산 캐시 무효화
 // GA4 측정 ID (G-XXXXXXXXXX). 비어 있으면 GA 스크립트를 넣지 않는다.
 export const GA_ID = process.env.GA_ID ?? "G-7V7PNG5749";
 export const SITE = { name: "날셈", url: "https://nalsem.suik.me", tagline: "나이·날짜·음력 생활계산기" };
+// 판매자(사업자) 정보: 사업자등록증명·통신판매업 신고 내용 그대로. 공용 하단·약관·환불 안내가 같이 쓴다.
+export const BIZ = {
+  name: "와이제이스토어",
+  owner: "정수익",
+  regNo: "737-51-01082",
+  mailOrderNo: "제2025-경기김포-10473호",
+  address: "서울특별시 강남구 테헤란로70길 12, 4층 402-J957호 (대치동, H 타워)",
+  email: "suik79@gmail.com",
+  phone: "010-8625-8749",
+};
 
 // 아이콘: Iconify Solar 세트만 사용
 const ICON = {
@@ -86,7 +96,8 @@ ${body}
 </main>
 <footer class="ftr">
   <div class="wrap">
-    <nav class="ftr-nav" aria-label="사이트 정보"><a href="/about/">사이트 소개</a><a href="/privacy/"><b>개인정보처리방침</b></a><a href="/contact/">문의</a></nav>
+    <nav class="ftr-nav" aria-label="사이트 정보"><a href="/about/">사이트 소개</a><a href="/terms/">이용약관</a><a href="/privacy/"><b>개인정보처리방침</b></a><a href="/refund/">환불·청약철회</a><a href="/contact/">문의</a></nav>
+    <p class="ftr-biz">상호 ${BIZ.name} · 대표자 ${BIZ.owner} · 사업자등록번호 ${BIZ.regNo} · 통신판매업 신고 ${BIZ.mailOrderNo}<br>사업장 주소 ${BIZ.address}<br>고객센터 <a href="mailto:${BIZ.email}">${BIZ.email}</a> · ${BIZ.phone}</p>
     <p>연말정산 계산기는 2026년 귀속 소득세법·조세특례제한법 기준 추정이며, 실제 세액은 홈택스에서 확인하세요. 간이과세자 부가세 계산기는 2026년 귀속 부가가치세법 기준 참고용 추정이며 세무 상담·신고 대리를 하지 않습니다. 음력 변환은 한국천문연구원 음양력 자료를 따르는 <a href="https://github.com/usingsky/korean_lunar_calendar_js" rel="noopener">korean-lunar-calendar</a>(MIT)를 사용합니다. 띠궁합·삼재·손없는 날은 민속 참고 자료이며, 법률·행정 판단은 관련 기관에서 확인하세요.</p>
     <p>© ${new Date().getFullYear()} ${SITE.name}. 모든 계산은 브라우저 안에서 처리되며 입력값은 서버로 전송되지 않습니다.</p>
   </div>
