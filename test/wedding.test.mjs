@@ -151,3 +151,20 @@ test("제휴 링크 묶음: 페이지당 1곳, 대가 문구가 링크보다 먼
     assert.ok(!/찾아보기/.test(ld), `${slug}: FAQ 제외`);
   }
 });
+
+test("검색 노출: 세 쪽 title·설명에 2027과 검색어, 시세 기준일, 결과 아래 시트 링크", () => {
+  const want = {
+    "wedding-meal": ["2027 결혼식 식대·축의금 계산기", "축의금 식대 계산기", "결혼식 식대 계산", "2026-11-23 확인", "2027년 시세가 아닙니다"],
+    "wedding-split": ["2027 결혼 비용 양가 분담 계산기", "결혼 비용 분담", "2027년 예식 준비용"],
+    "wedding-payment": ["2027 결혼 준비 결제 일정 계산기", "계약금 중도금 잔금 계산", "2,214만 원", "2026-11-23 확인"],
+  };
+  for (const [slug, words] of Object.entries(want)) {
+    const h = readFileSync(new URL(`../docs/${slug}/index.html`, import.meta.url), "utf8");
+    const title = h.match(/<title>([^<]*)<\/title>/)[1];
+    const desc = h.match(/<meta name="description" content="([^"]*)"/)[1];
+    assert.ok(title.startsWith(words[0]), `${slug}: title ${title}`);
+    for (const w of words.slice(1)) assert.ok(desc.includes(w), `${slug}: 설명에 ${w}`);
+  }
+  const ui = readFileSync(new URL("../docs/assets/wedding-ui.js", import.meta.url), "utf8");
+  for (const slug of Object.keys(want)) assert.ok(ui.includes(`funnel("${slug}"`), `${slug}: 결과 아래 시트 링크`);
+});
