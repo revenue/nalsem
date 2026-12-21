@@ -160,12 +160,12 @@ out.innerHTML=\`<div class="result-hero"><div class="k">오늘 기준</div><div 
 f.addEventListener("input",run);$("f").addEventListener("submit",e=>{e.preventDefault();run();});${restore("b", "run")}`,
   },
   {
-    slug: "samjae", cat: "age", title: "삼재", short: "내 띠의 삼재 해와 들·눌·날삼재",
+    slug: "samjae", cat: "age", title: "삼재 계산기", short: "내 띠의 삼재 해와 들·눌·날삼재 (2027년 삼재띠)",
     lede: "출생연도를 넣으면 올해 삼재인지, 다음 삼재가 언제인지 들삼재·눌삼재·날삼재로 나눠 보여줍니다. 민속 참고 자료입니다.",
-    description: "삼재 계산기. 띠별 삼재 연도(들삼재·눌삼재·날삼재)를 출생연도로 확인하고 올해가 삼재인지 알아보세요.",
-    keys: ["삼재", "들삼재", "날삼재", "눌삼재"], related: ["birthyear-zodiac", "zodiac-match", "saju-2027-career", "holidays"],
+    description: "삼재 계산기. 2027년(정미년) 삼재띠는 돼지·토끼·양띠(날삼재)입니다. 띠별 삼재 연도(들삼재·눌삼재·날삼재)를 출생연도로 확인하고 올해가 삼재인지 알아보세요.",
+    keys: ["삼재", "들삼재", "날삼재", "눌삼재", "2027삼재", "삼재띠"], related: ["birthyear-zodiac", "zodiac-match", "saju-2027-career", "holidays"],
     form: `<form id="f" autocomplete="off">${yearField("y", "출생연도")}${btns("확인")}</form>`,
-    info: card("삼재 규칙", P("삼재는 12년마다 3년씩 든다는 민간 속설입니다. 첫해를 들삼재, 둘째 해를 눌삼재, 마지막 해를 날삼재라 부릅니다.") + P("신·자·진(원숭이·쥐·용)띠는 인·묘·진년, 사·유·축(뱀·닭·소)띠는 해·자·축년, 인·오·술(호랑이·말·개)띠는 신·유·술년, 해·묘·미(돼지·토끼·양)띠는 사·오·미년이 삼재입니다.") + P("근거가 있는 예측은 아니며, 마음가짐의 참고로만 보세요.")),
+    info: card("삼재 규칙", P("삼재는 12년마다 3년씩 든다는 민간 속설입니다. 첫해를 들삼재, 둘째 해를 눌삼재, 마지막 해를 날삼재라 부릅니다.") + P("신·자·진(원숭이·쥐·용)띠는 인·묘·진년, 사·유·축(뱀·닭·소)띠는 해·자·축년, 인·오·술(호랑이·말·개)띠는 신·유·술년, 해·묘·미(돼지·토끼·양)띠는 사·오·미년이 삼재입니다.") + P("<b>2027년(정미년)</b>은 돼지·토끼·양띠의 날삼재로, 2025년부터 이어진 삼재가 끝나는 해입니다. 2028년(무신년)부터는 원숭이·쥐·용띠의 들삼재가 시작됩니다.") + P("근거가 있는 예측은 아니며, 마음가짐의 참고로만 보세요. 2027년 일하는 흐름이 궁금하면 <a href=\"/saju-2027-career/\">2027 이직운·부업운 무료 사주</a>도 재미로 볼 수 있어요.")),
     script: pre + `const inp=$("y-y");
 function run(){const y=parseInt(inp.value,10);if(!(y>0)){out.hidden=true;return;}const j=N.jijiIndexOf(y),s=N.samjae(j,TY),g=N.ganjiOf(y);const ys=[];for(let v=TY-2;v<=TY+13;v++){const r=N.samjae(j,v);if(r.active)ys.push([v,r.phase]);}
 out.innerHTML=\`<div class="result-hero"><div class="k">\${g.animal}띠, \${TY}년</div><div class="v \${s.active?"accent":""}">\${s.active?s.phase:"삼재 아님"}</div></div><div class="kv"><div><span class="k">삼재 드는 해</span><span class="v">\${s.years.join(" · ")}</span></div><div><span class="k">다음 삼재 시작</span><span class="v">\${s.active?"진행 중":s.nextStart+"년"}</span></div></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>연도</th><th>구분</th></tr></thead><tbody>\${ys.map(([v,p])=>\`<tr class="\${v===TY?"hl":""}"><td>\${v}년 (\${N.ganjiOf(v).name})</td><td>\${p}</td></tr>\`).join("")}</tbody></table></div>\`;N.bump(out);N.setQS({y});}

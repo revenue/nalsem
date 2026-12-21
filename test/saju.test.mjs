@@ -118,3 +118,12 @@ test("신년운세 직업운·재물운 FAQ: 직업운 갈래만 있고 재물�
   for (const c of ["move", "side", "promote"]) assert.match(html, new RegExp(`data-c="${c}"`), `고민 선택지 ${c}`);
   for (const p of ["zodiac-age", "lunar-yearly"]) assert.ok(readFileSync(`docs/${p}/index.html`, "utf8").includes('href="/saju-2027-career/"'), `${p} 함께 보기`);
 });
+
+test("삼재 페이지: 2027년 삼재띠(엔진과 같은 돼지·토끼·양띠 날삼재)와 무료판 본문 링크", () => {
+  const p = readFileSync("docs/samjae/index.html", "utf8");
+  assert.match(p, /<title>삼재 계산기 \| 날셈<\/title>/);
+  assert.match(p, /2027년\(정미년\) 삼재띠는 돼지·토끼·양띠\(날삼재\)/);
+  assert.match(p, /<b>2027년\(정미년\)<\/b>은 돼지·토끼·양띠의 날삼재/);
+  assert.match(p, /<a href="\/saju-2027-career\/">2027 이직운·부업운 무료 사주<\/a>/);
+  assert.doesNotMatch(p, /coupang/i, "삼재 쪽에 제휴 링크를 새로 넣지 않음");
+});
