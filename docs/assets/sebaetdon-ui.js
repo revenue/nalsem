@@ -42,11 +42,28 @@ function init() {
   };
   const billsLine = (b) => `5만 원권 <b>${b.fiveMan}장</b>, 1만 원권 <b>${b.oneMan}장</b>`;
 
+  // 봉투 매수 안내 + 기존 쿠팡 검색 링크(빌드 때 폼 data-aff-* 로 넣은 것만). 링크가 없으면 매수 안내만 낸다.
+  const affEnv = form.dataset.affEnvelope || "", affBox = form.dataset.affMoneyBox || "", affDisc = form.dataset.affDisc || "";
+  function envelopeAff(r) {
+    const e = C.envelopeCount(r);
+    if (!e.total) return "";
+    const parts = [];
+    if (e.kids) parts.push(`세뱃돈 봉투 <b>${e.kids}장</b>(아이 ${e.kids}명)`);
+    if (e.adults) parts.push(`용돈 봉투 <b>${e.adults}장</b>(어른 ${e.adults}분)`);
+    let h = h3("봉투 준비") + `<p>${parts.join(", ")}이 필요해요. <small class="note">한 사람에 봉투 하나로 셌어요.</small></p>`;
+    const links = [];
+    if (e.kids && affEnv) links.push(`<li><a href="${esc(affEnv)}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-id="result-envelope" data-aff-net="coupang">세뱃돈 봉투 찾아보기</a><small>쿠팡 검색 결과</small></li>`);
+    if (e.adults && affBox) links.push(`<li><a href="${esc(affBox)}" target="_blank" rel="sponsored nofollow noopener" data-aff-link data-aff-id="result-money-box" data-aff-net="coupang">용돈 박스·봉투 찾아보기</a><small>쿠팡 검색 결과</small></li>`);
+    if (links.length && affDisc) h += `<aside class="wd-aff" aria-label="광고: 봉투 준비"><p class="wd-aff-disc"><b>광고</b> ${esc(affDisc)}</p><ul class="wd-aff-list">${links.join("")}</ul></aside>`;
+    return h;
+  }
+
   function render(r) {
     const hero = `<div class="result-hero"><div class="k">올해 설에 나갈 돈 (${esc(C.levelLabel(r.level))} 기준)</div><div class="v accent">${M(r.grandTotal)}<small>세뱃돈 ${M(r.kidsTotal)} · 용돈 ${M(r.adultTotal)}${r.travel + r.gifts ? ` · 교통·차례·선물 ${M(r.travel + r.gifts)}` : ""}</small></div></div>`;
     const stats = `<div class="stats cols-3"><div class="stat"><div class="k">세뱃돈 (${r.kidsCount}명)</div><div class="v">${M(r.kidsTotal)}</div></div><div class="stat"><div class="k">어른 용돈 (${r.adults}분)</div><div class="v">${M(r.adultTotal)}</div></div><div class="stat"><div class="k">교통·차례·선물</div><div class="v">${M(r.travel + r.gifts)}</div></div></div>`;
     let html = hero + stats + h3("봉투별 금액") + rowTable(r.rows, r.adults, r.adultPerPerson);
     html += h3("은행에서 바꿀 신권") + `<p>${billsLine(r.bills)} <small class="note">봉투마다 5만 원권을 먼저 넣고 나머지를 1만 원권으로 채운 장수예요. 교통비·차례·선물비는 빼고 셌어요.</small></p>`;
+    html += envelopeAff(r);
     const p = r.budgetPlan;
     if (p) {
       html += h3(`세뱃돈 예산 ${M(p.budget)}에 맞춘 안`) + `<p><b>${esc(C.budgetMessage(p))}</b></p>`;

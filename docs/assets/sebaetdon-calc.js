@@ -147,6 +147,12 @@ export function sebaetdon(raw) {
   };
 }
 
+/** 봉투 매수: 세뱃돈 봉투는 아이 1명당 1장, 용돈 봉투는 어른 1분당 1장 (신권 계산과 같은 "봉투끼리 합치지 않음" 규칙) */
+export function envelopeCount(r) {
+  const kids = r && r.kidsCount ? r.kidsCount : 0, adults = r && r.adults ? r.adults : 0;
+  return { kids, adults, total: kids + adults };
+}
+
 export const formatManwon = (v) => `${Number(v).toLocaleString("ko-KR")}만 원`;
 
 export function budgetMessage(plan) {

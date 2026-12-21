@@ -2,7 +2,7 @@
 // 기대값: 토스 미니앱 '설날 세뱃돈 계산기'의 시험(toss-miniapp apps/sebaetdon/src/lib/calc.test.ts·dday.test.ts)과 같은 사례 + 손계산.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sebaetdon, fitBudget, billsForEnvelope, countBills, budgetMessage, daysUntilSeollal, ddayLabel, KID_AMOUNTS, ADULT_AMOUNTS, AGE_GROUPS, LEVELS, EXAMPLE, clampInputs } from "../docs/assets/sebaetdon-calc.js";
+import { sebaetdon, fitBudget, billsForEnvelope, countBills, budgetMessage, daysUntilSeollal, ddayLabel, KID_AMOUNTS, ADULT_AMOUNTS, AGE_GROUPS, LEVELS, EXAMPLE, clampInputs, envelopeCount } from "../docs/assets/sebaetdon-calc.js";
 
 const kids = (k = {}) => ({ preschool: 0, elementaryLow: 0, elementaryHigh: 0, middle: 0, high: 0, college: 0, ...k });
 const inp = (o = {}) => ({ kids: kids(o.kids), adults: 0, level: "normal", budget: null, travel: null, gifts: null, ...o, kids: kids(o.kids) });
@@ -140,4 +140,27 @@ test("빌드된 /sebaetdon/: 증여세 안내 카드가 화면과 FAQ에 같이 
   assert.ok(body.includes('<p class="src">출처: ') && body.includes("국세청") && body.includes("law.go.kr"), "공식 출처");
   assert.ok(!/무조건|절대|걱정 없|안 내도 돼/.test(body), "단정 표현 없음");
   assert.equal((h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || []).length, 3);
+});
+
+test("봉투 매수: 아이 1명당 세뱃돈 봉투 1장, 어른 1분당 용돈 봉투 1장", () => {
+  assert.deepEqual(envelopeCount(sebaetdon(EXAMPLE)), { kids: sebaetdon(EXAMPLE).kidsCount, adults: 2, total: sebaetdon(EXAMPLE).kidsCount + 2 });
+  assert.deepEqual(envelopeCount(sebaetdon(inp({ kids: { high: 3 } }))), { kids: 3, adults: 0, total: 3 });
+  assert.deepEqual(envelopeCount(sebaetdon(inp({ adults: 4 }))), { kids: 0, adults: 4, total: 4 });
+  assert.deepEqual(envelopeCount(null), { kids: 0, adults: 0, total: 0 });
+});
+
+test("빌드된 /sebaetdon/: 결과 봉투 준비 줄은 기존 쿠팡 링크(봉투·용돈 박스)와 대가 문구를 폼에서 받아 쓰고, 측정 속성이 붙는다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { AFF, AFF_DISC } = await import("../src/calculators/sebaetdon.mjs");
+  const h = readFileSync(new URL("../docs/sebaetdon/index.html", import.meta.url), "utf8");
+  const form = (h.match(/<form id="sbf"[^>]*>/) || [""])[0];
+  const url = (id) => AFF.items.find((x) => x.id === id).url;
+  assert.ok(form.includes(`data-aff-envelope="${url("envelope")}"`), "봉투 링크");
+  assert.ok(form.includes(`data-aff-money-box="${url("money-box")}"`), "용돈 박스 링크");
+  assert.ok(form.includes(`data-aff-disc="${AFF_DISC}"`), "대가 문구");
+  assert.equal((h.match(/<a [^>]*link\.coupang\.com[^>]*>/g) || []).length, 3, "정적 쿠팡 링크는 3개 그대로");
+  const ui = readFileSync(new URL("../docs/assets/sebaetdon-ui.js", import.meta.url), "utf8");
+  for (const id of ["result-envelope", "result-money-box"]) assert.ok(new RegExp(`data-aff-link data-aff-id="${id}" data-aff-net="coupang"`).test(ui), id);
+  assert.ok(/<p class="wd-aff-disc"><b>광고<\/b> \$\{esc\(affDisc\)\}<\/p><ul class="wd-aff-list">\$\{links\.join/.test(ui), "대가 문구가 링크 목록 위");
+  assert.ok(/rel="sponsored nofollow noopener" data-aff-link data-aff-id="result-envelope"/.test(ui));
 });

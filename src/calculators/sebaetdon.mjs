@@ -35,7 +35,13 @@ const unitInput = (attr, unit, { value = "", ph = "", label = "" } = {}) => `<di
 const field = (id, label, input, help = "") => `<div class="field"><label for="${id}">${label}</label>${input}${help ? `<p class="help">${help}</p>` : ""}</div>`;
 const seg = (id, label, opts, sel, help = "") => `<div class="field"><label id="${id}-l">${label}</label><div class="seg" id="${id}" role="group" aria-labelledby="${id}-l">${opts.map((o) => `<button type="button" data-v="${o.value}" aria-pressed="${o.value === sel}">${o.label}</button>`).join("")}</div>${help ? `<p class="help">${help}</p>` : ""}</div>`;
 
-const FORM = `<form id="sbf" autocomplete="off" novalidate>
+// 결과 화면 아래 맥락형 제휴 줄(봉투 매수 안내 + 기존 봉투·용돈 박스 링크). 링크는 위 AFF에서만 가져온다(새로 만들지 않음).
+const affUrl = (id) => (AFF.items.find((x) => x.id === id) || {}).url || "";
+const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+// 대가 문구를 링크보다 먼저 둔다(페이지에서 대가 문구가 쿠팡 주소보다 앞에 오게).
+const RESULT_AFF = `data-aff-disc="${attr(AFF_DISC)}" data-aff-envelope="${attr(affUrl("envelope"))}" data-aff-money-box="${attr(affUrl("money-box"))}"`;
+
+const FORM = `<form id="sbf" autocomplete="off" novalidate ${RESULT_AFF}>
   <p class="note" id="sb-dday" aria-live="polite">2027 설날은 2월 7일(일)이에요.</p>
   <fieldset class="tx-group"><legend>세뱃돈 줄 아이 (나이대별 인원)</legend>
     <div class="form-row cols-3">
