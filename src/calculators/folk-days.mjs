@@ -85,6 +85,6 @@ export const folkDays = [{
   lede: `${YEAR}년 설날, 정월대보름, 한식, 단오, 초복·중복·말복, 칠석, 백중, 추석, 중양절, 동지의 양력·음력 날짜를 한 표로 보여 줍니다. 다음 명절까지 며칠 남았는지도 알려 줍니다.`,
   description: `${YEAR} 정월대보름 ${md(bo.date)}, 단오 ${md(by("단오").date)}, 칠석 ${md(by("칠석").date)}, 초복 ${md(by("초복").date)}, 추석 ${md(by("추석").date)} 등 ${YEAR}년 명절·복날 날짜를 한국천문연구원 자료로 확인하세요.`,
   keys: [`${YEAR} 정월대보름`, "정월대보름 날짜", `${YEAR} 단오`, `${YEAR} 칠석`, `${YEAR} 복날`, `${YEAR} 초복`, `${YEAR} 명절`, "음력 명절", "백중"],
-  related: ["seollal-2027", "24-solar-terms", "calendar-2027", "solar-to-lunar"],
+  related: ["seollal-2027", "charye-cost", "24-solar-terms", "calendar-2027", "solar-to-lunar"],
   form: FORM, assets: ["folk-days-ui.js"], info: INFO,
 }];

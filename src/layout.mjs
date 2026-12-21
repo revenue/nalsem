@@ -142,9 +142,19 @@ export function yearField(id, label, help = "") {
 export function faqOf(c) {
   const strip = (h) => h.replace(/<\/(p|li|td)>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   const josa = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? "은" : "는") : "은(는)"; };
+  // 표는 "머리글 값, 머리글 값" 문장으로 풀어 쓴다(그대로 벗기면 머리글과 칸이 붙어 뜻 없는 글이 된다).
+  const cellsOf = (row) => [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((x) => strip(x[1].replace(/<br\s*\/?>/g, " ")));
+  const tableText = (t) => {
+    const rows = [...t.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((r) => cellsOf(r[1]));
+    const head = /<thead/.test(t) && rows.length ? rows.shift() : null;
+    return rows.map((r) => (head && head.length === r.length && r.length > 1 ? `${r[0]}: ${r.slice(1).map((v, i) => `${head[i + 1]} ${v}`).join(", ")}.` : r.join(", ") + ".")).join(" ");
+  };
   const out = [];
   for (const m of c.info.matchAll(/<div class="card[^"]*"><h2>(.*?)<\/h2>([\s\S]*?)(?:<p class="src">|<\/div>)/g)) {
-    const q = strip(m[1]), a = strip(m[2]);
+    // 제휴(쿠팡 등) 상품 묶음 카드는 질문이 아니므로 FAQ에서 뺀다. 대가 고지 문장도 답에 넣지 않는다.
+    if (/rel="sponsored/.test(m[2])) continue;
+    const body = m[2].replace(/<(p|span) class="kp-disc[^"]*">[\s\S]*?<\/\1>/g, "").replace(/<table[\s\S]*?<\/table>/g, (t) => ` ${tableText(t)} `);
+    const q = strip(m[1]), a = strip(body).replace(/\s*이 페이지의 쿠팡 링크는 쿠팡 파트너스 활동의 일환으로[^.]*\.(\s*구매 가격은 같습니다\.)?/g, "").trim();
     if (q && a.length > 20) out.push({ q: /[?？]$/.test(q) ? q : q + josa(q) + " 무엇인가요?", a });
   }
   return out;

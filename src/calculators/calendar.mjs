@@ -116,6 +116,6 @@ export const calendar = [{
   lede: `${YEAR}년 12달을 한 화면에 보여주는 달력입니다. 공휴일과 대체공휴일은 빨간색, 날짜 아래는 음력입니다. 손없는 날 표시를 켜고, A4 한 장이나 한 달 한 장으로 인쇄할 수 있습니다.`,
   description: `${YEAR}년 달력. 공휴일 ${HS.length}일(대체공휴일 포함)과 설날 ${N.M(seol.date)}월 ${N.D(seol.date)}일·추석 ${N.M(chuseok.date)}월 ${N.D(chuseok.date)}일, 3일 이상 연휴 ${BREAKS.length}번, 음력과 손없는 날을 표시하고 A4로 인쇄하거나 PDF로 저장하세요.`,
   keys: [`${YEAR}년 달력`, `${YEAR} 달력`, `${YEAR}년 달력 인쇄`, `${YEAR} 달력 pdf`, `${YEAR}년 공휴일`, `${YEAR} 음력 달력`, `${YEAR}년 연휴`, "달력 출력", "탁상달력"],
-  related: ["holidays", "holiday-leave", "seollal-2027", "sebaetdon", "son-eomneun-nal", "today-lunar", "saju-2027-career"],
+  related: ["holidays", "holiday-leave", "seollal-2027", "sebaetdon", "charye-cost", "son-eomneun-nal", "today-lunar", "saju-2027-career"],
   form: FORM, assets: ["calendar-ui.js"], info: INFO,
 }];

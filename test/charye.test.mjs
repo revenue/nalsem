@@ -73,3 +73,21 @@ test("빌드된 페이지: 계산기 폼·2026 조사 기준 고지·쿠팡 묶�
   assert.ok(readFileSync("docs/holiday-leave/index.html", "utf8").includes('href="/charye-cost/"'));
   assert.ok(readFileSync("docs/sitemap.xml", "utf8").includes("/charye-cost/"));
 });
+
+test("빌드된 /charye-cost/: FAQ 구조화 데이터에는 실제 질문만, 제휴 묶음·대가 문구·표 머리글은 없다 (사이트 전체 제휴 카드도 FAQ 제외)", () => {
+  const faqOfHtml = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => [].concat(JSON.parse(m[1]))).filter((x) => x["@type"] === "FAQPage").flatMap((x) => x.mainEntity);
+  const faq = faqOfHtml(readFileSync("docs/charye-cost/index.html", "utf8"));
+  assert.ok(faq.length >= 5);
+  for (const f of faq) {
+    const t = f.name + " " + f.acceptedAnswer.text;
+    assert.ok(/[?？]$/.test(f.name), `질문 형태: ${f.name}`);
+    assert.ok(!/광고|파트너스|수수료|쿠팡/.test(t), `제휴 문구 없음: ${f.name}`);
+    assert.ok(!/품목군\s*전통시장\s*대형마트|종류\s*제품/.test(t), `표 머리글 없음: ${f.name}`);
+  }
+  assert.ok(faq.some((f) => f.acceptedAnswer.text.includes("채소 배추·무·시금치·애호박 등: 전통시장 8,455원, 대형마트 9,913원.")), "표는 문장으로 풀어 쓴다");
+  // 같은 생성기를 쓰는 다른 쪽: 쿠팡 상품 묶음 카드(rel=sponsored)는 FAQ에 안 들어간다
+  for (const slug of ["sebaetdon", "holiday-leave", "bulky-waste", "simple-vat", "heater-electricity"]) {
+    for (const f of faqOfHtml(readFileSync(`docs/${slug}/index.html`, "utf8"))) assert.ok(!/쿠팡 파트너스 활동|쿠팡에서 보기/.test(f.acceptedAnswer.text), `${slug}: ${f.name}`);
+  }
+  for (const slug of ["new-year-greeting", "folk-holidays-2027", "calendar-2027", "holidays"]) assert.ok(readFileSync(`docs/${slug}/index.html`, "utf8").includes('href="/charye-cost/"'), `${slug} → /charye-cost/`);
+});

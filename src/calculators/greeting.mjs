@@ -59,6 +59,6 @@ export const greeting = [{
   lede: `부모님, 직장 상사, 거래처, 친구 등 받는 사람과 말투, 길이를 고르면 ${Y}년 새해 인사말을 바로 만들어 줍니다. 신정과 설날 인사 모두 되고, 누르면 복사됩니다.`,
   description: `${Y} 새해 인사말 만들기. ${I.ganji} ${I.color} ${I.animal}의 해 신정·설날(${SEOL}) 인사 문구를 부모님·상사·거래처·선생님·동료·친구·연인·단체 문자용으로, 정중하게·다정하게·재치 있게 골라 만들고 복사하세요.`,
   keys: [`${Y} 새해 인사말`, "새해 인사말", "새해 인사 문구", "신년 인사말", "설날 인사말", "새해 문자", "거래처 새해 인사", "부모님 새해 인사", "직장 상사 새해 인사", `${I.ganji} 인사말`],
-  related: ["sebaetdon", "calendar-2027", "saju-2027-career", "holidays", "holiday-leave"],
+  related: ["sebaetdon", "charye-cost", "calendar-2027", "saju-2027-career", "holidays", "holiday-leave"],
   form: FORM, assets: ["greeting.js", "greeting-ui.js"], info: INFO,
 }];
