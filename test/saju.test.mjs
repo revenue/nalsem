@@ -108,3 +108,13 @@ test("승진운 FAQ: 실제 '승진·인정' 문장 갈래와 맞고, 승진을 
 test("설 시즌 쪽(세뱃돈·명절 날짜) '함께 보기'에 무료판 링크가 있다", () => {
   for (const p of ["sebaetdon", "folk-holidays-2027"]) assert.ok(readFileSync(`docs/${p}/index.html`, "utf8").includes('href="/saju-2027-career/"'), `${p} 함께 보기`);
 });
+
+test("신년운세 직업운·재물운 FAQ: 직업운 갈래만 있고 재물운 전체 풀이가 없다고 밝히며, FAQPage에 들어간다", () => {
+  assert.match(html, /<h2>2027 신년운세 직업운·재물운도 볼 수 있나요\?<\/h2>/);
+  assert.match(html, /"name":"2027 신년운세 직업운·재물운도 볼 수 있나요\?"/, "FAQPage 구조화 데이터에 반영");
+  assert.match(html, /재물운\(돈이 들어오고 나가는 흐름\) 전체 풀이는 없어요/);
+  assert.match(html, /수입이 얼마일지는 예측하지 않아요/);
+  assert.doesNotMatch(html, /정확한 (운세|풀이)|재물운 (보장|대박)/);
+  for (const c of ["move", "side", "promote"]) assert.match(html, new RegExp(`data-c="${c}"`), `고민 선택지 ${c}`);
+  for (const p of ["zodiac-age", "lunar-yearly"]) assert.ok(readFileSync(`docs/${p}/index.html`, "utf8").includes('href="/saju-2027-career/"'), `${p} 함께 보기`);
+});

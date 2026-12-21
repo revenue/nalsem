@@ -61,7 +61,7 @@ f.addEventListener("input",run);$("f").addEventListener("submit",e=>{e.preventDe
     slug: "zodiac-age", cat: "age", title: "띠별 나이", short: "띠를 고르면 출생연도와 올해 나이",
     lede: "띠를 고르면 그 띠에 해당하는 출생연도와 올해의 세는나이·만나이를 표로 보여줍니다.",
     description: "띠별 나이표. 12띠 중 하나를 고르면 해당 띠의 출생연도, 올해 세는나이, 만나이, 간지를 한눈에 확인할 수 있습니다.",
-    keys: ["띠별나이", "띠나이", "몇년생"], related: ["birthyear-zodiac", "age-table", "zodiac-match"],
+    keys: ["띠별나이", "띠나이", "몇년생"], related: ["birthyear-zodiac", "age-table", "zodiac-match", "saju-2027-career"],
     form: `<form id="f" autocomplete="off">${zodiacPicker("zp")}</form>`,
     info: card("올해 띠", P('<span id="year-zodiac"></span>') + ZODIAC_NOTE),
     script: pre + `const zp=$("zp");const gj=N.ganjiOf(TY);$("year-zodiac").innerHTML=\`\${TY}년은 <b>\${gj.name}년, \${gj.color} \${gj.animal}띠</b> 해입니다.\`;
