@@ -9,6 +9,7 @@ import { card, P, UL } from "./kit.mjs";
 const CONCERNS = [["move", "이직"], ["side", "부업"], ["promote", "승진·인정"], ["first", "첫 취업"]];
 
 const CSS = `<style>
+#result,#sj-paid,#sj-date-err{scroll-margin-top:88px}
 .sj-time{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sj-time input[type=time]{flex:1;min-width:140px}
 .sj-seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -30,6 +31,7 @@ const CSS = `<style>
 .sj-pm{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0}
 .sj-pm div{border:1px solid var(--ring);border-radius:10px;padding:8px;font-size:13px}
 .sj-pm .on{grid-column:1/-1;border-color:rgba(45,107,214,.7);background:rgba(45,107,214,.08);font-size:14px}
+.sj-pm .on b{display:block}
 .sj-pm .off{color:var(--muted);background:repeating-linear-gradient(135deg,transparent,transparent 8px,rgba(127,127,127,.08) 8px,rgba(127,127,127,.08) 16px)}
 .sj-vote{margin:12px 0;padding:12px;border-radius:12px;background:rgba(45,107,214,.08)}
 .sj-vote p{margin:0 0 8px}
@@ -37,7 +39,7 @@ const CSS = `<style>
 .sj-share canvas{width:100%;max-width:340px;height:auto;border-radius:14px;border:1px solid var(--ring)}
 </style>`;
 
-const FORM = `${CSS}<form id="sj" autocomplete="off" novalidate>
+const FORM = `${CSS}<form id="sj" autocomplete="off" novalidate onsubmit="return false">
   <div class="field"><label id="sj-cal-l">생일 기준</label><div class="seg sj-seg" role="group" aria-labelledby="sj-cal-l"><button type="button" data-cal="solar" aria-pressed="true">양력</button><button type="button" data-cal="lunar" aria-pressed="false">음력</button></div></div>
   <div class="field" id="sj-solar"><label for="sj-date">양력 생년월일</label><input class="dt" id="sj-date" type="date" min="1940-01-01" max="2010-12-31" value="1992-08-14"><p class="help">1940~2010년생. 음력 생일이면 위에서 '음력'을 고르세요.</p></div>
   <div class="field" id="sj-lunar" hidden><label for="sj-ly">음력 생년월일</label><div class="sj-time"><input id="sj-ly" type="text" inputmode="numeric" maxlength="4" placeholder="1992" aria-label="음력 연도" style="max-width:110px"> 년 <input id="sj-lm" type="text" inputmode="numeric" maxlength="2" placeholder="7" aria-label="음력 월" style="max-width:70px"> 월 <input id="sj-ld" type="text" inputmode="numeric" maxlength="2" placeholder="17" aria-label="음력 일" style="max-width:70px"> 일 <label class="ck"><input type="checkbox" id="sj-leap"> 윤달</label></div><p class="help" id="sj-lunar-help">한국천문연구원 음양력 자료 기준으로 양력으로 바꿔 계산해요.</p></div>

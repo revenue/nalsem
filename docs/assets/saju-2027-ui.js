@@ -37,6 +37,9 @@ if (form && out) {
     return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate(), label: `음력 ${y}년 ${leap ? "윤" : ""}${m}월 ${d}일 = 양력 ${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일` };
   }
 
+  // 버튼과 안내가 멀어 작은 화면에서는 안내가 화면 밖(또는 머리글 뒤)에 뜨므로, 안 보일 때만 보이는 곳까지 스크롤한다
+  function dateErr(msg) { const e = $("sj-date-err"); e.textContent = msg; e.hidden = false; e.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+
   function wrap(ctx, text, x, y, max, lh) {
     let line = "";
     for (const word of text.split(" ")) {
@@ -105,11 +108,11 @@ if (form && out) {
     let year, month, day, conv = null;
     if (lunar) {
       conv = lunarToSolar();
-      if (conv.err) { $("sj-date-err").textContent = conv.err; $("sj-date-err").hidden = false; return; }
+      if (conv.err) { dateErr(conv.err); return; }
       ({ year, month, day } = conv);
     } else {
       [year, month, day] = String($("sj-date").value).split("-").map(Number);
-      if (!(year >= 1940 && year <= 2010 && month && day)) { $("sj-date-err").textContent = "1940~2010년 사이 생년월일을 넣어 주세요."; $("sj-date-err").hidden = false; return; }
+      if (!(year >= 1940 && year <= 2010 && month && day)) { dateErr("1940~2010년 사이 생년월일을 넣어 주세요."); return; }
     }
     $("sj-date-err").hidden = true;
     const birth = { year, month, day };
