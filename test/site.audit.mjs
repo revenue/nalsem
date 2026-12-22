@@ -38,6 +38,7 @@ if (GA) REQUIRED.push(["GA4 " + GA, (h) => h.includes(`gtag/js?id=${GA}`) && h.i
 
 const problems = [];
 const internal = new Set();
+const linkedFrom = new Map(); // 쪽 → 그 쪽을 <a>로 가리키는 다른 쪽들
 for (const f of files) {
   const h = readFileSync(f, "utf8"), p = pathOf(f);
   const is404 = f.endsWith("404.html");
@@ -48,7 +49,10 @@ for (const f of files) {
   for (const o of OLD_HOSTS) if (h.includes(o)) problems.push(`${p}: 예전 도메인 ${o} 남음`);
   if (/[—–]/.test(h.replace(/<script[\s\S]*?<\/script>/g, ""))) problems.push(`${p}: em-dash`);
   for (const m of h.matchAll(/href="(\/[^"#?]*)/g)) internal.add(m[1]);
+  if (!is404) for (const m of h.matchAll(/<a\b[^>]*?\shref="(\/[^"#?]*)/g)) if (m[1] !== p) linkedFrom.set(m[1], (linkedFrom.get(m[1]) || new Set()).add(p));
 }
+// 고아 쪽: 사이트맵에만 있고 다른 쪽에서 오는 링크가 없으면 검색 로봇이 링크를 따라 닿지 못한다
+for (const f of files) { const p = pathOf(f); if (!f.endsWith("404.html") && p !== "/" && !linkedFrom.has(p)) problems.push(`고아 쪽(들어오는 내부 링크 0개): ${p}`); }
 // 내부 링크 → 실제 파일
 for (const l of internal) {
   const t = l.endsWith("/") ? join(ROOT, l, "index.html") : join(ROOT, l);
