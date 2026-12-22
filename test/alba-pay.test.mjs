@@ -83,6 +83,68 @@ test("입력 확인: 시급 없음·근무일 7일·야간 > 근무시간·휴�
   assert.equal(check(EXAMPLE), null);
 });
 
+// 계약시간·재직 마지막 날 (2026-12-23). 근거: 임금근로시간과-1736(2021-08-04), 기간제법 제6조③. 본부 template/NOTES.md "v2.1 원문 확인"
+const FOUR = { ...EXAMPLE, hours: 4, night: 0 }; // 주 5일 × 4h, 2027-01 (일요일 3·10·17·24·31)
+
+test("새 칸을 비우면(없음·null·빈 문자열) 결과가 같다", () => {
+  for (const h of [EXAMPLE, FOUR, { ...EXAMPLE, absentWeeks: 2, holidayHours: 10 }]) {
+    assert.deepEqual(calc({ ...h, contractHours: null, lastDay: "", fullTimer: false }), calc(h));
+  }
+  assert.equal(calc(FOUR).row.weeklyHolidayPay, 5 * 4 * 10700);
+});
+
+test("재직 마지막 날 1/20(수): 그 뒤 근무 없음, 그 주 주휴 없음 (주휴 3주)", () => {
+  const r = calc({ ...FOUR, lastDay: "2027-01-20" }), x = r.row;
+  assert.equal(x.workedMin, 14 * 4 * 60); // 1, 4~8, 11~15, 18~20
+  assert.equal(x.weeklyHolidayPay, 3 * 4 * 10700); // 3·10·17일
+  assert.equal(r.paidWeeks, 3);
+  // 5인 미만도 주휴 규칙은 같다
+  assert.equal(calc({ ...FOUR, scale: "5인 미만", lastDay: "2027-01-20" }).row.weeklyHolidayPay, 3 * 4 * 10700);
+});
+
+test("재직 마지막 날 경계: 금·토요일이면 그 주 주휴 없음, 일요일이면 있음", () => {
+  assert.equal(calc({ ...FOUR, lastDay: "2027-01-22" }).row.weeklyHolidayPay, 3 * 4 * 10700);
+  assert.equal(calc({ ...FOUR, lastDay: "2027-01-23" }).row.weeklyHolidayPay, 3 * 4 * 10700);
+  assert.equal(calc({ ...FOUR, lastDay: "2027-01-24" }).row.weeklyHolidayPay, 4 * 4 * 10700);
+  // 이 달 뒤의 날짜는 이 달 결과를 바꾸지 않는다
+  assert.deepEqual(calc({ ...FOUR, lastDay: "2027-02-10" }).row, calc(FOUR).row);
+});
+
+test("재직 마지막 날 + 결근·휴일근무: 결근은 주휴가 있던 주에서 빠지고, 휴일근무는 재직 중인 일요일까지만", () => {
+  const h = { ...FOUR, lastDay: "2027-01-20" };
+  const x = calc({ ...h, absentWeeks: 1 }).row;
+  assert.equal(x.weeklyHolidayPay, 2 * 4 * 10700);
+  assert.equal(x.workedMin, 13 * 4 * 60);
+  assert.equal(calc({ ...h, holidayHours: 24 }).row.holidayMin, 24 * 60);
+  assert.ok(calc({ ...h, holidayHours: 25 }).error);
+});
+
+test("계약 4h, 실제 6h (5인 이상): 하루 2h에 50% 가산, 주휴는 계약시간 기준", () => {
+  const r = calc({ ...FOUR, hours: 6, contractHours: 4 }), x = r.row;
+  assert.equal(x.basePay, 126 * 10700);
+  assert.equal(x.weeklyHolidayPay, 5 * 4 * 10700); // 6h가 아니라 4h
+  assert.equal(x.shortExcessMin, 21 * 120 + 4 * 120); // 1월 21일 + 1/3 일요일 주의 지난달 4일(12/28~31)
+  assert.equal(x.overtimePremium, 25 * 10700); // 50h × 50%
+  assert.equal(r.weeklyHours, 20);
+});
+
+test("계약시간 초과: 5인 미만·통상근로자는 가산 없음, 하루 8h 초과분은 두 번 세지 않음", () => {
+  const h = { ...FOUR, hours: 6, contractHours: 4 };
+  assert.equal(calc({ ...h, scale: "5인 미만" }).row.overtimePremium, 0);
+  assert.equal(calc({ ...h, fullTimer: true }).row.overtimePremium, 0);
+  const x = calc({ ...h, days: 3, hours: 10 }).row; // 하루 4h → 10h: 6h 초과(4h는 계약 초과, 2h는 8h 초과)
+  assert.equal(x.dailyOTMin / x.workedMin, 2 / 10);
+  assert.equal(x.shortExcessMin, 5 * 3 * 240);
+});
+
+test("새 칸 입력 확인: 계약시간 0·8h 초과, 계산할 달보다 앞선 날, 잘못된 날짜", () => {
+  assert.ok(check({ ...FOUR, contractHours: 0 }).error);
+  assert.ok(check({ ...FOUR, contractHours: 8.5 }).error);
+  assert.ok(check({ ...FOUR, lastDay: "2026-12-31" }).error);
+  assert.ok(check({ ...FOUR, lastDay: "2027-02-30" }).error);
+  assert.equal(check({ ...FOUR, contractHours: 8, lastDay: "2027-01-01" }), null);
+});
+
 test("엔진 사본이 본부 원본과 같은지 (본부 저장소가 옆에 있을 때만)", (t) => {
   const hq = new URL("../../../ventures/payroll-template/template/engine.mjs", import.meta.url);
   if (!existsSync(hq)) return t.skip("본부 원본 없음");

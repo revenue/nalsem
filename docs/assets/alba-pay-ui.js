@@ -25,6 +25,7 @@ function init() {
       absentWeeks: parseInt($("ap-absent").value, 10) || 0,
       employment: segVal("ap-emp"), accidentPct: num("ap-acc"),
       shopDays: parseInt($("ap-shop").value, 10), tenure: $("ap-tenure").value,
+      contractHours: num("ap-contract"), fullTimer: $("ap-full").value === "yes", lastDay: $("ap-last").value,
     };
   }
 
@@ -40,9 +41,9 @@ function init() {
     const no = (ok) => (ok ? "" : "적용 안 됨");
     const pay = kv([
       ["기본급", won(x.basePay), `${x.workedMin / 60}시간 × ${won(h.wage)}`],
-      ["주휴수당", won(x.weeklyHolidayPay), wk > 0 ? `${+(wk / Math.max(1, r.weeks - h.absentWeeks)).toFixed(2)}시간 × ${r.weeks - h.absentWeeks}주` : r.under15 ? "주 15시간 미만" : "개근한 주 없음"],
+      ["주휴수당", won(x.weeklyHolidayPay), wk > 0 ? `${+(wk / r.paidWeeks).toFixed(2)}시간 × ${r.paidWeeks}주` : r.under15 ? "주 15시간 미만" : r.quitWeek ? "일요일까지 재직하며 개근한 주 없음" : "개근한 주 없음"],
       ...(h.scale === "5인 이상" ? [
-        ["연장 가산 (50%)", won(x.overtimePremium), x.overtimePremium ? "하루 8시간·주 40시간 넘은 시간" : ""],
+        ["연장 가산 (50%)", won(x.overtimePremium), x.overtimePremium ? (x.shortExcessMin ? `계약시간·하루 8시간·주 40시간 넘은 ${+((x.shortExcessMin + x.dailyOTMin + x.weeklyOTMin) / 60).toFixed(2)}시간` : "하루 8시간·주 40시간 넘은 시간") : ""],
         ["야간 가산 (50%)", won(x.nightPremium), x.nightPremium ? `야간 ${x.nightMin / 60}시간` : ""],
         ["휴일 가산 (50%)", won(x.holidayPremium), x.holidayPremium ? `휴일 ${x.holidayMin / 60}시간` : ""],
       ] : [["가산수당", "0원", "5인 미만은 가산 없음"]]),
@@ -68,7 +69,7 @@ function init() {
 
     const warn = [];
     if (r.underMin) warn.push(`시급이 2027년 최저임금 10,700원보다 낮아요. 최저임금보다 적게 주면 법 위반이에요.`);
-    if (r.under15) warn.push(`주 ${r.weeklyHours}시간이라 주 15시간 미만이에요. 주휴수당·퇴직금이 없고 국민연금·건강보험도 보통 들지 않아요. 고용보험은 3개월 이상 일하면 들어가고, 산재보험은 시간과 관계없이 들어가요.`);
+    if (r.under15) warn.push(`${h.contractHours === null ? "" : "계약이 "}주 ${r.weeklyHours}시간이라 주 15시간 미만이에요. 주휴수당·퇴직금이 없고 국민연금·건강보험도 보통 들지 않아요. 고용보험은 3개월 이상 일하면 들어가고, 산재보험은 시간과 관계없이 들어가요.`);
     if (h.scale === "5인 미만") {
       const five = A.calc(h, "5인 이상");
       const diff = five.row ? five.row.ownerCost - x.ownerCost : 0;
@@ -77,7 +78,19 @@ function init() {
     if (h.employment === "proposal") warn.push("고용보험 1.0%는 정부안이에요. 아직 확정되지 않았어요.");
     else warn.push("고용보험은 현행 0.9%로 계산했어요. 2027년에 1.0%로 오르는 정부안이 있어요(미확정).");
     if (r.accidentBlank) warn.push("산재보험은 빠져 있어요. 업종 요율 × 지급총액만큼 더 들어요. 2027년 요율은 12월 말 고시예요.");
-    warn.push(`이 달은 일요일이 ${r.weeks}번이라 주휴를 최대 ${r.weeks}번 넣었어요. 첫 주가 지난달에 걸쳐 있어도 일요일이 이 달이면 이 달에 넣어요.`);
+    if (h.lastDay) {
+      const [ly, lm, ld] = h.lastDay.split("-").map(Number);
+      const same = h.lastDay.slice(0, 7) === h.month;
+      warn.push(same ? `${lm}월 ${ld}일까지 재직한 것으로 계산했어요.${r.quitWeek ? " 그 주 일요일(주휴일) 전에 그만두면 그 주 주휴수당은 없어요." : ""} 퇴사한 달은 보험료 정산으로 실제 공제액이 다를 수 있어요.` : `재직 마지막 날(${ly}년 ${lm}월 ${ld}일)이 이 달 뒤라서 이 달 금액은 그대로예요.`);
+    }
+    const five = h.scale === "5인 이상";
+    if (h.contractHours === null) {
+      if (five && r.weeklyHours < 40) warn.push("하루 근무시간을 계약시간으로 봤어요. 계약보다 오래 일했다면 '더 정확하게'에 하루 계약시간을 넣어 주세요. 주휴수당과 가산수당이 달라져요.");
+    } else {
+      if (five && h.fullTimer && h.hours > h.contractHours) warn.push("통상근로자는 하루 8시간·주 40시간 안이면 계약시간을 넘겨도 50% 가산이 없어요.");
+      if (five && !h.fullTimer && r.weeklyHours < 40 && (h.hours - h.contractHours) * h.days > 12) warn.push("단시간 근로자의 초과근로는 동의를 받아도 1주 12시간까지예요.");
+    }
+    warn.push(`이 달은 일요일이 ${r.weeks}번이라 주휴수당은 최대 ${r.weeks}번이에요. 첫 주가 지난달에 걸쳐 있어도 일요일이 이 달이면 이 달에 넣어요.`);
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
     const funnel = `<p class="ap-funnel">직원 여러 명을 매달 관리하려면 → <a href="https://suikster0.gumroad.com/l/horyty" rel="noopener" data-template-link data-placement="result">2027 급여대장 엑셀(9,900원)</a></p>`;
     const foot = `<p class="note">참고용 계산이에요. 노무 자문이 아니에요. 소득세는 빼고 계산했어요.</p>`;

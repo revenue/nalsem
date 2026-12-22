@@ -21,6 +21,8 @@ const SRC = {
   art18: a("https://casenote.kr/법령/근로기준법/제18조", "제18조③"),
   art56: a("https://casenote.kr/법령/근로기준법/제56조", "근로기준법 제56조"),
   holidayQA: a("https://www.moel.go.kr/minwon/fastcounsel/fastcounselView.do?inetDcssMngId=202401081620124231000", "고용노동부 상담 답변(주휴 계산)"),
+  part6: a("https://www.law.go.kr/법령/기간제및단시간근로자보호등에관한법률", "기간제법 제6조③"),
+  quit: a("https://www.moel.go.kr/policy/policydata/view.do?bbs_seq=20210802167", "고용노동부 행정해석 임금근로시간과-1736"),
   split: a("https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=20248", "고용노동부 보도자료 2026-11-13"),
   pension: a("https://www.mohw.go.kr/menu.es?mid=a10714060000", "보건복지부 연금개혁 Q&amp;A"),
   health: a("https://www.korea.kr/news/policyNewsView.do?newsId=148971715", "정책브리핑 2026-09-11(건강보험)"),
@@ -62,6 +64,9 @@ const FORM = `<form id="apf" autocomplete="off" novalidate>
   <details class="tx-fold"><summary>더 정확하게 (선택)</summary><div class="tx-fold-body">
     ${select("ap-shop", "사업장 근무 체계", [[5, "주 5일제 (보통)"], [6, "주 6일제"]], 5, "주휴시간 = 주 근무시간 ÷ 5. 직원 대부분이 주 6일 일하는 사업장이면 ÷ 6이에요.")}
     ${select("ap-tenure", "일한 기간", [["3plus", "3개월 이상"], ["new", "3개월 미만"]], "3plus", "주 15시간 미만이어도 3개월 이상 일하면 고용보험에 들어가요.")}
+    ${field("ap-last", "재직 마지막 날 (이 달에 그만둘 때)", `<input id="ap-last" type="date" min="2027-01-01" max="2027-12-31">`, "마지막 근무일이 아니라 퇴사일 전날이에요. 이날까지만 계산하고, 그 주 일요일보다 앞이면 그 주 주휴수당을 빼요.")}
+    ${field("ap-contract", "하루 계약시간 (일한 시간과 다를 때)", unitInput("ap-contract", "시간", { ph: "예: 4" }), "비우면 하루 근무시간과 같다고 봐요. 주휴수당은 계약시간으로 계산해요. 5인 이상이면 계약을 넘긴 시간에 50%를 더해요.")}
+    ${select("ap-full", "통상근로자인가요?", [["no", "아니요 (단시간 근로자)"], ["yes", "네"]], "no", "같은 일을 하는 직원 중 계약한 주 근무시간이 가장 길면 통상근로자예요. 하루 계약시간을 넣었을 때만 써요. 통상근로자는 하루 8시간·주 40시간을 넘어야 가산돼요.")}
   </div></details>
   <div class="actions"><button class="btn btn-primary" type="submit">계산${ARROW}</button><button class="btn btn-ghost btn-sm" type="button" id="ap-example"><iconify-icon icon="solar:magic-stick-3-linear"></iconify-icon> 예시로 채우기</button><button class="btn btn-ghost btn-sm" type="button" data-share=""><iconify-icon icon="solar:share-linear"></iconify-icon> 공유</button></div>
   <p class="note tx-privacy">입력한 시급과 근무시간은 이 브라우저 안에서만 계산해요. 어디에도 보내거나 저장하지 않아요.</p>
@@ -82,14 +87,15 @@ const INFO = [
     "<b>주 15시간 이상</b> 일하기로 하고 그 주를 <b>개근</b>하면 받아요. 5인 미만 사업장도 똑같아요.",
     "하루 주휴시간은 <b>주 근무시간 ÷ 5</b>예요. 주 20시간이면 4시간, 주 40시간이면 8시간이에요. 8시간이 최대예요.",
     "기준은 계약한 시간이에요. 계약보다 더 일한 시간으로 주휴가 늘지는 않아요.",
+    "그만두는 주는 <b>주휴일(보통 일요일)까지 재직</b>해야 그 주 주휴수당을 받아요. 금요일까지 재직했다면 그 주는 없어요.",
     "주 15시간 미만이면 주휴수당과 퇴직금이 없어요.",
-  ]), `${SRC.art55}, ${SRC.art18}, ${SRC.holidayQA}`),
+  ]), `${SRC.art55}, ${SRC.art18}, ${SRC.holidayQA}, ${SRC.quit}`),
   card("5인 미만이면 가산수당이 없어요", UL([
     "연장·야간·휴일근무의 <b>50% 가산</b>은 5인 이상 사업장만 줘요. 휴일 8시간을 넘으면 100%예요.",
     "5인 미만이어도 일한 시간만큼의 시급은 다 줘야 해요. 가산분만 없어요.",
-    "5인 이상이면 주 40시간이 안 되는 알바가 계약보다 더 일한 시간에도 50%를 더 줘요. 이 계산기는 계약한 시간만큼만 일한다고 보고 계산해요.",
+    "5인 이상이면 주 40시간이 안 되는 알바가 계약보다 더 일한 시간에도 50%를 더 줘요. 하루 8시간 안이어도 그래요. '더 정확하게'에 하루 계약시간을 넣으면 계산해요. 비우면 계약한 시간만큼만 일한 것으로 봐요.",
     "사업장을 쪼개 5인 미만으로 꾸미는 것은 고용노동부 감독 대상이에요.",
-  ]), `${SRC.art56}, ${SRC.split}`),
+  ]), `${SRC.art56}, ${SRC.part6}, ${SRC.split}`),
   card("2027년 4대보험 요율", RATE_TABLE + UL([
     "사업주는 고용보험에 0.25%를 더 내요(고용안정·직업능력개발, 150인 미만).",
     "고용보험 1.0%는 정부안이에요. 시행령 공포를 아직 확인하지 못했어요. 확정되면 이 페이지를 고칠게요.",
@@ -122,7 +128,7 @@ const INFO = [
     "<b>참고용 계산이에요. 노무 자문이 아니에요.</b> 실제 지급은 근로계약서와 근무기록으로 다시 확인하세요.",
     "<b>미확정 값</b>: 고용보험 1.0%(정부안), 산재보험 업종별 요율(12월 말 고시)은 아직 정해지지 않았어요.",
     `최저임금 10,700원은 확정이에요(${SRC.minwage}). 기준 확인일은 ${CHECKED}예요.`,
-    `계산은 날셈의 ${TEMPLATE.name}과 같은 엔진으로 해요. 고용노동부 상담 예시 등 19개 사례로 검사했어요.`,
+    `계산은 날셈의 ${TEMPLATE.name}과 같은 엔진으로 해요. 고용노동부 상담 예시 등 21개 사례로 검사했어요.`,
   ])),
   `<div class="card bz ap-promo" id="payroll-template"><h2>${TEMPLATE.name}</h2>${P(`직원 10명까지 근무기록을 넣으면 주휴·가산·4대보험과 사장님 월 인건비를 한 번에 계산하는 엑셀 파일이에요. 구글시트에서도 열려요. 가격은 ${TEMPLATE.price}이에요.`)}${P(`<a href="${TEMPLATE.href}" rel="noopener" data-template-link data-placement="promo">판매 페이지에서 자세히 보기 ${ARROW}</a>`)}${P("Gumroad에서 팔아요. 결제는 달러로 처리돼서 해외결제가 되는 카드가 필요할 수 있어요.")}</div>`,,
   gearCard()

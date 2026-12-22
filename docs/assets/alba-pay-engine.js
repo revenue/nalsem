@@ -324,22 +324,29 @@ export function dayPay(rec, wage, scale) {
 /**
  * 한 주(월~일) 집계.
  * - 주 40h 초과(분) = MAX(0, 휴일 아닌 날의 1일 8h 이내 시간 합 − 2400)
- * - 단시간 초과(분) = 계약 주 0 < h < 40이면 MAX(0, MIN(위 합, 2400) − 계약시간×60)
- *   (기간제법 제6조, 5인 이상만 가산. 하루 계약시간 초과는 판단하지 않고 주 단위로만 본다)
+ * - 단시간 초과(분) = 계약 주 0 < h < 40이고 통상근로자가 아니면 MAX(0, 하루 초과 + 주 초과 − 주 40h 초과)
+ *   하루 초과 = Σ MAX(0, 그날 8h 이내 시간 − 하루 계약시간), 주 초과 = MAX(0, 나머지 합 − 주 계약시간)
+ *   (기간제법 제6조③, 5인 이상만 가산. 노동부 답변: "1일 6시간 또는 주 12시간을 초과하여 근로한 시간")
+ *   dailyHours가 없으면 주 단위로만 본다. fullTimer(같은 일을 하는 사람 중 주 시간이 가장 긴 통상근로자)는
+ *   8h·40h를 넘지 않으면 가산이 없다(근기 01254-3951, 대법 94다18553).
+ * - 퇴사 주: 재직 마지막 날(lastDay)이 그 주 일요일보다 앞이면 주휴 0
+ *   (임금근로시간과-1736, 2021-08-04: 1주간 근로관계가 존속해야 주휴수당이 생긴다)
  * - 휴일근무 시간은 휴일가산으로 처리하므로 위 두 합에서 뺀다(T10).
  */
-export function weekSummary(dayRecs, { weeklyHours, shopDays = 5, irregular = false }) {
-  let count = 0; let absences = 0; let within = 0;
+export function weekSummary(dayRecs, { weeklyHours, shopDays = 5, irregular = false, dailyHours = null, fullTimer = false, employedThroughWeek = true }) {
+  let count = 0; let absences = 0; let within = 0; let dayExcess = 0;
   for (const r of dayRecs) {
     count += 1;
     if (r.absent) absences += 1;
-    within += dayMetrics(r).within8Min;
+    const m = dayMetrics(r).within8Min;
+    within += m;
+    if (dailyHours) dayExcess += Math.max(0, m - dailyHours * 60);
   }
   const weeklyOTMin = Math.max(0, within - LIMITS.weeklyLimitMin);
-  const shortExcessMin = weeklyHours > 0 && weeklyHours < 40
-    ? Math.max(0, Math.min(within, LIMITS.weeklyLimitMin) - weeklyHours * 60)
+  const shortExcessMin = weeklyHours > 0 && weeklyHours < 40 && !fullTimer
+    ? Math.max(0, dayExcess + Math.max(0, within - dayExcess - weeklyHours * 60) - weeklyOTMin)
     : 0;
-  const holidayOk = count > 0 && absences === 0 && weeklyHours >= LIMITS.weeklyThresholdHours;
+  const holidayOk = employedThroughWeek && count > 0 && absences === 0 && weeklyHours >= LIMITS.weeklyThresholdHours;
   const weeklyHolidayMin = holidayOk ? weeklyHolidayMinutes({ weeklyHours, shopDays, irregular }) : 0;
   return { count, absences, within8Min: within, weeklyOTMin, shortExcessMin, weeklyHolidayMin };
 }
@@ -350,7 +357,8 @@ export function weekSummary(dayRecs, { weeklyHours, shopDays = 5, irregular = fa
 
 /**
  * 적용 여부 자동 판정 (사용자가 덮어쓸 수 있음).
- * - 연금·건강: 주 소정 15h 이상(월 60h ≈ 주 15h, rules-2027.md 4장)
+ * - 연금·건강: 주 소정 15h 이상. 법령은 "1개월 소정근로시간 60시간 미만" 제외, 연금공단 안내는 "월 60시간(주15시간)".
+ *   주 13.8~15h는 월 환산하면 60h를 넘지만 공단이 월 시간을 셈하는 식을 찾지 못했다 → 엑셀에서 공단 확인 안내만 낸다(NOTES.md 2장)
  * - 고용: 주 15h 이상, 또는 입사 후 3개월 이상 계속 근로(EDATE(입사일,3) ≤ 그 달 말일)
  * - 산재: 시간과 관계없이 적용
  * - 주휴·퇴직금 대상(참고): 주 15h 이상 (퇴직금은 1년 이상 요건이 따로 있음)
@@ -491,7 +499,7 @@ export function ownerCostForGross(gross, elig, settings) {
  * input = {
  *   month: 'YYYY-MM',
  *   settings: { scale:'5인 미만'|'5인 이상', shopDays:5|6, employmentRate, accidentRate, rates? },
- *   employees: [{ name, wage, weeklyHours, daysPerWeek?, hireDate?, irregular?, overrides?, otherAllowance?, incomeTax? }],
+ *   employees: [{ name, wage, weeklyHours, daysPerWeek?, hireDate?, irregular?, dailyHours?, lastDay?, fullTimer?, overrides?, otherAllowance?, incomeTax? }],
  *   records:   [{ name, date:'YYYY-MM-DD', start, end, breakMin?, breakStart?, holiday?, absent? }],
  * }
  * 귀속 규칙 (엑셀과 같음):
@@ -522,7 +530,8 @@ export function monthlyPayroll({ month, settings, employees, records }) {
     let weeklyOTMin = 0; let shortExcessMin = 0; let weeklyHolidayMin = 0;
     for (const sun of sundays) {
       const wk = recs.filter((r) => { const d = dayNumber(r.date); return d >= sun - 6 && d <= sun; });
-      const w = weekSummary(wk, { weeklyHours: e.weeklyHours, shopDays, irregular: !!e.irregular });
+      const w = weekSummary(wk, { weeklyHours: e.weeklyHours, shopDays, irregular: !!e.irregular,
+        dailyHours: e.dailyHours || null, fullTimer: !!e.fullTimer, employedThroughWeek: !e.lastDay || dayNumber(e.lastDay) >= sun });
       weeklyOTMin += w.weeklyOTMin;
       shortExcessMin += w.shortExcessMin;
       weeklyHolidayMin += w.weeklyHolidayMin;

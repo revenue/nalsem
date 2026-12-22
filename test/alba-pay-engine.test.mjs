@@ -204,3 +204,28 @@ test('장기요양: 비율을 소수 넷째 자리로 반올림(13.90%)해 곱�
   assert.equal(r.employee.health, 20000);
   assert.equal(r.employee.ltc, 2780);
 });
+
+// v2.1 (2026-12-23) 공식 원문으로 확인한 규칙
+const wk = (list, more = {}) => list.map(([d, end]) => ({ name: 'A', date: `2027-01-${d}`, start: '10:00', end, ...more }));
+const month1 = (emp, records, scale = '5인 이상') => monthlyPayroll({ month: '2027-01', settings: { scale, employmentRate: 0.009 }, employees: [{ name: 'A', wage: W, weeklyHours: 20, ...emp }], records }).rows[0];
+const FIVE = [['04', '14:00'], ['05', '14:00'], ['06', '14:00'], ['07', '14:00'], ['08', '14:00']];
+
+test('T20 퇴사 주의 주휴: 일요일까지 재직해야 준다 (임금근로시간과-1736, 2021-08-04)', () => {
+  assert.equal(month1({ lastDay: '2027-01-06' }, wk(FIVE.slice(0, 3))).weeklyHolidayPay, 0);
+  assert.equal(month1({ lastDay: '2027-01-08' }, wk(FIVE)).weeklyHolidayPay, 0); // 금요일까지(토요일 퇴직)
+  assert.equal(month1({ lastDay: '2027-01-10' }, wk(FIVE)).weeklyHolidayPay, 4 * W); // 일요일까지(월요일 퇴직)
+  assert.equal(month1({}, wk(FIVE)).weeklyHolidayPay, 4 * W);
+});
+
+test('T21 단시간근로자 하루 계약시간 초과 가산: 하루 또는 주 초과, 5인 이상만, 겹쳐 세지 않음 (기간제법 제6조③)', () => {
+  const swap = wk([['04', '16:00'], ['05', '12:00'], ...FIVE.slice(2)]);
+  assert.equal(month1({ dailyHours: 4 }, swap).overtimePremium, W); // 2시간 × 50%
+  assert.equal(month1({ dailyHours: 4 }, swap, '5인 미만').overtimePremium, 0);
+  assert.equal(month1({ dailyHours: 4, fullTimer: true }, swap).overtimePremium, 0); // 통상근로자의 8h·40h 이내
+  assert.equal(month1({}, swap).overtimePremium, 0); // 빈칸이면 주 단위만
+  const extra = [...wk([['04', '15:00'], ...FIVE.slice(1)]), ...wk([['09', '14:00']])]; // 월 +1h, 토 4h 추가
+  assert.equal(month1({ dailyHours: 4 }, extra).shortExcessMin, 300);
+  const long = wk([['04', '18:00'], ['05', '18:00'], ['06', '18:00'], ['07', '18:00'], ['08', '18:00'], ['09', '14:00']]); // 44h
+  const r = month1({ dailyHours: 4 }, long);
+  assert.equal(r.weeklyOTMin + r.shortExcessMin, 24 * 60); // 20h를 넘긴 24h, 두 번 세지 않음
+});
