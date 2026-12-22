@@ -28,7 +28,14 @@
       const stale = K.staleText(now);
       if (stale) head.querySelector("ul").insertAdjacentHTML("beforeend", `<li id="kp-stale"><b>${esc(stale)}</b></li>`);
     }
+    paintHours();
     return closed;
+  }
+  // 한전 신청 사이트가 닫힌 시간이면 위쪽 상자와 결과의 한전 링크 앞에 알린다. 열리는 시각이 되면 다시 계산하지 않고 안내만 지운다.
+  function paintHours() {
+    const text = K.hoursText(new Date()), list = document.querySelector("#kp-notice ul");
+    if (list && !$("kp-hours")) list.insertAdjacentHTML("afterbegin", `<li id="kp-hours" data-kp-hours hidden></li>`);
+    document.querySelectorAll("[data-kp-hours]").forEach((el) => { el.hidden = !text; el.innerHTML = text ? `<b>${esc(text)}</b>` : ""; });
   }
 
   // ── 제품 행 ──
@@ -103,12 +110,13 @@
     if (!closed && r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
     if (!closed && r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
     if (!closed && h.prior === 0) warn.push("예전에 이 사업으로 받은 적이 있다면 그 금액을 넣어야 정확합니다(한도는 해마다 새로 생기지 않습니다).");
-    if (!closed) warn.push(`${K.YEAR}년 신청 마감까지 ${days === 0 ? "오늘이 마지막 날입니다" : days + "일 남았습니다"}. 잔여 예산은 ${K.BUDGET.checked} ${K.BUDGET.time} 기준 ${K.eok(K.BUDGET.won)}이었고 예산이 떨어지면 일찍 끝납니다.`);
+    if (!closed) warn.push(`${K.YEAR}년 신청 마감까지 ${days === 0 ? "오늘이 마지막 날입니다(한전 신청 사이트는 18:00까지)" : days + "일 남았습니다"}. 잔여 예산은 ${K.BUDGET.checked} ${K.BUDGET.time} 기준 ${K.eok(K.BUDGET.won)}이었고 예산이 떨어지면 일찍 끝납니다.`);
     const stale = closed ? null : K.staleText(now);
     if (stale) warn.push(stale.replace("위 잔여", "이 잔여"));
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-    const go = `<p class="note">${closed ? "새 공고가 나왔는지는" : "신청과 실시간 잔여 예산은"}${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
+    const go = `<p class="note" data-kp-hours hidden></p><p class="note">${closed ? "새 공고가 나왔는지는" : "신청과 실시간 잔여 예산은"}${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
     out.innerHTML = hero + stats + rows + warnHtml + go;
+    paintHours();
   }
 
   let timer = 0;
@@ -139,5 +147,7 @@
   addRow();
   applyStatus();
   // 자정을 넘겨 열어 둔 탭도 돌아왔을 때 맞춘다. 상태가 바뀐 때만 다시 그린다(계산 통계를 헛되이 늘리지 않게).
-  document.addEventListener("visibilitychange", () => { if (document.hidden || K.status(new Date()) === shown) return; if (out.hidden) applyStatus(); else run(); });
+  function tick() { if (document.hidden) return; if (K.status(new Date()) === shown) paintHours(); else if (out.hidden) applyStatus(); else run(); }
+  document.addEventListener("visibilitychange", tick);
+  setInterval(tick, 60000); // 열어 둔 화면도 09:00·18:00에 맞춘다
 })();

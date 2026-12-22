@@ -1,6 +1,7 @@
 // 고효율 가전 지원금 엔진 검증 (docs/assets/kepco.js). `npm test`
 // 기대값은 손으로 계산했다. 규칙 출처: 한전 고효율 가전 지원사업 사업안내·지원품목·자주묻는질문 (2026-11-22 확인)
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 
@@ -195,6 +196,65 @@ t("재개 안내: 15% 유형 결과에만 확인 문구를 붙인다", () => {
   assert.ok(ui.includes("t.id === h.typeId)"), "입력값 이름은 typeId");
   assert.ok(ui.includes("kind.rate === 15) warn.push(notice.rate15)"));
   assert.equal(K.noticeText(null), null);
+});
+
+// ── 8. 신청 사이트 운영시간 (평일 09:00~18:00, 12-31까지, 한국 시간) ──
+const kst = (s) => new Date(s + "+09:00");
+const hrs = (s, b = LEFT) => K.hoursText(kst(s), b);
+t("운영시간: 평일 09:00~17:59는 안내 없음, 08:59·18:00은 닫힘", () => {
+  assert.equal(hrs("2026-12-23T09:00:00"), null);
+  assert.equal(hrs("2026-12-23T17:59:59"), null);
+  assert.ok(hrs("2026-12-23T08:59:59").includes("다음 여는 때는 오늘 12월 23일(수) 09:00입니다"));
+  assert.ok(hrs("2026-12-23T18:00:00").includes("다음 여는 때는 12월 24일(목) 09:00입니다"));
+  assert.ok(hrs("2026-12-22T23:30:00").includes("12월 23일(수) 09:00"));
+  assert.ok(hrs("2026-12-23T00:00:00").includes("오늘 12월 23일(수) 09:00"));
+});
+t("운영시간: 닫힌 안내는 알림·점검 공지·끝난 것이 아님을 알린다", () => {
+  const x = hrs("2026-12-22T23:30:00");
+  for (const w of ["닫혀 있는 시간", "평일 09:00~18:00", "운영시간이 아닙니다", "점검 공지", "사업이 끝났다는 뜻은 아닙니다", "2026-12-22 확인"]) assert.ok(x.includes(w), w);
+  assert.ok(!x.includes("공휴일"));
+});
+t("운영시간: 금요일 밤·토·일은 월요일로 건너뛴다", () => {
+  for (const d of ["2026-12-25T22:00:00", "2026-12-26T12:00:00", "2026-12-27T12:00:00"]) {
+    assert.ok(hrs(d).includes("다음 여는 때는 12월 28일(월) 09:00입니다"), d);
+    assert.ok(!hrs(d).includes("성탄절"), d);
+  }
+  assert.ok(hrs("2026-12-18T20:00:00").includes("12월 21일(월) 09:00")); // 공휴일이 끼지 않은 금요일 밤
+});
+t("운영시간: 성탄절은 건너뛰되 쉰다고 단정하지 않는다", () => {
+  const eve = hrs("2026-12-24T20:00:00"), am = hrs("2026-12-25T08:00:00"), day = hrs("2026-12-25T12:00:00");
+  for (const x of [eve, am, day]) {
+    assert.ok(x.includes("12월 28일(월) 09:00"), x);
+    assert.ok(x.includes("12월 25일(금)은 공휴일(성탄절)") && x.includes("확인하지 못했습니다"), x);
+  }
+  assert.ok(eve.includes("닫혀 있는 시간입니다"));
+  assert.ok(!day.includes("닫혀 있는 시간입니다") && day.includes("닫혀 있을 수 있습니다"));
+  const line = K.noticeText(K.NOTICE).lines[0];
+  assert.ok(!line.includes("공휴일 쉼") && line.includes("확인하지 못했습니다"));
+});
+t("운영시간: 12-31 17:59까지 열림, 18:00부터는 다음에 연다고 하지 않는다", () => {
+  assert.ok(hrs("2026-12-30T19:00:00").includes("12월 31일(목) 09:00"));
+  assert.equal(hrs("2026-12-31T17:59:59"), null);
+  for (const d of ["2026-12-31T18:00:00", "2026-12-31T23:59:59"]) {
+    assert.ok(hrs(d).includes("12월 31일 18:00에 끝났습니다"), d);
+    assert.ok(!/다음 여는 때|사업이 끝났다는 뜻은 아닙니다/.test(hrs(d)), d);
+  }
+});
+t("운영시간: 기간 종료·예산 0원이면 안내가 없다", () => {
+  assert.equal(hrs("2027-01-01T00:00:00"), null);
+  assert.equal(hrs("2027-01-04T20:00:00"), null);
+  assert.equal(hrs("2026-12-24T20:00:00", ZERO), null);
+});
+t("운영시간: 기기 시간대가 달라도 한국 시간으로 계산한다", () => {
+  const code = `const c={};c.window=c;require("vm").runInNewContext(require("fs").readFileSync("docs/assets/kepco.js","utf8"),c);`
+    + `const b={won:1,checked:"2026-12-22",time:"13시"};console.log(JSON.stringify(["2026-12-22T23:59:59Z","2026-12-23T00:00:00Z","2026-12-23T09:00:00Z","2026-12-31T09:00:00Z"].map((d)=>c.KEPCO.hoursText(new Date(d),b))))`;
+  const run = (TZ) => execFileSync(process.execPath, ["-e", code], { env: { ...process.env, TZ }, encoding: "utf8" });
+  const seoul = run("Asia/Seoul"), v = JSON.parse(seoul);
+  assert.ok(v[0].includes("오늘 12월 23일(수)") && v[1] === null && v[2].includes("12월 24일(목)") && v[3].includes("끝났습니다"));
+  for (const z of ["America/Los_Angeles", "UTC", "Pacific/Kiritimati"]) assert.equal(run(z), seoul, z);
+});
+t("운영시간: 정적 HTML 에는 '지금' 안내를 넣지 않고 화면에서만 붙인다", () => {
+  assert.ok(!page().includes("닫혀 있는 시간"));
 });
 
 // ── 쿠팡 링크 클릭 측정 (H1 클릭 10회를 쿠팡 리포트 말고 GA4로도 센다) ──

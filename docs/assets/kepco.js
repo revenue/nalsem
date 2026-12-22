@@ -12,7 +12,7 @@
   const LIMIT = 300000; // 가구당 누적 한도(과거 연도 수령액 포함, 매년 갱신 안 됨)
   const DEADLINE = "2026-12-31"; // 신청 마감(예산 소진 시 조기 종료)
   // 공식 사이트 첫 화면 "잔여예산" 표시값. 0원이 되면 won 을 0 으로, checked·time 을 본 날짜와 시각으로 바꾼다 → 페이지 전체가 "예산 소진" 안내로 바뀐다.
-  const BUDGET = { won: 250000000, checked: "2026-12-22", time: "13시 32분", trend: "같은 날 9시대 2.8억, 10시대 2.7억, 11시대 2.6억 원에서 계속 줄고 있습니다." };
+  const BUDGET = { won: 230000000, checked: "2026-12-22", time: "17시 28분", trend: "같은 날 9시대 2.8억, 13시대 2.5억, 15시대 2.4억 원에서 계속 줄고 있습니다." };
   // 다음 해 공고: 공식 발표를 확인하기 전까지는 확인한 날짜만 둔다. 새 공고가 나오면 YEAR·DEADLINE·BUDGET 을 함께 고친다.
   const NEXT = { year: 2027, checked: "2026-12-22" };
   // 공식 사이트 점검 안내. 신청 화면이 다시 열리면 null 로 바꾼다(문구가 모두 사라진다). since·checked 는 공지에서 확인한 값
@@ -41,7 +41,7 @@
     return {
       title: `${YEAR}년분 신청 안내 (${n.checked} 확인)`,
       lines: [
-        `${YEAR}년분 신청은 ${YEAR}년 12월 31일까지이고, 예산이 떨어지면 더 일찍 끝납니다. 11월 23일부터 멈췄던 한전 신청 사이트는 다시 열렸고, 12월 31일까지 평일 09:00~18:00에만 운영합니다(주말·공휴일 쉼).`,
+        `${YEAR}년분 신청은 ${YEAR}년 12월 31일까지이고, 예산이 떨어지면 더 일찍 끝납니다. 11월 23일부터 멈췄던 한전 신청 사이트는 다시 열렸고, 12월 31일까지 평일 09:00~18:00에만 운영한다고 안내합니다(공휴일인 12월 25일에 여는지는 확인하지 못했습니다).`,
         `잔여 예산은 ${BUDGET.checked} ${BUDGET.time} 기준 ${eok(BUDGET.won)}입니다. ${BUDGET.trend ? BUDGET.trend + " " : ""}사기 전과 신청 전에 지금 남은 금액을 한전 첫 화면에서 확인하세요.`,
         "한전 첫 화면에는 정부 예산이 소진돼 기초생활수급자, 차상위계층, 장애인, 국가유공자, 생명유지장치, 사회복지시설만 한전 예산으로 계속 지원한다는 안내(날짜 없음)도 떠 있습니다.",
         "사업안내 쪽에는 다자녀·대가족·출산 가구 15%가 그대로 적혀 있어 서로 다릅니다. 이 세 유형은 사기 전에 1551-1212로 지금도 받을 수 있는지 꼭 확인하세요.",
@@ -58,6 +58,38 @@
   function staleText(now, budget = BUDGET) {
     const days = daysLeft(new Date(budget.checked + "T00:00:00+09:00")) - daysLeft(now);
     return days > 0 ? `위 잔여 예산은 ${days}일 전에 본 값입니다. 그 사이 예산이 떨어져 신청이 끝났을 수 있으니, 한전 첫 화면에서 확인하기 전에는 지원금을 받는다고 보고 사지 마세요.` : null;
+  }
+  // 한전 신청 사이트 운영시간(12-21 공지와 운영시간 밖 알림에서 확인). 한국 시간. holidays 는 공지에 휴무라는 말이 없어 "열지 않을 수 있다"로만 쓴다. 상시 운영으로 바뀌면 null
+  const HOURS = { open: 9, close: 18, last: DEADLINE, holidays: { "2026-12-25": "성탄절" }, checked: "2026-12-22" };
+  const pad = (v) => String(v).padStart(2, "0");
+  // 운영시간 밖이면 안내 문장, 열려 있을 시간이거나 기간 종료·예산 소진이면 null
+  function hoursText(now, budget = BUDGET, h = HOURS) {
+    if (!h || status(now, budget) !== "open") return null;
+    const k = new Date(now.getTime() + 9 * 3600 * 1000), hour = k.getUTCHours(); // k 의 UTC 값 = 한국 시각
+    const day = (i) => new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + i));
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const name = (d) => `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${"일월화수목금토"[d.getUTCDay()]})`;
+    const weekday = (d) => d.getUTCDay() % 6 !== 0;
+    const today = day(0), inHours = weekday(today) && hour >= h.open && hour < h.close;
+    if (inHours && !h.holidays[iso(today)]) return null;
+    // 다음 평일. 오늘 18시가 지났으면 내일부터 본다. 공휴일은 건너뛰고 따로 알린다
+    const skipped = [];
+    let i = hour >= h.close ? 1 : 0, d = day(i);
+    for (; iso(d) <= h.last; d = day(++i)) {
+      if (!weekday(d)) continue;
+      if (!h.holidays[iso(d)]) break;
+      skipped.push(`${name(d)}은 공휴일(${h.holidays[iso(d)]})이라 여는지 확인하지 못했습니다.`);
+    }
+    if (iso(d) > h.last) {
+      const [, m, dd] = h.last.split("-").map(Number);
+      return `한전이 안내한 신청 사이트 운영 기간은 ${m}월 ${dd}일 ${h.close}:00에 끝났습니다(${h.checked}에 본 안내 기준). 그 뒤에 다시 연다는 안내는 확인하지 못했습니다. 문의는 1551-1212입니다.`;
+    }
+    return [
+      inHours ? "오늘은 한전 신청 사이트가 닫혀 있을 수 있습니다." : "지금은 한전 신청 사이트가 닫혀 있는 시간입니다.",
+      `운영시간은 평일 ${pad(h.open)}:00~${h.close}:00이고, 다음 여는 때는 ${i === 0 ? "오늘 " : ""}${name(d)} ${pad(h.open)}:00입니다.`,
+      ...skipped,
+      `닫힌 시간에 누르면 "운영시간이 아닙니다"라는 알림이 뜨고 예전 점검 공지가 있는 화면으로 넘어갈 수 있지만, 사업이 끝났다는 뜻은 아닙니다(${h.checked} 확인).`,
+    ].join(" ");
   }
   // 종료·소진 안내 (페이지 위쪽 상자, 결과, 제품표가 같이 쓴다). 진행 중이면 null
   function closedText(st, budget = BUDGET) {
@@ -164,5 +196,5 @@
   const man = (won) => { if (!won) return "0원"; const v = won / 10000; return (Math.round(v * 10) / 10).toLocaleString("ko-KR") + "만 원"; };
   const wonStr = (won) => won.toLocaleString("ko-KR") + "원";
 
-  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
+  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, HOURS, hoursText, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
 })(typeof window !== "undefined" ? window : globalThis);

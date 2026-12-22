@@ -50,7 +50,7 @@ npm run serve   # 로컬 미리보기 http://localhost:4173
 | 연말정산 세법 연도 | `docs/assets/tax.js` 의 `YEAR`, `RULES`, 자녀세액공제 나이(2027 10세 … 2029 12세), 카드 한도, 4대보험 요율. 설명 카드 문구(`src/calculators/tax.mjs`)와 `test/tax.test.mjs` 의 예시 숫자 | 매년 12월 세법 개정 통과 후, 1월 국세청 연말정산 신고안내 책자 발간 후 |
 | 간이과세자 부가세 | `docs/assets/simple-vat.js` 의 `YEAR`, `DUE`, `CARD`(공제율·한도·기한: 현행 2026-12-31까지 1.3%·1천만 원, 2026-08 개편안은 2027년분 1.2%·500만 원), `EFILE`(5천 원), 설명 카드(`src/calculators/simple-vat.mjs`)와 `test/simple-vat.test.mjs` | 매년 12월 세법 개정 통과 후, 1월 신고 전 국세청 안내 확인 |
 | 24절기·명절 | `src/calculators/solar-terms-data.json`·`folk-days-data.json`(달력자료의 '기타 명절과 잡절' 표) 에 다음 해 줄 추가([한국천문연구원 달력자료](https://astro.kasi.re.kr/kor/life/post/calendarData) 텍스트의 24절기 표, 한국표준시), `solar-terms.mjs` 의 `YEAR`, `test/solar-terms.test.mjs` 의 연도 목록 | 매년 7월(자료는 6월 말 공개) |
-| 한전 고효율 가전 지원사업 | `docs/assets/kepco.js` 의 `YEAR`, `DEADLINE`, `BUDGET`(잔여예산·확인일. `won`을 0으로 두면 페이지가 예산 소진 안내로 바뀜, 기간 종료는 한국 시간 날짜로 자동), `NEXT`(다음 해 공고 확인일), `TYPES`, `ITEMS`(등급·적용기준 시행일). 설명 카드(`src/calculators/kepco.mjs`)와 `test/kepco.test.mjs` | 매년 2월 새 공고 후(2025년 2-17, 2026년 2-9 시작). 12월에는 잔여예산을 주 1회 다시 확인 |
+| 한전 고효율 가전 지원사업 | `docs/assets/kepco.js` 의 `YEAR`, `DEADLINE`, `BUDGET`(잔여예산·확인일. `won`을 0으로 두면 페이지가 예산 소진 안내로 바뀜, 기간 종료는 한국 시간 날짜로 자동), `HOURS`(신청 사이트 운영시간·공휴일, 닫힌 시간 안내), `NEXT`(다음 해 공고 확인일), `TYPES`, `ITEMS`(등급·적용기준 시행일). 설명 카드(`src/calculators/kepco.mjs`)와 `test/kepco.test.mjs` | 매년 2월 새 공고 후(2025년 2-17, 2026년 2-9 시작). 12월에는 잔여예산을 주 1회 다시 확인 |
 
 ## 디자인 (Supanova Design Skill 적용)
 
