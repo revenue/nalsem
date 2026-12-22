@@ -11,7 +11,10 @@
   const YEAR = 2026;
   const LIMIT = 300000; // 가구당 누적 한도(과거 연도 수령액 포함, 매년 갱신 안 됨)
   const DEADLINE = "2026-12-31"; // 신청 마감(예산 소진 시 조기 종료)
-  const BUDGET = { won: 260000000, checked: "2026-12-22" }; // 공식 사이트 첫 화면 "잔여예산" 표시값
+  // 공식 사이트 첫 화면 "잔여예산" 표시값. 0원이 되면 won 을 0 으로, checked·time 을 본 날짜와 시각으로 바꾼다 → 페이지 전체가 "예산 소진" 안내로 바뀐다.
+  const BUDGET = { won: 250000000, checked: "2026-12-22", time: "13시 32분", trend: "같은 날 9시대 2.8억, 10시대 2.7억, 11시대 2.6억 원에서 계속 줄고 있습니다." };
+  // 다음 해 공고: 공식 발표를 확인하기 전까지는 확인한 날짜만 둔다. 새 공고가 나오면 YEAR·DEADLINE·BUDGET 을 함께 고친다.
+  const NEXT = { year: 2027, checked: "2026-12-22" };
   // 공식 사이트 점검 안내. 신청 화면이 다시 열리면 null 로 바꾼다(문구가 모두 사라진다). since·checked 는 공지에서 확인한 값
   const OUTAGE = null;
   // 점검 안내 문구(페이지 위쪽과 계산 결과가 같이 쓴다)
@@ -28,20 +31,51 @@
       ],
     };
   }
-  // 신청 재개 안내(2026-12-22 한전 첫 화면 확인). 상황이 바뀌면 checked 와 문구를 고치고, 필요 없으면 null 로 둔다.
+  // 신청 기간 중 안내(2026-12-22 한전 첫 화면 확인). 기간이 끝나거나 예산이 0이면 closedText 가 대신 나온다.
   // 첫 화면 팝업(날짜 없음)은 사회적 배려 6개 유형만 계속 지원한다고 하고, 사업안내 쪽은 15% 유형을 그대로 적는다. 어느 쪽이 맞는지 확정하지 못해 둘 다 알린다.
+  // 이 문구는 정적 HTML 에도 그대로 들어가므로, 날짜가 지나도 거짓이 되지 않게 확인일과 마감일을 붙여 쓴다.
   const NOTICE = { checked: "2026-12-22" };
+  const eok = (won) => (won / 1e8).toFixed(1) + "억 원";
   function noticeText(n) {
     if (!n) return null;
     return {
-      title: "한전 신청 사이트 다시 열림",
+      title: `${YEAR}년분 신청 안내 (${n.checked} 확인)`,
       lines: [
-        `11월 23일부터 멈췄던 한전 신청 사이트가 다시 열렸습니다(${n.checked} 확인). 12월 31일까지는 평일 09:00~18:00에만 운영하고 주말·공휴일은 쉽니다.`,
-        `잔여 예산은 ${BUDGET.checked} 11시 30분 기준 ${(BUDGET.won / 1e8).toFixed(1)}억 원입니다. 같은 날 9시대 2.8억, 10시대 2.7억 원에서 계속 줄고 있습니다. 지금 남은 금액은 신청 전에 한전 첫 화면에서 확인하세요. 떨어지면 12월 31일 전에 끝날 수 있습니다.`,
+        `${YEAR}년분 신청은 ${YEAR}년 12월 31일까지이고, 예산이 떨어지면 더 일찍 끝납니다. 11월 23일부터 멈췄던 한전 신청 사이트는 다시 열렸고, 12월 31일까지 평일 09:00~18:00에만 운영합니다(주말·공휴일 쉼).`,
+        `잔여 예산은 ${BUDGET.checked} ${BUDGET.time} 기준 ${eok(BUDGET.won)}입니다. ${BUDGET.trend ? BUDGET.trend + " " : ""}사기 전과 신청 전에 지금 남은 금액을 한전 첫 화면에서 확인하세요.`,
         "한전 첫 화면에는 정부 예산이 소진돼 기초생활수급자, 차상위계층, 장애인, 국가유공자, 생명유지장치, 사회복지시설만 한전 예산으로 계속 지원한다는 안내(날짜 없음)도 떠 있습니다.",
         "사업안내 쪽에는 다자녀·대가족·출산 가구 15%가 그대로 적혀 있어 서로 다릅니다. 이 세 유형은 사기 전에 1551-1212로 지금도 받을 수 있는지 꼭 확인하세요.",
       ],
       rate15: `다자녀·대가족·출산 가구는 지금 지원이 안 될 수 있습니다. 한전 첫 화면 안내와 사업안내 내용이 서로 달라(${n.checked} 확인), 사기 전에 1551-1212로 확인하세요.`,
+    };
+  }
+  // 신청 상태: "open"(진행 중) | "soldout"(예산 소진) | "ended"(기간 종료). 날짜는 한국 시간. 기간 종료가 예산 소진보다 먼저다.
+  function status(now, budget = BUDGET) {
+    if (daysLeft(now) < 0) return "ended";
+    return budget.won > 0 ? "open" : "soldout";
+  }
+  // 잔여 예산을 확인한 날이 오늘(한국 시간)보다 이전이면 알린다. 확인이 늦어지는 사이 예산이 떨어졌을 수 있다.
+  function staleText(now, budget = BUDGET) {
+    const days = daysLeft(new Date(budget.checked + "T00:00:00+09:00")) - daysLeft(now);
+    return days > 0 ? `위 잔여 예산은 ${days}일 전에 본 값입니다. 그 사이 예산이 떨어져 신청이 끝났을 수 있으니, 한전 첫 화면에서 확인하기 전에는 지원금을 받는다고 보고 사지 마세요.` : null;
+  }
+  // 종료·소진 안내 (페이지 위쪽 상자, 결과, 제품표가 같이 쓴다). 진행 중이면 null
+  function closedText(st, budget = BUDGET) {
+    if (st !== "ended" && st !== "soldout") return null;
+    const ended = st === "ended";
+    return {
+      title: ended ? `${YEAR}년분 신청이 끝났습니다` : `${YEAR}년분 예산이 모두 떨어졌습니다`,
+      short: ended ? "신청 종료" : "예산 소진",
+      small: ended ? `${DEADLINE} 마감` : `${budget.checked} 확인`,
+      lines: [
+        ended ? `${YEAR}년분 신청 기간은 ${YEAR}년 12월 31일에 끝났습니다. ${YEAR}년분 지원금은 이제 새로 신청할 수 없습니다.`
+          : `한전 첫 화면의 잔여 예산이 0원입니다(${budget.checked}${budget.time ? " " + budget.time : ""} 확인). ${YEAR}년분은 새로 신청해도 지원금을 받기 어렵습니다.`,
+        `${NEXT.year}년 공고는 아직 확인된 발표가 없습니다(${NEXT.checked} 확인). 2025년에는 2월 17일, 2026년에는 2월 9일에 신청이 시작됐지만 ${NEXT.year}년에도 같다는 보장은 없습니다.`,
+        `지금 산 제품이 다음 공고의 대상이 될지도 알 수 없습니다. ${YEAR}년분은 ${YEAR}년 1월 1일 이후에 산 제품만 대상이었습니다.`,
+        "이미 신청했다면 한전 홈페이지의 신청내역에서 진행 단계를 확인하세요. 보완 요청 문자를 받으면 2주 안에 보완해야 합니다. 문의는 1551-1212입니다.",
+      ],
+      calc: `아래 계산기는 ${YEAR}년 기준으로 얼마였을지 보는 참고용입니다.`,
+      buy: "지원금 없이 제값을 내고 사는 경우의 제품입니다.",
     };
   }
   const SRC = {
@@ -130,5 +164,5 @@
   const man = (won) => { if (!won) return "0원"; const v = won / 10000; return (Math.round(v * 10) / 10).toLocaleString("ko-KR") + "만 원"; };
   const wonStr = (won) => won.toLocaleString("ko-KR") + "원";
 
-  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
+  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
 })(typeof window !== "undefined" ? window : globalThis);

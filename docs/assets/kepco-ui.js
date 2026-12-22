@@ -13,6 +13,24 @@
   // 품목별 시즌 안내 (미세먼지 계절관리제 7차 2025-12~2026-03 기준, 8차 계획 미발표 2026-11-26)
   const SEASON = { purifier: "정부는 해마다 12월~이듬해 3월을 미세먼지 계절관리제 기간으로 운영합니다." };
 
+  // ── 신청 상태(진행 중·예산 소진·기간 종료)에 따라 페이지 위쪽 상자와 제품표 안내를 바꾼다 ──
+  // 정적 HTML 은 진행 중 문구라, 날짜가 지나거나 예산이 0이면 여기서 바꿔 쓴다.
+  let shown = null;
+  function applyStatus() {
+    const now = new Date(), st = K.status(now), closed = K.closedText(st);
+    const head = $("kp-notice"), pick = $("kp-pick-state"), outage = $("kp-outage");
+    shown = st;
+    if (closed) {
+      if (outage) outage.hidden = true;
+      if (head) { head.hidden = false; head.innerHTML = `<h3>${esc(closed.title)}</h3><ul>${[...closed.lines, closed.calc].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`; }
+      if (pick) pick.innerHTML = `<b>${esc(`${closed.title}. ${closed.buy}`)}</b>`;
+    } else if (head && !head.hidden && !$("kp-stale")) {
+      const stale = K.staleText(now);
+      if (stale) head.querySelector("ul").insertAdjacentHTML("beforeend", `<li id="kp-stale"><b>${esc(stale)}</b></li>`);
+    }
+    return closed;
+  }
+
   // ── 제품 행 ──
   const box = $("kp-rows"), tpl = $("kp-tpl"), add = $("kp-add");
   let seq = 0;
@@ -56,47 +74,53 @@
     date: (r) => `라벨의 적용기준 시행일이 ${K.dot(r.eligible.since)}보다 이전이면 대상이 아닙니다.`,
   };
 
-  function render(h, r) {
-    const days = K.daysLeft(new Date());
-    const hero = r.total > 0
-      ? `<div class="result-hero"><div class="k">돌려받을 지원금 (${esc(r.type.label)}, ${r.rate}%)</div><div class="v accent">약 ${K.man(r.total)}<small>${K.wonStr(r.total)}</small></div></div>`
+  function render(h, r, closed) {
+    const now = new Date(), days = K.daysLeft(now);
+    const hero = closed
+      ? `<div class="result-hero"><div class="k">${K.YEAR}년분 지원금</div><div class="v">${esc(closed.short)}<small>${esc(closed.small)}</small></div></div>`
+      : r.total > 0
+      ? `<div class="result-hero"><div class="k">예산이 남아 있을 때 돌려받을 지원금 (${esc(r.type.label)}, ${r.rate}%)</div><div class="v accent">약 ${K.man(r.total)}<small>${K.wonStr(r.total)}</small></div></div>`
       : `<div class="result-hero"><div class="k">돌려받을 지원금</div><div class="v">0원<small>${r.remainingBefore === 0 ? "남은 한도 없음" : "대상 제품 없음"}</small></div></div>`;
-    const stats = `<div class="stats cols-3"><div class="stat"><div class="k">결제 금액</div><div class="v">${K.man(r.price)}</div></div><div class="stat"><div class="k">실제 부담</div><div class="v">${K.man(r.net)}</div></div><div class="stat"><div class="k">남는 한도</div><div class="v">${K.man(r.remainingAfter)}<small>/ 30만 원</small></div></div></div>`;
+    const stats = closed
+      ? `<div class="stats cols-3"><div class="stat"><div class="k">결제 금액</div><div class="v">${K.man(r.price)}</div></div><div class="stat"><div class="k">실제 부담 (지원금 없음)</div><div class="v">${K.man(r.price)}</div></div><div class="stat"><div class="k">${K.YEAR}년 기준이었다면</div><div class="v">${K.man(r.total)}<small>참고용</small></div></div></div>`
+      : `<div class="stats cols-3"><div class="stat"><div class="k">결제 금액</div><div class="v">${K.man(r.price)}</div></div><div class="stat"><div class="k">실제 부담</div><div class="v">${K.man(r.net)}</div></div><div class="stat"><div class="k">남는 한도</div><div class="v">${K.man(r.remainingAfter)}<small>/ 30만 원</small></div></div></div>`;
     const L = links();
     const rows = `<div class="kv">${r.rows.map((x) => {
       const why = x.eligible.ok ? (x.capped ? `${r.rate}%면 ${K.man(x.raw)}이지만 남은 한도까지만 받습니다.` : `${K.man(x.price)} × ${r.rate}%`) : (REASON[x.eligible.reason] || (() => ""))(x);
       const ps = (L[x.item] || []).filter((p) => p && p.url);
       const img = (p) => p.img ? `<img class="kp-thumb" src="${esc(p.img)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer">` : "";
       const season = SEASON[x.item] ? `<small class="kp-buys-h">${esc(SEASON[x.item])}</small>` : "";
-      const link = ps.length ? `<span class="kp-buys">${season}<small class="kp-buys-h">쿠팡에서 대상 ${esc(x.label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-net="coupang">${img(p)}<span>${esc(p.name)} (${esc(p.model)})</span></a>`).join("")}</span>` : "";
-      return `<div><span class="k">${esc(x.label)}<small class="kp-why">${esc(why)}</small>${link}</span><span class="v">${x.eligible.ok ? K.wonStr(x.support) : "대상 아님"}</span></div>`;
+      const link = ps.length ? `<span class="kp-buys">${season}<small class="kp-buys-h">${closed ? `${esc(closed.buy)} 쿠팡에서 ${esc(x.label)} 보기` : `쿠팡에서 대상 ${esc(x.label)} 보기`} · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-net="coupang">${img(p)}<span>${esc(p.name)} (${esc(p.model)})</span></a>`).join("")}</span>` : "";
+      return `<div><span class="k">${esc(x.label)}<small class="kp-why">${closed ? `${K.YEAR}년 기준 참고: ` : ""}${esc(why)}</small>${link}</span><span class="v">${x.eligible.ok ? (closed ? "지원 없음" : K.wonStr(x.support)) : "대상 아님"}</span></div>`;
     }).join("")}</div>`;
     const warn = [];
-    const outage = days >= 0 ? K.outageText(K.OUTAGE) : null;
+    const outage = closed ? null : K.outageText(K.OUTAGE);
     if (outage) warn.push(outage.status);
-    const notice = days >= 0 ? K.noticeText(K.NOTICE) : null;
+    const notice = closed ? null : K.noticeText(K.NOTICE);
     const kind = K.TYPES.find((t) => t.id === h.typeId);
     if (notice && kind && kind.rate === 15) warn.push(notice.rate15);
-    if (r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
-    if (r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
-    if (h.prior === 0) warn.push("예전에 이 사업으로 받은 적이 있다면 그 금액을 넣어야 정확합니다(한도는 해마다 새로 생기지 않습니다).");
-    if (days >= 0) warn.push(`2026년 신청 마감까지 ${days === 0 ? "오늘이 마지막 날입니다" : days + "일 남았습니다"}. 잔여 예산은 ${K.BUDGET.checked} 기준 ${(K.BUDGET.won / 1e8).toFixed(1)}억 원이었고 예산이 떨어지면 일찍 끝납니다.`);
-    else warn.push("2026년분 신청은 끝났습니다. 해마다 2월에 새 공고가 나왔습니다(2025년 2월 17일, 2026년 2월 9일).");
+    if (closed) warn.push(...closed.lines.slice(0, 2)); // 나머지는 위쪽 상자에 있다
+    if (!closed && r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
+    if (!closed && r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
+    if (!closed && h.prior === 0) warn.push("예전에 이 사업으로 받은 적이 있다면 그 금액을 넣어야 정확합니다(한도는 해마다 새로 생기지 않습니다).");
+    if (!closed) warn.push(`${K.YEAR}년 신청 마감까지 ${days === 0 ? "오늘이 마지막 날입니다" : days + "일 남았습니다"}. 잔여 예산은 ${K.BUDGET.checked} ${K.BUDGET.time} 기준 ${K.eok(K.BUDGET.won)}이었고 예산이 떨어지면 일찍 끝납니다.`);
+    const stale = closed ? null : K.staleText(now);
+    if (stale) warn.push(stale.replace("위 잔여", "이 잔여"));
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-    const go = `<p class="note">신청과 실시간 잔여 예산은${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
+    const go = `<p class="note">${closed ? "새 공고가 나왔는지는" : "신청과 실시간 잔여 예산은"}${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
     out.innerHTML = hero + stats + rows + warnHtml + go;
   }
 
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(run, 160); }
   function run() {
-    const h = read();
+    const h = read(), closed = applyStatus();
     out.hidden = false;
-    if (!h.typeId) { out.innerHTML = `<p class="note">복지할인 유형을 고르고 제품 가격을 넣으면 바로 계산합니다.</p>`; return; }
-    if (!h.rows.length) { out.innerHTML = `<p class="note">살 제품의 가격을 넣으면 바로 계산합니다. 지금 남은 한도는 <b>${K.man(Math.max(0, K.LIMIT - h.prior))}</b>입니다.</p>`; return; }
+    if (!h.typeId) { out.innerHTML = `<p class="note">복지할인 유형을 고르고 제품 가격을 넣으면 ${closed ? `${K.YEAR}년 기준 참고 금액을 보여 줍니다. ${esc(closed.title)}.` : "바로 계산합니다."}</p>`; return; }
+    if (!h.rows.length) { out.innerHTML = closed ? `<p class="note">${esc(closed.title)}. 제품 가격을 넣으면 ${K.YEAR}년 기준 참고 금액을 보여 줍니다.</p>` : `<p class="note">살 제품의 가격을 넣으면 바로 계산합니다. 지금 남은 한도는 <b>${K.man(Math.max(0, K.LIMIT - h.prior))}</b>입니다.</p>`; return; }
     const r = K.calc(h);
     if (r.error) { out.innerHTML = `<p class="note">복지할인 유형을 다시 골라 주세요.</p>`; return; }
-    render(h, r);
+    render(h, r, closed);
     N.bump(out);
   }
   form.addEventListener("input", schedule);
@@ -113,4 +137,7 @@
     run();
   });
   addRow();
+  applyStatus();
+  // 자정을 넘겨 열어 둔 탭도 돌아왔을 때 맞춘다. 상태가 바뀐 때만 다시 그린다(계산 통계를 헛되이 늘리지 않게).
+  document.addEventListener("visibilitychange", () => { if (document.hidden || K.status(new Date()) === shown) return; if (out.hidden) applyStatus(); else run(); });
 })();

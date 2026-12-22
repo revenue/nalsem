@@ -136,18 +136,59 @@ t("점검 안내: 공지 시작일·확인일·신청 마감이 들어가고 마
 });
 t("점검 안내: 값을 null 로 두면 문구가 없다", () => { assert.equal(K.outageText(null), null); });
 
-t("재개 안내: 입력칸 앞에 한 번 나오고 확인일·운영시간·예산·대상 불일치를 알린다", () => {
+t("신청 안내 상자: 입력칸 앞에 한 번, 진행 중이면 확인일·마감·예산·대상 불일치를, 예산 0이면 소진 안내를 정적 HTML 에 낸다", () => {
   const html = page();
   const at = html.indexOf('id="kp-notice"');
-  if (!K.NOTICE) { assert.equal(at, -1); return; }
-  assert.equal(K.OUTAGE, null, "멈춤 안내와 재개 안내를 같이 내면 안 됨");
   assert.ok(at > 0 && at < html.indexOf('id="kf"'));
   assert.equal(html.split('id="kp-notice"').length, 2);
+  assert.ok(!html.includes("멈춰 있습니다") || K.OUTAGE);
+  if (K.BUDGET.won <= 0) { for (const line of K.closedText("soldout").lines) assert.ok(html.includes(line), line); return; }
+  if (!K.NOTICE) return;
+  assert.equal(K.OUTAGE, null, "멈춤 안내와 신청 안내를 같이 내면 안 됨");
   const x = K.noticeText(K.NOTICE);
   for (const line of x.lines) assert.ok(html.includes(line), line);
   const all = x.lines.join(" ");
-  for (const w of [K.NOTICE.checked, "평일 09:00~18:00", "2.6억 원", "9시대 2.8억", "한전 첫 화면에서 확인하세요", "다자녀·대가족·출산", "1551-1212"]) assert.ok(all.includes(w), w);
-  assert.ok(!html.includes("멈춰 있습니다"));
+  for (const w of ["2026년 12월 31일까지", "더 일찍 끝납니다", "평일 09:00~18:00", K.eok(K.BUDGET.won), `${K.BUDGET.checked} ${K.BUDGET.time} 기준`, "한전 첫 화면에서 확인하세요", "다자녀·대가족·출산", "1551-1212"]) assert.ok(all.includes(w), w);
+});
+
+// ── 7. 신청 상태: 진행 중 / 예산 소진 / 기간 종료 ──
+const LEFT = { won: 10000000, checked: "2026-12-22", time: "13시" }, ZERO = { won: 0, checked: "2026-12-24", time: "10시" };
+t("상태: 한국 시간 12-31 자정에 종료로 바뀌고, 예산 0이면 소진, 둘 다면 종료", () => {
+  assert.equal(K.status(new Date("2026-12-31T14:59:59Z"), LEFT), "open");
+  assert.equal(K.status(new Date("2026-12-31T15:00:00Z"), LEFT), "ended"); // 2027-01-01 00:00 KST
+  assert.equal(K.status(new Date("2026-12-24T03:00:00Z"), ZERO), "soldout");
+  assert.equal(K.status(new Date("2027-01-02T03:00:00Z"), ZERO), "ended");
+});
+t("종료·소진 문구: 끝났다는 것, 2027년 발표 미확인, 지원금 없이 사는 제품임을 알린다", () => {
+  assert.equal(K.closedText("open"), null);
+  const e = K.closedText("ended"), s = K.closedText("soldout", ZERO);
+  assert.ok(e.lines[0].includes("2026년 12월 31일에 끝났습니다"));
+  assert.ok(s.lines[0].includes("0원") && s.lines[0].includes("2026-12-24 10시 확인"));
+  for (const c of [e, s]) {
+    const all = c.lines.join(" ");
+    assert.ok(all.includes(`아직 확인된 발표가 없습니다(${K.NEXT.checked} 확인)`));
+    assert.ok(c.buy.includes("지원금 없이"));
+    assert.ok(c.calc.includes("참고용"));
+    assert.ok(!/남았습니다|받을 수 있습니다|신청하세요/.test(all));
+  }
+});
+t("오래된 예산값: 확인한 날에는 없고, 다음 날(한국 시간)부터 며칠 전 값인지 알린다", () => {
+  assert.equal(K.staleText(new Date("2026-12-22T14:59:00Z"), LEFT), null);
+  assert.ok(K.staleText(new Date("2026-12-22T15:00:00Z"), LEFT).includes("1일 전"));
+  assert.ok(K.staleText(new Date("2026-12-28T03:00:00Z"), LEFT).includes("6일 전"));
+});
+t("정적 HTML: 날짜가 지나면 거짓이 되는 문구가 없고, 제품표 안내가 대가 문구 바로 뒤에 있다", () => {
+  const html = page();
+  for (const w of ["한전 신청 사이트 다시 열림", "올해는 15만 원", "지금 기준으로 지원 대상"]) assert.ok(!html.includes(w), w);
+  assert.match(html, /kp-disc-top">[^<]*수수료를 받습니다[^<]*<\/p><p id="kp-pick-state">/);
+  for (const m of html.matchAll(/<a [^>]*link\.coupang\.com[^>]*>/g)) assert.ok(m[0].includes('rel="sponsored nofollow noopener"'));
+});
+t("화면: 종료·소진이면 지원금 대신 상태를, 실제 부담은 결제 금액 그대로 보인다", () => {
+  const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
+  assert.ok(ui.includes("const hero = closed"));
+  assert.match(ui, /실제 부담 \(지원금 없음\)<\/div><div class="v">\$\{K\.man\(r\.price\)\}</);
+  assert.ok(ui.includes('closed ? "지원 없음" : K.wonStr(x.support)'));
+  assert.ok(ui.includes("쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다"));
 });
 t("재개 안내: 15% 유형 결과에만 확인 문구를 붙인다", () => {
   const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
