@@ -13,7 +13,7 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Math.round(Number(n)).toLocaleString("ko-KR")}원`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9]/g, ""); return s === "" ? 0 : Number(s); };
+  const num = (id) => { const s = String($(id).value).replace(/[^0-9.]/g, ""); return s === "" ? 0 : Number(s); }; // 소수점을 지우면 2.5일이 25일이 된다
   const segVal = (id) => ($(id).querySelector('[aria-pressed="true"]') || {}).dataset?.v;
   const setSeg = (id, val) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === val)));
   form.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(g.id, b.dataset.v); schedule(); }));

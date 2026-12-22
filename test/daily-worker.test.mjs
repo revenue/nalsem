@@ -91,3 +91,23 @@ test("페이지: 폼·예시 금액·판매 링크·출처가 들어 있고 금�
   const ui = readFileSync(new URL("../docs/assets/daily-worker-ui.js", import.meta.url), "utf8");
   assert.ok(!/localStorage|sessionStorage|fetch\(|sendBeacon/.test(ui), "입력값을 저장·전송하지 않음");
 });
+
+// 화면 코드(daily-worker-ui.js)를 가짜 DOM으로 실제 실행해, 입력칸 글자가 계산까지 그대로 가는지 본다.
+async function renderWith(days) {
+  const el = (value = "", v) => ({ value, hidden: true, innerHTML: "", addEventListener() {}, querySelectorAll: () => [], querySelector: () => (v ? { dataset: { v } } : null) });
+  const els = { dwf: el(), result: el(), "dw-wage": el("250,000"), "dw-days": el(days), "dw-mode": el("", "daily"), "dw-emp": el("", "current"), "dw-ins": el("", "yes") };
+  const saved = { document: globalThis.document, window: globalThis.window };
+  globalThis.document = { getElementById: (id) => els[id], addEventListener() {} };
+  globalThis.window = {};
+  try { await import(`../docs/assets/daily-worker-ui.js?days=${encodeURIComponent(days)}`); } finally { Object.assign(globalThis, saved); }
+  return els.result.innerHTML;
+}
+
+test("화면: 일한 날 수에 소수점을 넣으면 점을 지워 25일로 계산하지 않고 입력 오류를 알린다", async () => {
+  assert.match(await renderWith("5"), /1,223,900원/);
+  for (const d of ["2.5", "0.5"]) {
+    const html = await renderWith(d);
+    assert.match(html, /1~31일로 넣어 주세요/, `${d}일`);
+    assert.doesNotMatch(html, /실수령액/, `${d}일`);
+  }
+});

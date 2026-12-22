@@ -3,7 +3,7 @@
 // 화면은 docs/assets/insurance-ui.js. 요율 출처: 본부 저장소 ventures/payroll-template/rules-2027.md 0·4장 (2026-11-22 확인,
 // 고용보험 2027 요율은 2026-11-25 다시 찾아봐도 시행령 공포 전). 예시 숫자는 빌드 때 엔진으로 계산한다. 입력값은 주소·통계·저장소에 넣지 않는다.
 import { ARROW } from "../layout.mjs";
-import { insure, EXAMPLE } from "../../docs/assets/insurance-calc.js";
+import { insure, EXAMPLE, R } from "../../docs/assets/insurance-calc.js";
 import { socialInsurance, eligibility, rateValues } from "../../docs/assets/alba-pay-engine.js";
 import { TEMPLATE } from "./alba.mjs";
 import { gearCard } from "./pay-gear.mjs";
@@ -21,6 +21,7 @@ const SRC = {
   ltc: a("https://www.korea.kr/news/policyNewsView.do?newsId=148974757", "정책브리핑 2026-11-02(장기요양)"),
   employ: a("https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19866", "고용노동부 보도자료 2026-09-01(고용보험 정부안)"),
   insure: a("https://www.4insure.or.kr/ptl/totalinfo/tab01/page05.html", "4대사회보험정보연계센터 적용 제외 안내"),
+  healthLimit: a("https://www.nhis.or.kr/lm/lmxsrv/law/lawFullContent.do?SEQ=39", "보건복지부고시 제2025-222호(건강보험료 상·하한)"),
   ltcRound: a("https://www.4insure.or.kr/pbiz/ntcn/selectInstNtcMttrDetail.do?pstSn=2056025", "4대사회보험정보연계센터 공지 2026-11-12(장기요양 계산 방식)"),
 };
 
@@ -81,12 +82,12 @@ const INFO = [
   ])),
   card("이렇게 계산해요", UL([
     "<b>국민연금</b>: 월급(비과세 뺀 금액)의 천 원 미만을 버린 '기준소득월액' × 5%. 기준소득월액은 41만 원~659만 원 안에서만 잡아요(2027년 6월까지).",
-    "<b>건강보험</b>: 월급 × 3.595%, 10원 미만 버림.",
+    `<b>건강보험</b>: 월급 × 3.595%, 10원 미만 버림. 보험료 상·하한(근로자 몫 월 ${won(R.healthPremiumMinTotal / 2)}~${won(R.healthPremiumMaxTotal / 2)})은 2027년 값이 고시 전이라 2026년 값을 써요(2026-12-23 확인).`,
     "<b>장기요양</b>: 건강보험료 × 13.90%, 10원 미만 버림. 2026년 11월분부터 이렇게 계산해요.",
     "<b>고용보험</b>: 월급 × 0.9%(근로자), 사업주는 0.25%를 더해요.",
     `비과세는 빼고 계산해요. 월급 320만 원에 식대 20만 원이면 300만 원으로 계산해 근로자 ${won(exMeal.employee.total)}이에요.`,
     "공단 고지액은 입사·퇴사 달, 보수총액 신고, 정산에 따라 몇십 원~몇만 원 다를 수 있어요.",
-  ]), SRC.ltcRound),
+  ]), `${SRC.ltcRound}, ${SRC.healthLimit}`),
   card("알바·단시간 직원은요?", UL([
     "1주 15시간 미만(월 60시간 미만)이면 국민연금·건강보험은 보통 들지 않아요.",
     "고용보험은 시간이 짧아도 <b>3개월 이상</b> 계속 일하면 들어가요.",

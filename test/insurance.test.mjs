@@ -5,6 +5,7 @@
 // 장기요양 = 건강 × 13.90% 10원 미만 버림, 고용 근로자 0.9%(정부안 1.0%) / 사업주 +0.25%.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { insure, EXAMPLE, R } from "../docs/assets/insurance-calc.js";
 
 test("기준 요율: 연금 5%, 건강 3.595%, 고용 0.9%·정부안 1.0%", () => {
@@ -99,4 +100,12 @@ test("2027 비교: 659만 원 넘으면 국민연금 증가분이 상한에서 �
   const { eeTotal } = await import("../src/calculators/insurance.mjs");
   const d = (p) => eeTotal(p).pension - eeTotal(p, { y2026: true }).pension;
   assert.equal(d(7_000_000), d(6_590_000));
+});
+
+test("건강보험 상·하한: 2026년 고시 값(근로자 10,080원~4,591,740원)을 쓰고, 페이지가 그 사실을 밝힌다", () => {
+  assert.equal(R.healthPremiumMinTotal / 2, 10080);
+  assert.equal(R.healthPremiumMaxTotal / 2, 4591740);
+  assert.equal(insure({ ...EXAMPLE, pay: 200000 }).employee.health, 10080); // 200,000 × 3.595% = 7,190원 → 하한
+  const h = readFileSync(new URL("../docs/insurance/index.html", import.meta.url), "utf8");
+  assert.match(h, /보험료 상·하한\(근로자 몫 월 10,080원~4,591,740원\)은 2027년 값이 고시 전이라 2026년 값을 써요/);
 });
