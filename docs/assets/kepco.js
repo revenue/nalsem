@@ -11,9 +11,9 @@
   const YEAR = 2026;
   const LIMIT = 300000; // 가구당 누적 한도(과거 연도 수령액 포함, 매년 갱신 안 됨)
   const DEADLINE = "2026-12-31"; // 신청 마감(예산 소진 시 조기 종료)
-  const BUDGET = { won: 380000000, checked: "2026-11-22" }; // 공식 사이트 첫 화면 "잔여예산" 표시값
+  const BUDGET = { won: 280000000, checked: "2026-12-22" }; // 공식 사이트 첫 화면 "잔여예산" 표시값
   // 공식 사이트 점검 안내. 신청 화면이 다시 열리면 null 로 바꾼다(문구가 모두 사라진다). since·checked 는 공지에서 확인한 값
-  const OUTAGE = { since: "2026-11-23T12:00", checked: "2026-12-22" };
+  const OUTAGE = null;
   // 점검 안내 문구(페이지 위쪽과 계산 결과가 같이 쓴다)
   function outageText(o) {
     if (!o) return null;
@@ -26,6 +26,22 @@
         "공고된 신청 마감은 12월 31일입니다. 마감 연장 안내는 확인하지 못했습니다. 문의는 1551-1212입니다.",
         `2026년분은 12월 31일 마감이라, 그 전에 신청이 다시 열리지 않으면 올해분은 신청하기 어려울 수 있어요. 재개·연장 소식은 한전 공지에서 확인하세요(${o.checked} 확인).`,
       ],
+    };
+  }
+  // 신청 재개 안내(2026-12-22 한전 첫 화면 확인). 상황이 바뀌면 checked 와 문구를 고치고, 필요 없으면 null 로 둔다.
+  // 첫 화면 팝업(날짜 없음)은 사회적 배려 6개 유형만 계속 지원한다고 하고, 사업안내 쪽은 15% 유형을 그대로 적는다. 어느 쪽이 맞는지 확정하지 못해 둘 다 알린다.
+  const NOTICE = { checked: "2026-12-22" };
+  function noticeText(n) {
+    if (!n) return null;
+    return {
+      title: "한전 신청 사이트 다시 열림",
+      lines: [
+        `11월 23일부터 멈췄던 한전 신청 사이트가 다시 열렸습니다(${n.checked} 확인). 12월 31일까지는 평일 09:00~18:00에만 운영하고 주말·공휴일은 쉽니다.`,
+        `잔여 예산은 ${BUDGET.checked} 기준 ${(BUDGET.won / 1e8).toFixed(1)}억 원이고, 떨어지면 12월 31일 전에 끝날 수 있습니다.`,
+        "한전 첫 화면에는 정부 예산이 소진돼 기초생활수급자, 차상위계층, 장애인, 국가유공자, 생명유지장치, 사회복지시설만 한전 예산으로 계속 지원한다는 안내(날짜 없음)도 떠 있습니다.",
+        "사업안내 쪽에는 다자녀·대가족·출산 가구 15%가 그대로 적혀 있어 서로 다릅니다. 이 세 유형은 사기 전에 1551-1212로 지금도 받을 수 있는지 꼭 확인하세요.",
+      ],
+      rate15: `다자녀·대가족·출산 가구는 지금 지원이 안 될 수 있습니다. 한전 첫 화면 안내와 사업안내 내용이 서로 달라(${n.checked} 확인), 사기 전에 1551-1212로 확인하세요.`,
     };
   }
   const SRC = {
@@ -114,5 +130,5 @@
   const man = (won) => { if (!won) return "0원"; const v = won / 10000; return (Math.round(v * 10) / 10).toLocaleString("ko-KR") + "만 원"; };
   const wonStr = (won) => won.toLocaleString("ko-KR") + "원";
 
-  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
+  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
 })(typeof window !== "undefined" ? window : globalThis);

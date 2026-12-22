@@ -127,8 +127,10 @@ const K_CTX = {};
 vm.runInNewContext(readFileSync(new URL("../../docs/assets/kepco.js", import.meta.url), "utf8"), K_CTX, { filename: "kepco.js" });
 const OUT = K_CTX.KEPCO.outageText(K_CTX.KEPCO.OUTAGE);
 const OUTAGE_BOX = OUT ? `<div class="tx-warn" id="kp-outage" role="note"><h3>한전 신청 사이트 점검 중</h3><ul>${[OUT.status, ...OUT.todo].map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
+const NEWS = K_CTX.KEPCO.noticeText(K_CTX.KEPCO.NOTICE);
+const NOTICE_BOX = NEWS ? `<div class="tx-warn" id="kp-notice" role="note"><h3>${NEWS.title}</h3><ul>${NEWS.lines.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
 
-const FORM = `${OUTAGE_BOX}<form id="kf" autocomplete="off" novalidate>
+const FORM = `${OUTAGE_BOX}${NOTICE_BOX}<form id="kf" autocomplete="off" novalidate>
   <fieldset class="tx-group"><legend>우리 집 복지할인 유형</legend>
     <div class="field"><label for="kp-type">전기요금 복지할인 유형</label><select id="kp-type">${TYPE_OPTS}</select><p class="help">전기요금 고지서나 한전ON에서 확인할 수 있습니다. 복지할인을 신청하지 않았다면 이 지원을 받을 수 없습니다.</p></div>
     <div class="field"><label for="kp-prior">이 사업으로 이미 받은 지원금 (예전 연도 포함)</label>${unitInput(`id="kp-prior"`, "만 원", "0")}<p class="help">한도 30만 원은 해마다 새로 생기지 않고 예전에 받은 금액을 뺀 만큼만 남습니다. 처음이면 비워 두세요.</p></div>

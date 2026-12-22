@@ -74,6 +74,9 @@
     const warn = [];
     const outage = days >= 0 ? K.outageText(K.OUTAGE) : null;
     if (outage) warn.push(outage.status);
+    const notice = days >= 0 ? K.noticeText(K.NOTICE) : null;
+    const kind = K.TYPES.find((t) => t.id === h.typeId);
+    if (notice && kind && kind.rate === 15) warn.push(notice.rate15);
     if (r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
     if (r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
     if (h.prior === 0) warn.push("예전에 이 사업으로 받은 적이 있다면 그 금액을 넣어야 정확합니다(한도는 해마다 새로 생기지 않습니다).");

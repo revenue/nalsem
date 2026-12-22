@@ -136,6 +136,26 @@ t("점검 안내: 공지 시작일·확인일·신청 마감이 들어가고 마
 });
 t("점검 안내: 값을 null 로 두면 문구가 없다", () => { assert.equal(K.outageText(null), null); });
 
+t("재개 안내: 입력칸 앞에 한 번 나오고 확인일·운영시간·예산·대상 불일치를 알린다", () => {
+  const html = page();
+  const at = html.indexOf('id="kp-notice"');
+  if (!K.NOTICE) { assert.equal(at, -1); return; }
+  assert.equal(K.OUTAGE, null, "멈춤 안내와 재개 안내를 같이 내면 안 됨");
+  assert.ok(at > 0 && at < html.indexOf('id="kf"'));
+  assert.equal(html.split('id="kp-notice"').length, 2);
+  const x = K.noticeText(K.NOTICE);
+  for (const line of x.lines) assert.ok(html.includes(line), line);
+  const all = x.lines.join(" ");
+  for (const w of [K.NOTICE.checked, "평일 09:00~18:00", "2.8억 원", "다자녀·대가족·출산", "1551-1212"]) assert.ok(all.includes(w), w);
+  assert.ok(!html.includes("멈춰 있습니다"));
+});
+t("재개 안내: 15% 유형 결과에만 확인 문구를 붙인다", () => {
+  const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
+  assert.ok(ui.includes("t.id === h.typeId)"), "입력값 이름은 typeId");
+  assert.ok(ui.includes("kind.rate === 15) warn.push(notice.rate15)"));
+  assert.equal(K.noticeText(null), null);
+});
+
 // ── 쿠팡 링크 클릭 측정 (H1 클릭 10회를 쿠팡 리포트 말고 GA4로도 센다) ──
 t("쿠팡 링크에 클릭 표시가 있고 affiliate_click 은 입력값을 보내지 않는다", () => {
   const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
