@@ -225,10 +225,11 @@ if (pf && out) {
     const o = q(n, "bal-amount"); o.textContent = won(b); o.classList.toggle("wd-neg", b < 0);
   });
   const render = (r) => {
+    r = { ...r, noDateParts: r.noDateParts || [] }; // 브라우저에 옛 wedding-input.js가 잠깐 남아 있어도 멈추지 않게
     const u = r.upcoming[0];
     const hero = u
       ? `<div class="result-hero"><div class="k">다음 결제 · ${md(u.date)} · ${esc(u.name)}</div><div class="v accent">${won(u.amount)}<small>${dd(u.dday)} ${esc(u.status)}</small></div></div>`
-      : `<div class="result-hero"><div class="k">다음 결제</div><div class="v accent">남은 결제 없음<small>날짜가 있는 회차를 모두 냈어요</small></div></div>`;
+      : `<div class="result-hero"><div class="k">다음 결제</div><div class="v accent">${r.noDateParts.length ? "날짜 확인 필요" : "남은 결제 없음"}<small>${r.noDateParts.length ? "안 낸 회차에 날짜가 없어요" : "날짜가 있는 회차를 모두 냈어요"}</small></div></div>`;
     const stat = (k, v, sub = "") => `<div class="stat"><div class="k">${k}</div><div class="v">${v}${sub ? `<small>${sub}</small>` : ""}</div></div>`;
     const stats = `<div class="stats wd-stats">${r.wedding ? stat("예식", dd(r.weddingDday), md(r.wedding)) : ""}${stat("계약 총액", won(r.contractTotal), r.budgetLeft !== "" ? `예산에서 남은 돈 <span class="${r.budgetLeft < 0 ? "wd-neg" : ""}">${won(r.budgetLeft)}</span>` : "")}${stat("낸 돈", won(r.paid))}${stat("남은 돈", won(r.unpaid))}</div>`;
     const up = r.upcoming.length
@@ -246,7 +247,7 @@ if (pf && out) {
     const lines = `<div class="tbl-wrap"><table class="tbl wd-tbl"><thead><tr><th>항목</th><th class="num">남은 돈</th></tr></thead><tbody>${r.lines.map((x) => `<tr><td>${esc(x.name)} ${badge(x.status)}${x.next ? `<small class="kp-why">다음 ${md(x.next)}</small>` : ""}</td><td class="num">${won(x.unpaid)}<small class="kp-why">총액 ${won(x.total)}</small></td></tr>`).join("")}</tbody></table></div>`;
     const warn = [];
     if (r.amountIssues.length) warn.push(`계약금 + 중도금이 총액보다 커요: ${r.amountIssues.join(", ")}`);
-    if (r.noDateItems.length) warn.push(`날짜가 없어 일정에서 빠진 항목이 있어요: ${r.noDateItems.join(", ")}. ${r.wedding ? "회차 날짜를 넣어 주세요." : "예식일을 넣으면 잔금은 예식일로 잡혀요."}`);
+    if (r.noDateParts.length) warn.push(`날짜가 없어 다음 결제·연체 계산에서 빠진 돈이 있어요: ${r.noDateParts.map((x) => `${x.name} ${x.parts.join("·")} ${won(x.amount)}`).join(", ")}. ${r.wedding ? "회차 날짜를 넣어 주세요." : "예식일을 넣으면 잔금은 예식일로 잡혀요."}`);
     if (r.overdueCount) warn.push(`날짜가 지났는데 '냄' 체크가 안 된 항목이 ${r.overdueCount}개예요. 이미 냈다면 체크하세요.`);
     out.innerHTML = hero + stats + h3("다음 결제 5건") + up + due + h3("달마다 낼 돈") + mon + h3("항목별 상태") + lines + warnBox(warn)
       + funnel("wedding-payment", "이 일정에 양가 분담과 하객 식대까지 더해 40줄로 관리하려면")

@@ -124,6 +124,22 @@ test("결제 일정: 연체·금액 확인·날짜 없음·완료", () => {
   assert.equal(r.weddingDday, "");
 });
 
+test("결제 일정: 일부 회차만 날짜가 비어도 알려 준다", () => {
+  const r = payCalc({ today: "2026-12-10", wedding: "2027-05-15", budget: null, rows: [
+    { name: "예식장", total: 5000000, dep: { amount: 1000000, date: "" }, mid: { amount: 500000, date: "2027-02-01" }, bal: { date: "" } }, // 계약금만 날짜 없음
+    { name: "스냅", total: 800000, dep: { amount: 300000, date: "", paid: true }, mid: {}, bal: { date: "" } }, // 낸 회차는 날짜가 없어도 알리지 않는다
+    { name: "예물", total: 900000, dep: { amount: 400000, date: "" }, mid: { amount: 100000, date: "" }, bal: { date: "" } },
+  ] });
+  assert.deepEqual(r.noDateParts, [
+    { name: "예식장", parts: ["계약금"], amount: 1000000 },
+    { name: "예물", parts: ["계약금", "중도금"], amount: 500000 },
+  ]);
+  // 예식일이 없으면 잔금도 날짜 없음, 금액이 0인 회차는 빼고 센다
+  const s = payCalc({ today: "2026-12-10", wedding: "", rows: [{ name: "C", total: 300000, dep: {}, mid: {}, bal: { date: "" } }] });
+  assert.deepEqual(s.noDateParts, [{ name: "C", parts: ["잔금"], amount: 300000 }]);
+  assert.deepEqual(payCalc(PAY_EXAMPLE).noDateParts, []);
+});
+
 test("결제 일정 입력 오류: 총액 없음, 기준일 없음", () => {
   assert.ok(payCalc({ ...PAY_EXAMPLE, rows: [] }).error);
   assert.ok(payCalc({ ...PAY_EXAMPLE, today: "" }).error);

@@ -162,6 +162,12 @@ export function payCalc(h) {
     lines, months: months.slice(0, lastUsed + 1),
     before: M.before, after: M.after, noDate: M.noDate,
     amountIssues: lines.filter((x) => x.status === "금액 확인").map((x) => x.name),
+    // 안 낸 회차 가운데 날짜가 빈 것(다음 결제·연체·이번 달 계산에서 빠지는 돈). 항목에 다른 날짜가 있어도 잡는다.
+    noDateParts: rows.map((r, i) => {
+      const x = R.items[i + 1];
+      const miss = [["계약금", x.dep], ["중도금", x.mid], ["잔금", x.bal]].filter(([, p]) => p.amount > 0 && !p.paid && p.date === null);
+      return { name: lines[i].name, parts: miss.map(([k]) => k), amount: miss.reduce((s, [, p]) => s + p.amount, 0) };
+    }).filter((x) => x.parts.length),
     noDateItems: lines.filter((x) => x.status === "날짜 입력").map((x) => x.name),
   };
 }
