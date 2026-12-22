@@ -146,7 +146,7 @@ t("재개 안내: 입력칸 앞에 한 번 나오고 확인일·운영시간·�
   const x = K.noticeText(K.NOTICE);
   for (const line of x.lines) assert.ok(html.includes(line), line);
   const all = x.lines.join(" ");
-  for (const w of [K.NOTICE.checked, "평일 09:00~18:00", "2.8억 원", "다자녀·대가족·출산", "1551-1212"]) assert.ok(all.includes(w), w);
+  for (const w of [K.NOTICE.checked, "평일 09:00~18:00", "2.7억 원", "한전 첫 화면에서 확인하세요", "다자녀·대가족·출산", "1551-1212"]) assert.ok(all.includes(w), w);
   assert.ok(!html.includes("멈춰 있습니다"));
 });
 t("재개 안내: 15% 유형 결과에만 확인 문구를 붙인다", () => {
