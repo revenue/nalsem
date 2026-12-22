@@ -1,19 +1,34 @@
 /* 날셈 2027 이직·부업운 한 장 화면 (ES 모듈). 생년월일·시각은 주소·localStorage·통계에 넣지 않고 어디로도 보내지 않는다.
-   통계(GA4)에는 고민 종류만 보낸다: saju_reading_complete, saju_card_save, saju_paid_interest, saju_paid_preview, saju_price_vote(고민·ok/lower). */
+   통계(GA4) 이벤트: saju_reading_complete, saju_card_save, saju_paid_interest, saju_paid_preview, saju_price_vote.
+   보내는 값은 고민 종류, 시각·음력을 썼는지(0/1), 가격 답(ok/lower), 미리 채운 표본 날짜 그대로인지(sample_input 0/1)뿐이다. */
 const v = new URL(import.meta.url).search;
 const R = await import("./saju-reading.js" + v);
 const $ = (id) => document.getElementById(id), form = $("sj"), out = $("result");
 const track = (name, params) => { try { if (typeof window.gtag === "function") window.gtag("event", name, params || {}); } catch (e) {} };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// 풀이한 날(양력으로 바꾼 뒤)이 입력 칸에 미리 채워 둔 표본 날짜와 같으면 표본. 고민·시각만 바꾼 것도 표본으로 본다
+export function isSample(birth, sampleDate) {
+  const [y, m, d] = String(sampleDate || "").split("-").map(Number);
+  return birth.year === y && birth.month === m && birth.day === d;
+}
+// GA4 표준 보고서는 등록하지 않은 매개변수를 보여 주지 않으므로, 표본 여부와 가격 답은 이벤트 이름으로도 읽히게 하나 더 보낸다
+export function statEvents(name, shown, extra) {
+  const params = { concern: shown.concern, ...extra }, events = [[name, { ...params, sample_input: shown.sample ? 1 : 0 }]];
+  if (name === "saju_price_vote") events.push([`saju_${shown.sample ? "sample" : "own"}_price_${extra.vote}`, { concern: shown.concern }]);
+  else if (!shown.sample) events.push([name.replace("saju_", "saju_own_"), params]);
+  return events;
+}
+const trackShown = (name, shown, extra) => statEvents(name, shown, extra).forEach(([n, p]) => track(n, p));
+
 if (form && out) {
-  let concern = "move", lastConcern = null;
+  let concern = "move", lastShown = null; // lastShown: 지금 화면에 보이는 풀이(입력을 고쳐도 다시 누르기 전에는 그대로)
   // 미리보기 안 가격 반응(결제 없음): 한 번만 답을 받고 고민 종류와 답만 보낸다
   const votes = [...document.querySelectorAll("[data-vote]")];
   votes.forEach((b) => b.addEventListener("click", () => {
     votes.forEach((x) => { x.disabled = true; x.setAttribute("aria-pressed", String(x === b)); });
     const msg = $("sj-vote-msg"); if (msg) msg.hidden = false;
-    track("saju_price_vote", { concern: lastConcern || concern, vote: b.dataset.vote });
+    trackShown("saju_price_vote", lastShown, { vote: b.dataset.vote });
   }));
   const segs = [...form.querySelectorAll("[data-c]")];
   segs.forEach((b) => b.addEventListener("click", () => { concern = b.dataset.c; segs.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
@@ -63,7 +78,8 @@ if (form && out) {
     ctx.fillStyle = "#6b645d"; ctx.font = font(400, 24); ctx.fillText("nalsem.suik.me · 재미·참고용 풀이", W / 2, H - 70);
   }
 
-  function render(r, convLabel) {
+  function render(r, convLabel, sample) {
+    const shown = { concern: r.concern, sample };
     const P = r.saju.pillars;
     const cell = (k, p) => `<div><small>${k}</small><b>${p ? esc(p.name) : "?"}</b><small>${p ? esc(p.hanja) : "시 모름"}</small></div>`;
     const firstOpen = r.months.findIndex((m) => m.fit === 2);
@@ -89,17 +105,17 @@ if (form && out) {
     drawCard($("sj-card"), R.shareCard(r));
     $("sj-save").addEventListener("click", () => {
       const a = document.createElement("a"); a.download = "2027-이직부업운.png"; a.href = $("sj-card").toDataURL("image/png"); a.click();
-      track("saju_card_save", { concern: r.concern });
+      trackShown("saju_card_save", shown);
     });
-    lastConcern = r.concern;
+    lastShown = shown;
     $("sj-preview").addEventListener("click", () => {
       const sec = $("sj-paid");
       if (!sec) return;
       sec.hidden = false; sec.scrollIntoView({ behavior: "smooth", block: "start" });
-      track("saju_paid_preview", { concern: r.concern });
+      trackShown("saju_paid_preview", shown);
     });
-    $("sj-want").addEventListener("click", (e) => { e.currentTarget.disabled = true; $("sj-want-msg").hidden = false; track("saju_paid_interest", { concern: r.concern }); });
-    track("saju_reading_complete", { concern: r.concern, has_time: P.hour ? 1 : 0, lunar_input: convLabel ? 1 : 0 });
+    $("sj-want").addEventListener("click", (e) => { e.currentTarget.disabled = true; $("sj-want-msg").hidden = false; trackShown("saju_paid_interest", shown); });
+    trackShown("saju_reading_complete", shown, { has_time: P.hour ? 1 : 0, lunar_input: convLabel ? 1 : 0 });
     out.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -117,6 +133,6 @@ if (form && out) {
     $("sj-date-err").hidden = true;
     const birth = { year, month, day };
     if (!notime.checked && time.value) { const [h, m] = time.value.split(":").map(Number); birth.hour = h; birth.minute = m; }
-    render(R.careerReading(birth, { concern }), conv && conv.label);
+    render(R.careerReading(birth, { concern }), conv && conv.label, isSample(birth, $("sj-date").defaultValue));
   });
 }

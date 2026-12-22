@@ -46,7 +46,7 @@ test("음력 입력: 화면에 양력·음력 선택과 윤달, 변환은 공용
 
 test("유료 미리보기: 결과 상자에서 예시 미리보기로 잇고, 결제는 준비 중으로만 보인다", () => {
   assert.match(ui, /id="sj-preview"/);
-  assert.match(ui, /track\("saju_paid_preview", \{ concern: r\.concern \}\)/);
+  assert.match(ui, /trackShown\("saju_paid_preview", shown\)/);
   const sec = (html.match(/<section class="sj-paid" id="sj-paid" hidden[\s\S]*?<\/section>/) || [])[0];
   assert.ok(sec, "미리보기 칸이 페이지에 있다");
   assert.match(sec, /예시/);
@@ -89,7 +89,7 @@ test("가격 반응: 미리보기에서 2,900원 괜찮음/더 싸야 함을 묻
   assert.match(sec, /2,900원이면 볼래요/);
   assert.match(sec, /더 싸야 볼래요/);
   assert.match(sec, /id="sj-vote-msg" hidden>[^<]*결제는 아직 열리지 않았어요/);
-  assert.match(ui, /track\("saju_price_vote", \{ concern: lastConcern \|\| concern, vote: b\.dataset\.vote \}\)/);
+  assert.match(ui, /trackShown\("saju_price_vote", lastShown, \{ vote: b\.dataset\.vote \}\)/);
   assert.doesNotMatch(ui, /saju_price_vote[^\n]*(year|month|day|hour|birth)/, "가격 반응에 생년월일을 넣지 않는다");
 });
 
@@ -149,4 +149,47 @@ test("휴대폰 화면: 풀이·미리보기·입력 오류로 스크롤할 때 
 
 test("느린 망: 스크립트가 뜨기 전에 '무료로 보기'를 눌러도 새로고침으로 입력이 지워지지 않는다", () => {
   assert.match(html, /<form id="sj"[^>]* onsubmit="return false"/);
+});
+
+// 화면 스크립트에서 통계 함수만 불러온다(입력 양식이 없으면 화면 연결은 건너뛴다)
+async function stats() {
+  const had = "document" in globalThis, old = globalThis.document;
+  globalThis.document = { getElementById: () => null };
+  try { return await import("../docs/assets/saju-2027-ui.js"); } finally { if (had) globalThis.document = old; else delete globalThis.document; }
+}
+
+test("표본 구분: 미리 채운 날짜와 같은 날이면 표본, 하루라도 다르면 자기 입력(고민·시각은 보지 않음)", async () => {
+  const { isSample } = await stats();
+  assert.match(html, /id="sj-date"[^>]* value="1992-08-14"/, "표본 채움은 그대로");
+  assert.equal(isSample({ year: 1992, month: 8, day: 14 }, "1992-08-14"), true);
+  assert.equal(isSample({ year: 1992, month: 8, day: 14, hour: 3, minute: 0 }, "1992-08-14"), true, "시각만 바꾸면 표본");
+  assert.equal(isSample({ year: 1992, month: 8, day: 15 }, "1992-08-14"), false);
+  assert.equal(isSample({ year: 1985, month: 8, day: 14 }, "1992-08-14"), false);
+  assert.equal(isSample({ year: 1992, month: 8, day: 14 }, ""), false, "빈 칸 시작으로 바꾸면 표본이 없다");
+});
+
+test("표본 구분: 기존 이벤트 이름은 그대로 1번, 자기 입력이면 saju_own_* 을 하나 더 보낸다", async () => {
+  const { statEvents } = await stats();
+  for (const n of ["reading_complete", "card_save", "paid_preview", "paid_interest"]) {
+    assert.deepEqual(statEvents("saju_" + n, { concern: "side", sample: true }), [["saju_" + n, { concern: "side", sample_input: 1 }]]);
+    assert.deepEqual(statEvents("saju_" + n, { concern: "side", sample: false }), [["saju_" + n, { concern: "side", sample_input: 0 }], ["saju_own_" + n, { concern: "side" }]]);
+  }
+});
+
+test("가격 반응: 답(ok/lower)과 표본 여부를 이벤트 이름만으로 읽을 수 있다", async () => {
+  const { statEvents } = await stats();
+  const names = (sample, vote) => statEvents("saju_price_vote", { concern: "move", sample }, { vote }).map((e) => e[0]);
+  assert.deepEqual(names(false, "ok"), ["saju_price_vote", "saju_own_price_ok"]);
+  assert.deepEqual(names(false, "lower"), ["saju_price_vote", "saju_own_price_lower"]);
+  assert.deepEqual(names(true, "ok"), ["saju_price_vote", "saju_sample_price_ok"]);
+  assert.deepEqual(names(true, "lower"), ["saju_price_vote", "saju_sample_price_lower"]);
+});
+
+test("표본 구분: 생년월일 값은 매개변수에 없고, 표본 여부는 풀이를 그릴 때 정해진다", async () => {
+  const { statEvents } = await stats();
+  const ok = new Set(["concern", "sample_input", "has_time", "lunar_input", "vote"]);
+  const all = [...statEvents("saju_reading_complete", { concern: "move", sample: false }, { has_time: 1, lunar_input: 0 }), ...statEvents("saju_price_vote", { concern: "move", sample: false }, { vote: "ok" })];
+  for (const [, p] of all) for (const k of Object.keys(p)) assert.ok(ok.has(k), k);
+  assert.match(ui, /render\(R\.careerReading\(birth, \{ concern \}\), conv && conv\.label, isSample\(birth, \$\("sj-date"\)\.defaultValue\)\)/);
+  assert.equal((ui.match(/[^.\w]track\(/g) || []).length, 1, "모든 이벤트가 trackShown을 거친다");
 });
