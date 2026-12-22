@@ -83,10 +83,10 @@ if (form && out) {
     const P = r.saju.pillars;
     const cell = (k, p) => `<div><small>${k}</small><b>${p ? esc(p.name) : "?"}</b><small>${p ? esc(p.hanja) : "시 모름"}</small></div>`;
     const firstOpen = r.months.findIndex((m) => m.fit === 2);
-    const months = r.months.map((m, i) => `<div class="sj-m${i === firstOpen ? " open" : ""}"><b>${m.start.month}월 ${m.start.day}일~</b><span class="note">${esc(m.pillar.name)}월</span><div class="v">${i === firstOpen ? esc(m.fitLabel) : "●●●●"}</div></div>`).join("");
+    const months = r.months.map((m, i) => `<div class="sj-m${i === firstOpen ? " open" : ""}"><b>${m.start.year === 2027 ? "" : `${m.start.year}년 `}${m.start.month}월 ${m.start.day}일~</b><span class="note">${esc(m.pillar.name)}월</span><div class="v">${i === firstOpen ? esc(m.fitLabel) : "●●●●"}</div></div>`).join("");
     const teaser = r.teaser.bestCount
-      ? `올해 <b>${esc(r.concernLabel)}</b>에 움직이기 좋은 달은 <b>${r.teaser.bestCount}개</b>예요. 첫 달은 <b>${esc(r.teaser.firstBest)}</b>.`
-      : `올해 <b>${esc(r.concernLabel)}</b>는 준비하는 달이 많은 해예요.`;
+      ? `2027년 <b>${esc(r.concernLabel)}</b>에 움직이기 좋은 달은 <b>${r.teaser.bestCount}개</b>예요. 첫 달은 <b>${esc(r.teaser.firstBest)}</b>.`
+      : `2027년 <b>${esc(r.concernLabel)}</b>는 준비하는 달이 많은 해예요.`;
     out.innerHTML = `${convLabel ? `<p class="note">${esc(convLabel)}</p>` : ""}<div class="sj-pillars">${cell("시", P.hour)}${cell("일", P.day)}${cell("월", P.month)}${cell("연", P.year)}</div>
       ${r.warnings.map((w) => `<p class="sj-warn">${esc(w)}</p>`).join("")}
       <p class="sj-head">${esc(r.headline)}</p>

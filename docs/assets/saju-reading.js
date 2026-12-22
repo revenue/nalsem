@@ -37,7 +37,7 @@ export const DAY_MASTER = [
 // 2027 정미년 천간(丁)의 십신별 큰 흐름. 일간마다 하나씩 대응한다.
 export const SEUN_STEM = {
   상관: { title: '틀을 깨고 내 방식을 보여 주는 해', body: '정해진 틀보다 내 생각을 드러낼 때 평가가 갈리는 흐름으로 봅니다. 말보다 결과물로 보여 주면 장점이 됩니다.' },
-  식신: { title: '손에 익은 기술이 돈이 되는 해', body: '잘하는 일을 꾸준히 내놓을수록 쌓이는 흐름으로 봅니다. 새 분야보다 지금 기술을 상품처럼 다듬기 좋습니다.' },
+  식신: { title: '손에 익은 기술을 상품으로 다듬는 해', body: '잘하는 일을 꾸준히 내놓을수록 쌓이는 흐름으로 봅니다. 새 분야보다 지금 하던 일에서 시작하기 좋습니다.' },
   겁재: { title: '사람이 모이고 경쟁도 붙는 해', body: '함께할 사람과 경쟁자가 같이 늘어나는 흐름으로 봅니다. 혼자 결정하기보다 조건을 글로 정리해 두면 편합니다.' },
   비견: { title: '내 이름으로 서는 연습을 하는 해', body: '남의 판보다 내 판을 만들고 싶은 마음이 커지는 흐름으로 봅니다. 작게 독립해 보는 실험이 잘 맞습니다.' },
   정인: { title: '배우고 자격을 쌓아 문이 열리는 해', body: '공부·자격·추천처럼 나를 증명하는 것들이 도움이 되는 흐름으로 봅니다. 서두르기보다 준비가 곧 기회가 됩니다.' },
@@ -89,7 +89,7 @@ const CONCERN_LINE = {
     peer: '첫 취업은 같은 목표를 가진 사람들과 정보를 나눌 때 빨라집니다. 스터디나 커뮤니티를 활용하세요.',
     output: '첫 취업은 작은 결과물이라도 직접 만든 것이 있을 때 유리합니다. 프로젝트 하나를 끝까지 완성하세요.',
     wealth: '첫 취업은 조건이 분명한 곳부터 넓게 지원해 보는 것이 좋습니다. 지원 목록을 숫자로 관리하세요.',
-    power: '첫 취업은 공채·공식 채용처럼 정해진 길에서 결과가 나오기 쉬운 해로 봅니다.',
+    power: '첫 취업은 공채·공식 채용처럼 정해진 길에 힘을 싣기 좋은 해로 봅니다.',
     resource: '첫 취업은 자격증·교육 이수가 문을 열어 주는 해로 봅니다. 하나를 골라 끝내세요.',
   },
 };
@@ -119,6 +119,18 @@ const hasBatchim = (word) => {
 };
 const josa = (word, withB, withoutB) => word + (hasBatchim(word) ? withB : withoutB);
 
+/** 오행 한 줄. 넷이 똑같이 적으면 "넷이 적다"가 아니라 "하나가 많다"로 말하고 습관은 하나만 고르게 한다 */
+function elementTip(counts) {
+  const min = Math.min(...counts.map(([, n]) => n));
+  const weak = counts.filter(([, n]) => n === min).map(([e]) => e);
+  const tips = weak.map((e) => ELEMENT_TIP[e]).join(', ');
+  if (weak.length >= 4) {
+    const strong = counts.find(([, n]) => n > min)[0];
+    return `오행 중 ${strong} 기운이 많은 편이고 나머지 네 기운은 비슷해서, ${YEAR}년에는 ${tips} 중 끌리는 것 하나만 습관으로 더해도 좋습니다.`;
+  }
+  return `오행 중 ${weak.join('·')} 기운이 적은 편이라, ${YEAR}년에는 ${josa(tips, '을', '를')} 습관으로 더하면 균형에 도움이 됩니다.`;
+}
+
 /** 2027년 12달(입춘~이듬해 소한)의 월주와 일간 기준 십신 */
 export function months2027(dayStem) {
   const terms = solarTermsOf(YEAR);
@@ -147,10 +159,6 @@ export function careerReading(birth, opts = {}) {
   const theme = SEUN_STEM[y.stemTenGod];
   const group = GROUP[y.stemTenGod];
 
-  const counts = Object.entries(s.elements);
-  const min = Math.min(...counts.map(([, n]) => n));
-  const weak = counts.filter(([, n]) => n === min).map(([e]) => e);
-
   const months = months2027(dayStem).map((m) => {
     const fit = MONTH_FIT[concern][m.group];
     return { ...m, fit, fitLabel: FIT_LABEL[fit] };
@@ -170,7 +178,7 @@ export function careerReading(birth, opts = {}) {
       CONCERN_LINE[concern][group],
     ],
     lifeLine: SEUN_BRANCH[y.branchTenGod],
-    tip: `오행 중 ${weak.join('·')} 기운이 적은 편이라, 올해는 ${josa(weak.map((e) => ELEMENT_TIP[e]).join(', '), '을', '를')} 습관으로 더하면 균형에 도움이 됩니다.`,
+    tip: elementTip(Object.entries(s.elements)),
     // 무료판은 "움직이기 좋은 달" 개수와 첫 달만 보여 주고, 12달 풀이는 유료판
     teaser: {
       bestCount: best.length,
@@ -188,6 +196,6 @@ export function shareCard(reading) {
     title: '2027 이직·부업운 한 장',
     line1: `${reading.dayMaster.label} · ${reading.concernLabel}`,
     line2: SEUN_STEM[reading.seun.stemTenGod].title,
-    line3: reading.teaser.bestCount ? `움직이기 좋은 달 ${reading.teaser.bestCount}개` : '올해는 준비가 곧 기회',
+    line3: reading.teaser.bestCount ? `움직이기 좋은 달 ${reading.teaser.bestCount}개` : '2027년은 준비가 곧 기회',
   };
 }

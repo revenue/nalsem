@@ -196,3 +196,14 @@ test("표본 구분: 생년월일 값은 매개변수에 없고, 표본 여부�
   assert.match(ui, /render\(R\.careerReading\(birth, \{ concern \}\), conv && conv\.label, isSample\(birth, \$\("sj-date"\)\.defaultValue\)\)/);
   assert.equal((ui.match(/[^.\w]track\(/g) || []).length, 1, "모든 이벤트가 trackShown을 거친다");
 });
+
+test("풀이 문장: 2026년 12월에 읽어도 맞는 연도, 넷을 모두 '적은 편'이라 하지 않음, 수입·취업 결과 단정 없음", () => {
+  for (const concern of ["move", "side", "promote", "first"]) for (let d = 1; d <= 10; d += 1) {
+    const r = careerReading({ year: 1995, month: 3, day: d, hour: 9 }, { concern });
+    const text = [r.headline, ...r.free, r.lifeLine, r.tip, ...Object.values(shareCard(r))].join(" ");
+    assert.doesNotMatch(text, /올해|돈이 되는 해|결과가 나오기 쉬운/, `${concern} ${d}`);
+  }
+  assert.doesNotMatch(careerReading({ year: 1969, month: 3, day: 2 }).tip, /적은 편/);
+  assert.doesNotMatch(ui, /올해/, "결과 화면 문구");
+  assert.match(ui, /m\.start\.year === 2027 \? "" : `\$\{m\.start\.year\}년 `/, "소한 달은 2028년으로 표시");
+});
