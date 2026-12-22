@@ -37,8 +37,8 @@ export const MIN_PEOPLE = 1, MAX_PEOPLE = 20, MAX_HOUSES = 3;
 export const EXAMPLE = { people: 6, houses: 1, groups: GROUPS.map((g) => g.id) };
 
 const int = (v, def) => {
-  const n = Number(String(v ?? "").replace(/[^0-9]/g, ""));
-  return String(v ?? "").replace(/[^0-9]/g, "") === "" || !Number.isFinite(n) ? def : Math.trunc(n);
+  const n = parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")); // "4.5"를 45로 읽지 않게 소수점은 살려 읽고 버린다
+  return Number.isFinite(n) ? Math.trunc(n) : def;
 };
 /** 100원 단위 반올림 */
 export const round100 = (n) => Math.round(n / 100) * 100;

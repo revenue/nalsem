@@ -67,3 +67,14 @@ test("빌드된 /seollal-gift-2027/: FAQ 구조화 데이터는 질문형, 제�
   assert.ok(!text.includes("쿠팡") && !text.includes("파트너스") && !text.includes("준비물 둘러보기"));
   for (const q of faq) assert.match(q.name, /[?？]$/);
 });
+
+test("소수점: 1인 7.5만 원은 75만 원이 아니라 7.5만 원, 5.5만 원은 상한 5만 원 초과", async () => {
+  const G = await import("../docs/assets/seolgift-calc.js");
+  const run = (count, amount) => G.giftBudget({ rows: { boss: { count, amount } }, gov: { boss: true }, kind: { boss: "other" }, date: "2027-01-20" });
+  assert.deepEqual([run("2", "7.5").rows[0].amount, run("2", "7.5").total], [7.5, 15]);
+  assert.equal(run("3", "0.1").total, 0.3);
+  assert.equal(run("1", "5.5").overs.length, 1);
+  assert.equal(run("1", "5").overs.length, 0);
+  assert.equal(run("2.5", "1,00").total, 200);
+  assert.equal(G.formatManwon(22.5), "22.5만 원");
+});

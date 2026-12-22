@@ -60,7 +60,7 @@
   });
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-aff-link]");
-    if (a) N.track("affiliate_click", { calculator: "seollal", item_id: a.dataset.affId, network: a.dataset.affNet });
+    if (a) N.track("affiliate_click", { calculator: "seollal-2027", item_id: a.dataset.affId, network: a.dataset.affNet });
   });
   render(false);
 })();

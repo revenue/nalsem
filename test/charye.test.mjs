@@ -91,3 +91,10 @@ test("빌드된 /charye-cost/: FAQ 구조화 데이터에는 실제 질문만, �
   }
   for (const slug of ["new-year-greeting", "folk-holidays-2027", "calendar-2027", "holidays"]) assert.ok(readFileSync(`docs/${slug}/index.html`, "utf8").includes('href="/charye-cost/"'), `${slug} → /charye-cost/`);
 });
+
+test("소수점: 인원 4.5를 45(→20명)로 읽지 않는다", async () => {
+  const C = await import("../docs/assets/charye-calc.js");
+  assert.equal(C.charyeCost({ people: "4.5" }).people, 4);
+  assert.equal(C.charyeCost({ people: "" }).people, 4);
+  assert.equal(C.charyeCost({ people: "100" }).people, 20);
+});

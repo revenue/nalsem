@@ -71,3 +71,16 @@ test("2027 달력: 종이 달력 쿠팡 묶음에 탁상·벽걸이·다이어�
   assert.ok(box.includes('href="https://link.coupang.com/a/jEzHY4JlyC"'));
   assert.ok(box.indexOf("쿠팡 파트너스 활동의 일환") < box.indexOf("jEzHY4JlyC"));
 });
+
+test("휴대폰에서 광고 줄·칸 어디를 눌러도 링크가 눌린다 (글자만 21~26px이던 결함)", () => {
+  const css = readFileSync("docs/assets/site.css", "utf8");
+  assert.match(css, /\.wd-aff-list li, \.kp-pick td\.kp-p \{ position: relative; \}/);
+  assert.match(css, /\.wd-aff-list li > a::after, \.kp-pick td\.kp-p > \.kp-buy::after \{ content: ""; position: absolute; inset: 0; \}/);
+  // 덮는 영역이 하나뿐이도록 줄·칸마다 링크는 하나여야 한다
+  const files = readdirSync("docs").filter((d) => { try { return statSync(join("docs", d, "index.html")).isFile(); } catch { return false; } });
+  for (const d of files) {
+    const h = readFileSync(join("docs", d, "index.html"), "utf8");
+    for (const ul of h.match(/<ul class="wd-aff-list">[\s\S]*?<\/ul>/g) || []) for (const li of ul.match(/<li>[\s\S]*?<\/li>/g) || []) assert.equal((li.match(/<a /g) || []).length, 1, `${d}: ${li.slice(0, 80)}`);
+    for (const td of h.match(/<td class="kp-p">[\s\S]*?<\/td>/g) || []) assert.equal((td.match(/<a /g) || []).length, 1, `${d}: ${td.slice(0, 80)}`);
+  }
+});

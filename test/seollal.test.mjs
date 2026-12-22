@@ -1,6 +1,7 @@
 // 설 연휴 계산 검증: 공표된 설날 날짜(한국천문연구원 음양력)와 대체공휴일, 연차 붙이기 손계산과 대조. `npm test`
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { seolLadder, seolBase, SUMMARY } from "../src/calculators/seollal.mjs";
 
 const iso = (t) => t.toISOString().slice(0, 10);
@@ -36,4 +37,14 @@ test("사다리는 연차가 늘수록 더 길다", () => {
 
 test("정월대보름 2027-02-21", () => {
   assert.equal(iso(seolBase(2027).boreum), "2027-02-21");
+});
+
+test("설 연휴 쿠팡 클릭 이름은 계산 이벤트와 같은 쪽 이름(seollal-2027)이다", () => {
+  const js = readFileSync("docs/assets/seollal-ui.js", "utf8");
+  assert.match(js, /"affiliate_click", \{ calculator: "seollal-2027"/);
+  assert.doesNotMatch(js, /calculator: "seollal"/);
+});
+
+test("일정표 7칸은 좁은 화면(320px)에서 글자 폭만큼 늘어나지 않는다", () => {
+  assert.match(readFileSync("docs/seollal-2027/index.html", "utf8"), /\.sl-strip\{[^}]*repeat\(7,minmax\(0,1fr\)\)/);
 });

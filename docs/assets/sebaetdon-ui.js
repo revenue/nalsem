@@ -12,7 +12,7 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const M = C.formatManwon;
-  const val = (id) => String($(id).value).replace(/[^0-9]/g, "");
+  const val = (id) => String($(id).value).replace(/[^0-9.]/g, "");
   const segVal = () => ($("sb-level").querySelector('[aria-pressed="true"]') || {}).dataset?.v || C.DEFAULT_LEVEL;
   const setSeg = (v2) => $("sb-level").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v2)));
   $("sb-level").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(b.dataset.v); schedule(); });

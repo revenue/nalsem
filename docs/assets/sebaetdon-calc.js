@@ -67,13 +67,14 @@ export const emptyKids = () => ({ preschool: 0, elementaryLow: 0, elementaryHigh
 export const levelLabel = (level) => (LEVELS.find((o) => o.value === level) || LEVELS[1]).label;
 export const kidAmount = (group, level) => KID_AMOUNTS[group][level];
 
-const clampInt = (v, max) => {
-  const n = typeof v === "string" ? Number(v.replace(/[^0-9]/g, "")) : v;
+// 소수점은 살려 읽는다("12.5"를 125로 읽지 않게). 인원·예산은 버림, 교통·선물비는 반올림.
+const clampInt = (v, max, round = Math.trunc) => {
+  const n = typeof v === "string" ? parseFloat(v.replace(/[^0-9.]/g, "")) : v;
   if (typeof n !== "number" || !Number.isFinite(n)) return 0;
-  return Math.min(max, Math.max(0, Math.trunc(n)));
+  return Math.min(max, Math.max(0, round(n)));
 };
 /** 선택 입력(만 원): 1 이상이면 그 값(최대 9,999), 0·빈 값은 넣지 않음(null) */
-export const normalizeManwon = (v) => { const n = clampInt(v, MAX_MANWON); return n > 0 ? n : null; };
+export const normalizeManwon = (v, round) => { const n = clampInt(v, MAX_MANWON, round); return n > 0 ? n : null; };
 
 export function clampInputs(raw) {
   const kids = emptyKids();
@@ -83,8 +84,8 @@ export function clampInputs(raw) {
     adults: clampInt(raw.adults, MAX_ADULTS),
     level: LEVELS.some((o) => o.value === raw.level) ? raw.level : DEFAULT_LEVEL,
     budget: normalizeManwon(raw.budget),
-    travel: normalizeManwon(raw.travel),
-    gifts: normalizeManwon(raw.gifts),
+    travel: normalizeManwon(raw.travel, Math.round),
+    gifts: normalizeManwon(raw.gifts, Math.round),
   };
 }
 

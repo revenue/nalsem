@@ -33,7 +33,7 @@ export const SUMMARY = { base: base && { range: range(base), total: base.total }
 const CSS = `<style>
 #sl .seg{display:flex;flex-wrap:wrap;max-width:100%}
 #sl .seg button{padding:0 12px;flex:1 0 auto}
-.sl-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0 4px}
+.sl-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 4px}
 .sl-d{border-radius:10px;padding:6px 2px;text-align:center;font-size:13px;line-height:1.3;background:rgba(127,140,160,.08)}
 .sl-d b{display:block;font-size:15px}
 .sl-d small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden}

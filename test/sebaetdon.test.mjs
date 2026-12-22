@@ -2,6 +2,7 @@
 // 기대값: 토스 미니앱 '설날 세뱃돈 계산기'의 시험(toss-miniapp apps/sebaetdon/src/lib/calc.test.ts·dday.test.ts)과 같은 사례 + 손계산.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { sebaetdon, fitBudget, billsForEnvelope, countBills, budgetMessage, daysUntilSeollal, ddayLabel, KID_AMOUNTS, ADULT_AMOUNTS, AGE_GROUPS, LEVELS, EXAMPLE, clampInputs, envelopeCount } from "../docs/assets/sebaetdon-calc.js";
 
 const kids = (k = {}) => ({ preschool: 0, elementaryLow: 0, elementaryHigh: 0, middle: 0, high: 0, college: 0, ...k });
@@ -188,4 +189,11 @@ test("나이대별 범위 보기: 보도 범위와 알뜰·보통·넉넉, 보�
   const qs = faq.mainEntity.map((e) => e.name);
   assert.ok(qs.includes("초등학생 세뱃돈은 얼마가 적당한가요?"));
   assert.ok(!faq.mainEntity.some((e) => /쿠팡|수수료/.test(e.acceptedAnswer.text)), "FAQ에 제휴 문구 없음");
+});
+
+test("소수점: 12.5를 125로 읽지 않는다 (인원·예산은 버림, 교통·선물비는 반올림)", async () => {
+  const S = await import("../docs/assets/sebaetdon-calc.js");
+  const r = S.sebaetdon({ kids: { middle: "1.5" }, adults: "2.9", level: "normal", budget: "4.9", travel: "12.5", gifts: "1,000" });
+  assert.deepEqual([r.kidsCount, r.adults, r.inputs.budget, r.travel, r.gifts], [1, 2, 4, 13, 1000]);
+  assert.doesNotMatch(readFileSync("docs/assets/sebaetdon-ui.js", "utf8"), /value\)\.replace\(\/\[\^0-9\]/, "화면에서 소수점을 먼저 지우면 안 된다");
 });

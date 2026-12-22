@@ -40,9 +40,16 @@ export const EXAMPLE = {
 };
 
 const clampInt = (v, max) => {
-  const n = typeof v === "string" ? Number(v.replace(/[^0-9]/g, "")) : v;
+  const n = typeof v === "string" ? parseFloat(v.replace(/[^0-9.]/g, "")) : v;
   if (typeof n !== "number" || !Number.isFinite(n)) return 0;
   return Math.min(max, Math.max(0, Math.trunc(n)));
+};
+
+const round1 = (n) => Math.round(n * 10) / 10;
+/** 1인 금액(만 원): 7.5처럼 천 원 단위까지 받는다 */
+const clampAmount = (v) => {
+  const n = typeof v === "string" ? parseFloat(v.replace(/[^0-9.]/g, "")) : v;
+  return typeof n === "number" && Number.isFinite(n) ? round1(Math.min(MAX_AMOUNT, Math.max(0, n))) : 0;
 };
 
 /** YYYY-MM-DD 가 2027 설 선물 기간 안인지 */
@@ -55,7 +62,7 @@ export function clampInputs(raw = {}) {
   const rows = {}, gov = {}, kind = {};
   for (const r of ROLES) {
     const x = (raw.rows || {})[r.id] || {};
-    rows[r.id] = { count: clampInt(x.count, MAX_COUNT), amount: clampInt(x.amount, MAX_AMOUNT) };
+    rows[r.id] = { count: clampInt(x.count, MAX_COUNT), amount: clampAmount(x.amount) };
     if (r.gov) {
       gov[r.id] = Boolean((raw.gov || {})[r.id]);
       kind[r.id] = (raw.kind || {})[r.id] === "other" ? "other" : "agri";
@@ -68,7 +75,7 @@ export function giftBudget(raw) {
   const x = clampInputs(raw);
   const rows = ROLES.filter((r) => x.rows[r.id].count > 0).map((r) => {
     const { count, amount } = x.rows[r.id];
-    const row = { id: r.id, label: r.label, unit: r.unit, count, amount, subtotal: count * amount };
+    const row = { id: r.id, label: r.label, unit: r.unit, count, amount, subtotal: round1(count * amount) };
     if (r.gov && x.gov[r.id]) {
       const limit = giftLimit(x.kind[r.id], x.date);
       row.gov = { kind: x.kind[r.id], limit, over: amount > limit };
@@ -76,7 +83,7 @@ export function giftBudget(raw) {
     return row;
   });
   if (!rows.length) return { error: "선물할 사람 수를 한 칸 이상 넣어 주세요." };
-  const total = rows.reduce((s, r) => s + r.subtotal, 0);
+  const total = round1(rows.reduce((s, r) => s + r.subtotal, 0));
   const people = rows.reduce((s, r) => s + r.count, 0);
   return { rows, total, people, inPeriod: inHolidayPeriod(x.date), overs: rows.filter((r) => r.gov && r.gov.over) };
 }
