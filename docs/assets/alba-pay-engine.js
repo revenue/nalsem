@@ -283,7 +283,7 @@ export function dayMetrics(rec) {
     const bs = bs0 < inM ? bs0 + 1440 : bs0;
     breakNight = nightOverlap(bs, bs + breakMin);
   }
-  const nightMin = Math.max(0, nightOverlap(inM, outM) - breakNight);
+  const nightMin = Math.min(workedMin, Math.max(0, nightOverlap(inM, outM) - breakNight)); // 야간은 실근로를 넘을 수 없다(2026-12-22)
   const holiday = !!rec.holiday;
   return {
     workedMin,
