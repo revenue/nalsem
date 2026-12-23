@@ -293,6 +293,11 @@ t("기한이 지난 뒤에는 정기신고·1월 25일까지 납부라고 안내
   assert.ok(S.notice(r, 25).due.includes("25일 남음"));
 });
 
+t("화면: 계산을 누르면 세액이 고정 머리띠에 가리지 않게 결과 위 여백을 둔다", () => {
+  const u = readFileSync("docs/assets/simple-vat-ui.js", "utf8");
+  assert.ok(Number((u.match(/out\.style\.scrollMarginTop = "(\d+)px"/) || [])[1]) >= 90);
+});
+
 // ── 5. 빌드된 페이지 (npm test 는 빌드 뒤에 실행) ──
 t("페이지: 고지 문구·구조화 데이터·사이트맵·홈 연결, 제휴 대가 문구 위치, 대리처럼 보이는 표현 없음", () => {
   const h = readFileSync("docs/simple-vat/index.html", "utf8");

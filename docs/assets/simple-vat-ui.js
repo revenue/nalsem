@@ -7,6 +7,7 @@
   const form = $("vf"), out = $("result");
   if (!form || !out || !window.SVAT) return;
   const S = window.SVAT, MAX = 3;
+  out.style.scrollMarginTop = "96px"; // 휴대폰에서 계산을 누르면 고정 머리띠가 세액을 가리지 않게
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const W = S.wonStr, MAN = S.man;
   const DISC = "참고용 추정입니다. 최종 세액은 홈택스 신고서 화면에서 확인하세요. 날셈은 세무 상담이나 신고 대리를 하지 않습니다.";
