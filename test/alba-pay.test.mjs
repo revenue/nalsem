@@ -150,3 +150,13 @@ test("엔진 사본이 본부 원본과 같은지 (본부 저장소가 옆에 �
   if (!existsSync(hq)) return t.skip("본부 원본 없음");
   assert.equal(readFileSync(new URL("../docs/assets/alba-pay-engine.js", import.meta.url), "utf8"), readFileSync(hq, "utf8"));
 });
+
+test("판매 중인 급여대장 v1과 '같은 엔진'이라고 쓰지 않는다 (2026-12-23: 그만둔 주 주휴·일 단위 초과 가산이 다름, v2.1로 바꾼 뒤 지우기)", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const p of ["alba-pay", "insurance", "juhyu-pay", "severance"]) {
+    const html = readFileSync(new URL(`../docs/${p}/index.html`, import.meta.url), "utf8");
+    assert.ok(!/급여대장 엑셀과 같은 엔진/.test(html), p);
+  }
+  const alba = readFileSync(new URL("../docs/alba-pay/index.html", import.meta.url), "utf8");
+  assert.match(alba, /일요일 전에 그만둔 주에도 주휴수당을 넣고/);
+});
