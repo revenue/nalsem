@@ -1,6 +1,30 @@
 /* 날셈 규격·수량 엔진 (전역 SZ): 캠핑 전력, 벽지·페인트 양, TV 크기. 순수 계산. */
 (function (global) {
   "use strict";
+  // 입력칸 글자 → 숫자 -----------------------------------------------------
+  // 전각 숫자·쉼표·단위("360cm", "1시간 30분")를 읽는다. 빈칸은 null, 음수·범위(2~3)·모르는 글자처럼 뜻이 분명하지 않으면 NaN.
+  const UNIT = {
+    m: { "": 1, m: 1, 미터: 1, cm: 0.01, 센티: 0.01, 센티미터: 0.01, mm: 0.001, 밀리: 0.001, 밀리미터: 0.001 },
+    cm: { "": 1, m: 100, 미터: 100, cm: 1, 센티: 1, 센티미터: 1, mm: 0.1, 밀리: 0.1, 밀리미터: 0.1 },
+    w: { "": 1, w: 1, 와트: 1, kw: 1000 }, v: { "": 1, v: 1, 볼트: 1 }, pct: { "": 1, "%": 1, 퍼센트: 1, 프로: 1 },
+    h: { "": 1, 시간: 1, h: 1, 분: 1 / 60 }, m2: { "": 1, m2: 1, 제곱미터: 1 }, n: { "": 1, 개: 1, 회: 1, 번: 1 },
+    Wh: { "": 1, wh: 1, kwh: 1000 }, mAh: { "": 1, mah: 1 }, Ah: { "": 1, ah: 1 },
+  };
+  const NUM = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d*)?|\\d+\\.?\\d*|\\.\\d+)", num = (t) => Number(t.replace(/,/g, "")), fix = (x) => Math.round(x * 1e9) / 1e9;
+  function read(text, kind) {
+    let s = String(text ?? "").normalize("NFKC").trim().toLowerCase();
+    if (!s) return null;
+    if (/[\d.,]\s+[\d.,]/.test(s)) return NaN; // "3 6"
+    s = s.replace(/\s+/g, "");
+    let m;
+    if (kind === "h" && (m = s.match(/^(\d+):([0-5]\d)$/) || s.match(/^(\d+)시간([0-5]?\d)분$/))) return +m[1] + m[2] / 60;
+    if ((kind === "m" || kind === "cm") && (m = s.match(/^(\d+)(?:m|미터)(\d{1,2}(?:\.\d+)?)(?:cm|센티|센티미터)$/))) return fix((+m[1] + m[2] / 100) * UNIT[kind].m);
+    if (/^(mAh|Ah|Wh)$/.test(kind) && (m = s.match(/^(\d+(?:\.\d+)?)만(\D*)$/))) s = fix(m[1] * 10000) + m[2]; // "2만mAh"
+    m = s.match(new RegExp(`^${NUM}(\\D*)$`)) || (kind === "m2" && s.match(new RegExp(`^${NUM}(m2)$`)));
+    if (!m || !Object.hasOwn(UNIT[kind], m[2])) return NaN;
+    const v = fix(num(m[1]) * UNIT[kind][m[2]]);
+    return kind === "n" && !Number.isInteger(v) ? NaN : v;
+  }
   // 캠핑 전력 ------------------------------------------------------------
   const toWh = (v, u, volt = 3.7) => (u === "mAh" ? (v * volt) / 1000 : u === "Ah" ? v * volt : v);
   /** items: [{ w, hours, qty, duty(%) , ac: bool }]  eff: AC·DC 효율(%), reserve: 남길 비율(%), cold: 추울 때 줄어드는 비율(%) */
@@ -30,8 +54,8 @@
   const CANS = [18, 10, 4, 1];
   function cans(liters) { // 남는 양이 가장 적은 조합(같으면 통 수가 적은 쪽)
     const L = Math.max(0.1, liters); let best = null;
-    for (let a = 0; a <= Math.ceil(L / 18); a++) for (let b = 0; b <= Math.ceil(L / 10); b++) for (let c = 0; c <= Math.ceil(L / 4); c++) {
-      const rest = L - a * 18 - b * 10 - c * 4, d = Math.max(0, Math.ceil(rest - 1e-9));
+    for (let a = 0; a <= Math.ceil(L / 18); a++) for (let b = 0; b <= Math.ceil(L / 10); b++) for (let R = L - a * 18 - b * 10, c = Math.max(0, Math.ceil((R - 3 - 1e-9) / 4)); c <= Math.max(0, Math.ceil(R / 4)); c++) {
+      const rest = R - c * 4, d = Math.max(0, Math.ceil(rest - 1e-9));
       if (d > 3) continue;
       const sum = a * 18 + b * 10 + c * 4 + d, n = a + b + c + d;
       if (!best || sum < best.sum || (sum === best.sum && n < best.n)) best = { sum, n, list: [[18, a], [10, b], [4, c], [1, d]].filter((x) => x[1]) };
@@ -53,5 +77,5 @@
     const near = (t) => fit.reduce((b, s) => (b === null || Math.abs(s - t) < Math.abs(b - t) ? s : b), null);
     return { lo, hi, rec: inBand.length ? inBand : fit.length ? [near((lo + hi) / 2)] : [], inBand: inBand.length > 0, rows: SIZES.map((s) => ({ s, ...tvSize(s), far: tvDist(s, 30), nearD: tvDist(s, 40), fits: !maxW || tvSize(s).w <= maxW })) };
   }
-  global.SZ = { toWh, power, ROLLS, wallpaper, paint, cans, roomArea, tv, tvSize, tvDist, tvInch, SIZES };
+  global.SZ = { read, toWh, power, ROLLS, wallpaper, paint, cans, roomArea, tv, tvSize, tvDist, tvInch, SIZES };
 })(typeof window !== "undefined" ? window : globalThis);
