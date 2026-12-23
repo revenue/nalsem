@@ -211,7 +211,7 @@ t("운영시간: 평일 09:00~17:59는 안내 없음, 08:59·18:00은 닫힘", (
 });
 t("운영시간: 닫힌 안내는 알림·점검 공지·끝난 것이 아님을 알린다", () => {
   const x = hrs("2026-12-22T23:30:00");
-  for (const w of ["닫혀 있는 시간", "평일 09:00~18:00", "운영시간이 아닙니다", "점검 공지", "사업이 끝났다는 뜻은 아닙니다", "2026-12-22 확인"]) assert.ok(x.includes(w), w);
+  for (const w of ["닫혀 있는 시간", "평일 09:00~18:00", "운영시간이 아닙니다", "점검 공지", "사업이 끝났다는 뜻은 아닙니다", `${K.HOURS.checked} 확인`]) assert.ok(x.includes(w), w);
   assert.ok(!x.includes("공휴일"));
 });
 t("운영시간: 금요일 밤·토·일은 월요일로 건너뛴다", () => {
@@ -221,16 +221,16 @@ t("운영시간: 금요일 밤·토·일은 월요일로 건너뛴다", () => {
   }
   assert.ok(hrs("2026-12-18T20:00:00").includes("12월 21일(월) 09:00")); // 공휴일이 끼지 않은 금요일 밤
 });
-t("운영시간: 성탄절은 건너뛰되 쉰다고 단정하지 않는다", () => {
+t("운영시간: 성탄절은 쉬는 날로 알리고 건너뛴다(한전 안내: 주말 및 공휴일 미운영)", () => {
   const eve = hrs("2026-12-24T20:00:00"), am = hrs("2026-12-25T08:00:00"), day = hrs("2026-12-25T12:00:00");
   for (const x of [eve, am, day]) {
     assert.ok(x.includes("12월 28일(월) 09:00"), x);
-    assert.ok(x.includes("12월 25일(금)은 공휴일(성탄절)") && x.includes("확인하지 못했습니다"), x);
+    assert.ok(x.includes("12월 25일(금)은 공휴일(성탄절)이라 열지 않습니다") && !x.includes("확인하지 못했습니다"), x);
   }
   assert.ok(eve.includes("닫혀 있는 시간입니다"));
-  assert.ok(!day.includes("닫혀 있는 시간입니다") && day.includes("닫혀 있을 수 있습니다"));
+  assert.ok(!day.includes("닫혀 있는 시간입니다") && day.includes("쉬는 날입니다"));
   const line = K.noticeText(K.NOTICE).lines[0];
-  assert.ok(!line.includes("공휴일 쉼") && line.includes("확인하지 못했습니다"));
+  assert.ok(line.includes("공휴일인 12월 25일은 열지 않습니다") && !line.includes("확인하지 못했습니다"));
 });
 t("운영시간: 12-31 17:59까지 열림, 18:00부터는 다음에 연다고 하지 않는다", () => {
   assert.ok(hrs("2026-12-30T19:00:00").includes("12월 31일(목) 09:00"));
