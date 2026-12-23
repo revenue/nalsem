@@ -8,8 +8,6 @@
   if (!form || !out || !window.SVAT) return;
   const S = window.SVAT, MAX = 3;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const num = (el) => { if (!el) return 0; const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? v : 0; };
-  const won = (el) => Math.round(num(el) * 10000); // 만 원 → 원
   const W = S.wonStr, MAN = S.man;
   const DISC = "참고용 추정입니다. 최종 세액은 홈택스 신고서 화면에서 확인하세요. 날셈은 세무 상담이나 신고 대리를 하지 않습니다.";
 
@@ -35,29 +33,35 @@
   box.addEventListener("click", (e) => { const rm = e.target.closest("[data-remove]"); if (rm && box.children.length > 1) { rm.closest(".sv-row").remove(); renumber(); schedule(); } });
 
   function read() {
+    const bad = []; // 숫자로 읽지 못한 칸
+    const get = (el, name, fn) => { const v = fn(el.value); if (Number.isNaN(v)) bad.push(`${name} '${el.value.trim()}'`); return v; };
+    const won = (el, name) => get(el, name, (v) => S.parse(v)); // 만 원 칸 → 원
+    const sales = [...box.children].map((n, i) => ({ ind: n.querySelector('[data-k="ind"]').value, el: n.querySelector('[data-k="sales"]'), i }))
+      .map((x) => ({ ind: x.ind, blank: !x.el.value.trim(), sales: won(x.el, box.children.length > 1 ? `업종 ${x.i + 1} 매출` : "2026년 매출") }));
     return {
-      rows: [...box.children].map((n) => ({ ind: n.querySelector('[data-k="ind"]').value, sales: won(n.querySelector('[data-k="sales"]')) })).filter((r) => r.sales > 0),
+      bad,
+      zero: sales.some((r) => !r.blank) && sales.every((r) => r.sales === 0),
+      rows: sales.filter((r) => r.sales > 0).map(({ ind, sales }) => ({ ind, sales })),
       open: $("sv-open").value,
-      card: won($("sv-card")),
-      purchase: won($("sv-buy")),
-      prepaid: won($("sv-pre")),
-      einv: Math.floor(num($("sv-einv"))),
+      card: won($("sv-card"), "카드·현금영수증 매출"),
+      purchase: won($("sv-buy"), "매입"),
+      prepaid: won($("sv-pre"), "7월에 낸 부가세"),
+      einv: get($("sv-einv"), "전자세금계산서 건수", S.parseCount),
       efile: $("sv-efile").checked,
       prevOver: $("sv-prev").checked,
-      stock: Math.floor(num($("sv-stock"))),
+      stock: $("sv-open").value === "switch" ? get($("sv-stock"), "재고납부세액", (v) => S.parse(v, 1)) : 0,
     };
   }
 
   const line = (k, why, v, cls = "") => `<div${cls ? ` class="${cls}"` : ""}><span class="k">${esc(k)}${why ? `<small class="kp-why">${esc(why)}</small>` : ""}</span><span class="v">${v}</span></div>`;
 
   function render(h, r) {
-    const days = S.daysLeft(new Date());
-    const due = days >= 0 ? `신고 기한 2027년 1월 25일(월)${days > 0 ? `, ${days}일 남음` : ", 오늘까지"}` : "2027년 1월 25일 기한이 지났습니다. 기한 후 신고는 홈택스에서 확인하세요";
+    const nt = S.notice(r, S.daysLeft(new Date()));
     const hero = r.exempt && r.stock
-      ? `<div class="result-hero"><div class="k">2026년분 1월 부가세: 납부면제, 재고납부세액만 냄</div><div class="v">약 ${W(r.payable)}<small>신고하고 재고납부세액 납부</small></div></div>`
+      ? `<div class="result-hero"><div class="k">2026년분 1월 부가세: 납부면제, 재고납부세액만 냄</div><div class="v">약 ${W(r.payable)}<small>${nt.late ? nt.file : "신고하고 재고납부세액 납부"}</small></div></div>`
       : r.exempt
-      ? `<div class="result-hero"><div class="k">2026년분 1월 부가세: 납부면제</div><div class="v accent">0원<small>신고는 해야 합니다</small></div></div>`
-      : `<div class="result-hero"><div class="k">2026년분 1월 부가세 예상 납부세액</div><div class="v ${r.payable ? "" : "accent"}">${r.payable ? "약 " + W(r.payable) : "0원"}<small>${r.payable ? "신고하고 납부" : "공제로 0원, 신고는 해야 합니다"}</small></div></div>`;
+      ? `<div class="result-hero"><div class="k">2026년분 1월 부가세: 납부면제</div><div class="v accent">0원<small>${nt.file}</small></div></div>`
+      : `<div class="result-hero"><div class="k">2026년분 1월 부가세 예상 납부세액</div><div class="v ${r.payable ? "" : "accent"}">${r.payable ? "약 " + W(r.payable) : "0원"}<small>${r.payable ? nt.file : "공제로 0원, " + nt.file}</small></div></div>`;
     const stats = `<div class="stats cols-3 sv-stats">
       <div class="stat"><div class="k">${r.switched ? "2026년 7~12월 매출" : "2026년 매출"} (부가세 포함)</div><div class="v">${MAN(r.sales)}</div></div>
       <div class="stat"><div class="k">${r.switched ? "12개월 환산 (7~12월 6개월)" : r.months < 12 ? `12개월 환산 (${r.months}개월 영업)` : "면제 판정 매출"}</div><div class="v">${MAN(r.annual)}</div></div>
@@ -78,10 +82,11 @@
     if (r.exempt && r.switched) steps.push(line("납부면제 적용", `12개월 환산 매출 ${W(r.annual)} < 48,000,000원`, "0원"));
     else if (r.exempt) steps.push(line("납부면제 적용", `${r.months < 12 ? "12개월 환산 매출" : "매출"} ${W(r.annual)} < 48,000,000원`, "0원"));
     if (r.stock) steps.push(line("재고납부세액", r.exempt ? "세무서 통지 금액, 납부면제여도 냅니다" : "세무서 통지 금액", "+" + W(r.stock)));
-    steps.push(line("1월에 낼 세금", "", `<b>${W(r.payable)}</b>`));
+    steps.push(line(nt.payLabel, "", `<b>${W(r.payable)}</b>`));
     const calcHtml = `<h3 class="tx-h">계산 과정</h3><div class="kv">${steps.join("")}</div>`;
 
-    const warn = [due + "."];
+    const warn = [nt.due + "."];
+    if (nt.penalty) warn.push(nt.penalty);
     warn.push(r.exempt ? "납부면제여도 신고서는 내야 합니다. 홈택스 신고 화면에서 매출을 넣으면 면제가 반영되는지 확인하세요." : "카드 매출과 매입은 홈택스에서 불러온 금액이 기준입니다. 넣은 금액과 다르면 세액도 달라집니다.");
     if (r.warn.includes("annualized")) warn.push(`2026년 ${13 - r.months}월 개업으로 보고 ${r.months}개월 매출 ${MAN(r.sales)}을 12개월 ${MAN(r.annual)}으로 환산해 판정했습니다. 세금 자체는 실제 매출로 계산합니다.`);
     if (r.warn.includes("switch")) {
@@ -91,7 +96,9 @@
     if (r.warn.includes("card-over-sales")) warn.push("카드·현금영수증 매출이 전체 매출보다 큽니다. 매출에는 카드 매출까지 모두 넣어야 합니다.");
     if (r.warn.includes("over-simple")) warn.push("12개월 기준 매출이 1억 400만 원 이상이라 2027년 7월 1일부터 일반과세자로 바뀝니다(관할 세무서 통지). 일반과세자는 1월·7월 두 번 신고합니다.");
     if (r.warn.includes("invoice-next")) warn.push("2026년 매출(신규는 12개월 환산)이 4,800만 원 이상이라 2027년 7월 1일부터 영수증 대신 세금계산서를 발급하는 간이과세자가 됩니다.");
-    if (r.warn.includes("rent-over")) warn.push("부동산임대업은 연 매출이 4,800만 원 이상이면 간이과세를 받을 수 없어 2027년 7월 1일부터 일반과세자로 바뀝니다.");
+    if (r.warn.includes("invoice-keep")) warn.push("2026년 매출도 4,800만 원 이상이라 2027년 7월 1일 뒤에도 세금계산서를 발급하는 간이과세자로 이어집니다.");
+    if (r.warn.includes("switch-next")) warn.push("2027년 7월부터 간이과세가 이어지는지는 2026년 1~12월 전체 매출(부가세 포함)이 1억 400만 원(부동산임대업은 임대 매출 4,800만 원) 미만인지로 정해집니다(부가가치세법 제61조·제62조). 여기 넣은 7~12월 매출만으로는 판정하지 않습니다.");
+    if (r.warn.includes("rent-over")) warn.push("부동산임대업은 임대 매출(신규는 12개월 환산)이 4,800만 원 이상이면 간이과세를 받을 수 없어 2027년 7월 1일부터 일반과세자로 바뀝니다.");
     if (r.warn.includes("card-not-eligible")) warn.push("2025년 매출이 4,800만 원 이상인 간이과세자는 소매·음식점·숙박·미용·여객운송처럼 주로 소비자를 상대하는 업종만 카드 매출 공제를 받습니다. 고른 업종이 소비자 대상이라면 공제를 받을 수 있으니 홈택스 신고 화면의 공제액을 확인하세요.");
     if (r.warn.includes("card-check")) warn.push("2025년 매출이 4,800만 원 이상이면 카드 매출 공제는 주로 소비자를 상대하는 업종만 받습니다. 사업자에게 주로 파는 업종이면 공제가 빠질 수 있습니다.");
     if (r.warn.includes("einv-not-eligible")) warn.push("2026년에 개업했거나 2025년 매출이 4,800만 원 미만이면 영수증 발급 간이과세자라 전자세금계산서 발급 공제를 받지 않습니다.");
@@ -101,12 +108,12 @@
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 
     const hometax = `<details class="tx-fold"><summary>홈택스 신고 순서</summary><div class="tx-fold-body"><ol class="tx-ul">
-      <li>홈택스나 손택스 앱에 로그인합니다.</li>
-      <li>세금신고 → 부가가치세 신고 → 간이과세자 정기신고(확정)로 들어갑니다(메뉴 이름은 바뀔 수 있습니다).</li>
+      <li><a href="https://www.hometax.go.kr" rel="noopener" target="_blank">홈택스</a>나 손택스 앱에 로그인합니다.</li>
+      <li>${nt.menu}</li>
       <li>사업자 정보와 업종을 확인하고, 카드·현금영수증 매출은 불러오기, 현금 매출은 직접 넣습니다.</li>
       <li>매입 세금계산서와 사업용 카드 내역을 불러와 매입 공제를 채웁니다.</li>
       <li>공제와 납부할 세액이 위 계산과 비슷한지 보고 신고서를 제출합니다. 접수증을 저장하세요.</li>
-      <li>${r.payable ? `${W(r.payable)} 안팎의 세금을 1월 25일까지 납부합니다.` : "낼 세금이 없으면 신고서 제출로 끝납니다."}</li>
+      <li>${nt.pay}</li>
     </ol></div></details>`;
     const may = `<details class="tx-fold"><summary>5월 종합소득세 준비</summary><div class="tx-fold-body"><ul class="tx-ul">
       <li>2026년 사업소득은 2027년 5월 1~31일에 종합소득세로 신고합니다. 직장인은 근로소득과 합쳐 신고합니다.</li>
@@ -123,6 +130,8 @@
   function run() {
     const h = read();
     out.hidden = false;
+    if (h.bad.length) { out.innerHTML = `<p class="note">금액을 정확히 읽지 못한 칸이 있어 계산하지 않았습니다: <b>${esc(h.bad.join(", "))}</b>. 만 원 단위 숫자(3000)나 '3천만 원'처럼 넣어 주세요. 원 단위로 넣었다면 뒤에 '원'을 붙이면 됩니다(30,000,000원).</p>`; return; }
+    if (h.zero) { out.innerHTML = `<p class="note">2026년 매출이 0원이면 납부면제라 낼 부가세가 없습니다${h.stock ? `(통지받은 재고납부세액 ${W(h.stock)}은 냅니다)` : ""}. 매출이 없어도 <b>신고는 해야 합니다</b>. ${esc(S.notice({ exempt: true, payable: h.stock }, S.daysLeft(new Date())).due)}. 신고는 <a href="https://www.hometax.go.kr" rel="noopener" target="_blank">홈택스</a>에서 직접 합니다.</p>`; return; }
     if (!h.rows.length) { out.innerHTML = `<p class="note">업종을 고르고 2026년 매출을 넣으면 바로 계산합니다. 4,800만 원 미만이면 납부면제입니다.</p>`; return; }
     const r = S.calc(h);
     if (r.error) { out.innerHTML = `<p class="note">입력값을 다시 확인해 주세요.</p>`; return; }

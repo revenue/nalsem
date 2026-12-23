@@ -247,6 +247,52 @@ t("표기", () => {
   assert.equal(S.man(48000000), "4,800만 원");
 });
 
+// ── 4-1. 입력 읽기·안내 문구 (2026-12-23 점검에서 나온 결함) ──
+t("입력: 전각 숫자·'3천만'·'1억 400만'·원 단위를 다른 값으로 읽지 않는다", () => {
+  for (const [s, v] of [["", 0], ["0", 0], ["3000", 30000000], ["3,000", 30000000], ["３０００", 30000000], ["3000.5", 30005000], ["3천만", 30000000], ["3천만 원", 30000000], ["3천", 30000000],
+    ["3천5백만원", 35000000], ["4,800만원", 48000000], ["4799.9999", 47999999], ["1억", 100000000], ["1.2억", 120000000], ["1억400만", 104000000], ["1억 400만 원", 104000000], ["1억400", 104000000],
+    ["30,000,000원", 30000000], ["₩30,000,000", 30000000], ["3만5천원", 35000], ["12억", 1200000000], ["99999", 999990000]]) assert.equal(S.parse(s), v, s);
+  assert.equal(S.parse("120,000", 1), 120000);
+  assert.equal(S.parse("12만원", 1), 120000);
+  assert.equal(S.parse("１２００００원", 1), 120000);
+  assert.equal(S.parseCount("３０건"), 30);
+});
+t("입력: 음수·범위·붙은 두 숫자·글자·단위가 불분명한 큰 수는 계산하지 않는다", () => {
+  for (const s of ["-3000", "−3000", "3000~4000", "3000 4000", "abc", "3,5", "1.2.3", "30000000", "약 3000"]) assert.ok(Number.isNaN(S.parse(s)), s);
+  assert.ok(Number.isNaN(S.parseCount("-3")));
+  assert.ok(Number.isNaN(S.parseCount("1.5")));
+});
+t("표기: 4,799.99만 원을 '4,800만 원'으로 올려 보이지 않는다", () => {
+  assert.equal(S.man(47999900), "4,799.9만 원");
+  assert.equal(S.man(450), "450원");
+});
+t("부동산임대업 4,800만 기준은 임대 매출만 본다 (법 제61조①3호)", () => {
+  const r = S.calc({ rows: [{ ind: "retail", sales: 4000 * M }, { ind: "rent", sales: 1000 * M }] });
+  assert.ok(!r.warn.includes("rent-over") && r.warn.includes("invoice-next"));
+  assert.ok(S.calc({ rows: [{ ind: "retail", sales: 1000 * M }, { ind: "rent", sales: 4800 * M }] }).warn.includes("rent-over"));
+  assert.ok(S.calc({ open: 7, rows: [{ ind: "rent", sales: 2400 * M }] }).warn.includes("rent-over"));
+});
+t("전환자: 다음 해 과세유형을 7~12월 환산 매출로 단정하지 않는다 (법 제62조①)", () => {
+  const r = S.calc({ open: "switch", rows: [{ ind: "food", sales: 6000 * M }] }); // 환산 1억 2천만이지만 1~12월 합계는 모름
+  assert.equal(r.overSimple, false);
+  assert.ok(r.warn.includes("switch-next") && !r.warn.includes("invoice-next"));
+  assert.equal(S.calc({ open: "switch", rows: [{ ind: "food", sales: 10400 * M }] }).overSimple, true);
+});
+t("2025년에 이미 4,800만 이상이면 '세금계산서 발급자로 바뀐다'고 하지 않는다 (법 제36조의2①)", () => {
+  const w = S.calc({ rows: [{ ind: "food", sales: 6000 * M }], prevOver: true }).warn;
+  assert.ok(w.includes("invoice-keep") && !w.includes("invoice-next"));
+});
+t("기한이 지난 뒤에는 정기신고·1월 25일까지 납부라고 안내하지 않는다", () => {
+  const r = S.calc({ rows: [{ ind: "food", sales: 6000 * M }] }), ex = S.calc({ rows: [{ ind: "food", sales: 3000 * M }] });
+  for (const x of [r, ex]) {
+    const b = S.notice(x, -1), all = Object.values(b).join(" ");
+    assert.ok(b.late && all.includes("기한 후 신고") && !all.includes("정기신고") && !all.includes("1월 25일까지") && !all.includes("1월에 낼"));
+  }
+  assert.ok(S.notice(r, -1).penalty.includes("20%") && S.notice(ex, -1).penalty.includes("붙지 않습니다"));
+  assert.ok(S.notice(r, 0).due.includes("오늘까지") && S.notice(r, 0).pay.includes("1월 25일까지") && S.notice(r, 0).penalty === "");
+  assert.ok(S.notice(r, 25).due.includes("25일 남음"));
+});
+
 // ── 5. 빌드된 페이지 (npm test 는 빌드 뒤에 실행) ──
 t("페이지: 고지 문구·구조화 데이터·사이트맵·홈 연결, 제휴 대가 문구 위치, 대리처럼 보이는 표현 없음", () => {
   const h = readFileSync("docs/simple-vat/index.html", "utf8");
@@ -266,6 +312,7 @@ t("페이지: 고지 문구·구조화 데이터·사이트맵·홈 연결, 제�
   assert.ok(h.includes('value="switch"') && h.includes('id="sv-stock"') && h.includes("2026년 7월에 간이과세자로 바뀌었다면?"), "7월 전환자 선택지·재고납부세액 칸·설명 카드");
   assert.ok(readFileSync("docs/sitemap.xml", "utf8").includes("https://nalsem.suik.me/simple-vat/"), "사이트맵");
   assert.ok(readFileSync("docs/llms.txt", "utf8").includes("https://nalsem.suik.me/simple-vat/"), "llms.txt");
+  assert.ok(h.includes("매출이 0원</b>이어도") && h.includes("20일 안") && h.includes("국회 재정경제기획위원회가 2026년 11월 30일 의결") && !h.includes("1.2%로 하는 안"), "무실적·늦은 등록·2027년 카드 공제 안내");
   const home = readFileSync("docs/index.html", "utf8");
   assert.ok(home.includes('id="biz"') && home.includes('href="/simple-vat/"'), "홈 사업자 세금 분류");
 });
