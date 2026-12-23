@@ -38,7 +38,7 @@ function init() {
     // 375px에서 잘리지 않게 3칸: 대상 | 1인 × 인원 | 합계
     const body = rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${r.perPerson}만×${r.count}명</td><td>${M(r.subtotal)}</td></tr>`).join("")
       + (adults ? `<tr><td>부모님·어른</td><td>${adultPer}만×${adults}분</td><td>${M(adultPer * adults)}</td></tr>` : "");
-    return body ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>대상</th><th>1인×인원</th><th>합계</th></tr></thead><tbody>${body}</tbody></table></div>` : "";
+    return body ? `<div class="tbl-wrap"><table class="tbl tx-tbl"><thead><tr><th>대상</th><th>1인×인원</th><th>합계</th></tr></thead><tbody>${body}</tbody></table></div>` : "";
   };
   const billsLine = (b) => `5만 원권 <b>${b.fiveMan}장</b>, 1만 원권 <b>${b.oneMan}장</b>`;
 
@@ -76,15 +76,19 @@ function init() {
     if (!r.kidsCount) warn.push("세뱃돈 줄 아이를 넣으면 나이대별 금액과 예산 맞추기가 함께 나와요.");
     html += `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
     html += `<p class="note">토스 앱에서도 같은 계산을 할 수 있어요. 토스에서 '설날 세뱃돈 계산기'를 검색하세요.</p>`;
-    out.innerHTML = html;
+    show(html);
   }
+
+  // 입력칸을 떠날 때도 change가 와서 다시 계산한다. 내용이 같으면 그대로 둬야 방금 누른 버튼의 '링크 복사됨'이 지워지지 않는다.
+  let shown = "";
+  const show = (html) => { if (html !== shown) { shown = html; out.innerHTML = html; } };
 
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
     const r = C.sebaetdon(read());
     out.hidden = false;
-    if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
+    if (r.error) { show(`<p class="note">${esc(r.error)}</p>`); return; }
     render(r);
     if (N && count) N.bump(out);
   }

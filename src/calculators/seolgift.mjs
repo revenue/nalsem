@@ -31,10 +31,10 @@ const AFF = pickCard({
   note: "가격과 재고는 쿠팡에서 수시로 바뀝니다. 날셈은 상품을 팔거나 추천 순위를 매기지 않습니다.",
 });
 
-const num = (id, unit, label) => `<div class="ymd" style="grid-template-columns:1fr"><div class="unit" data-unit="${unit}"><input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${label}"></div></div>`;
+const num = (id, unit, label, mode = "numeric") => `<div class="ymd" style="grid-template-columns:1fr"><div class="unit" data-unit="${unit}"><input id="${id}" type="text" inputmode="${mode}" autocomplete="off" placeholder="0" aria-label="${label}"></div></div>`;
 const roleRow = (r) => `<fieldset class="tx-group"><legend>${r.label}</legend><div class="form-row cols-2">
     <div class="field"><label for="sg-${r.id}-n">인원</label>${num(`sg-${r.id}-n`, r.unit, `${r.label} 인원`)}</div>
-    <div class="field"><label for="sg-${r.id}-a">1인 금액</label>${num(`sg-${r.id}-a`, "만 원", `${r.label} 1인 금액`)}</div>
+    <div class="field"><label for="sg-${r.id}-a">1인 금액</label>${num(`sg-${r.id}-a`, "만 원", `${r.label} 1인 금액`, "decimal")}</div>
   </div>${r.gov ? `<div class="form-row cols-2"><label><input type="checkbox" id="sg-${r.id}-gov"> 받는 사람이 공무원·교사·언론인 등</label><div class="field"><label for="sg-${r.id}-kind">선물 종류</label><select id="sg-${r.id}-kind">${KINDS.map((k) => `<option value="${k.value}">${k.label}</option>`).join("")}</select></div></div>` : ""}</fieldset>`;
 const FORM = `<form id="sgf" autocomplete="off" novalidate>
   <p class="note">2027 설날은 2월 7일(일)이에요. 가격 기준일 ${BASE_DATE}.</p>

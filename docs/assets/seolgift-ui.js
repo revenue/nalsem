@@ -35,7 +35,7 @@ function init() {
   const h3 = (t) => `<h3 class="tx-h">${t}</h3>`;
   function render(r) {
     let html = `<div class="result-hero"><div class="k">설 선물·용돈 합계 (${r.people}명)</div><div class="v accent">${M(r.total)}</div></div>` + N.familyButton(C.shareText(r));
-    html += h3("받는 사람별") + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>받는 사람</th><th>인원</th><th>1인 금액</th><th>소계</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td>${x.count}${esc(x.unit)}</td><td>${M(x.amount)}</td><td>${M(x.subtotal)}</td></tr>`).join("")}</tbody></table></div>`;
+    html += h3("받는 사람별") + `<div class="tbl-wrap"><table class="tbl tx-tbl"><thead><tr><th>받는 사람</th><th>인원</th><th>1인 금액</th><th>소계</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td>${x.count}${esc(x.unit)}</td><td>${M(x.amount)}</td><td>${M(x.subtotal)}</td></tr>`).join("")}</tbody></table></div>`;
     const gov = r.rows.filter((x) => x.gov);
     if (gov.length) {
       html += h3("공무원·교사·언론인 등에게 주는 선물") + `<ul class="tx-ul">${gov.map((x) => `<li>${esc(x.label)}: ${x.gov.kind === "agri" ? "농수산물·가공품" : "그 밖의 물건"} 상한 <b>${M(x.gov.limit)}</b>${x.gov.over ? ` → <b>1인 ${M(x.amount)}은 상한을 넘어요.</b>` : " 안이에요."}</li>`).join("")}</ul>`;
@@ -43,15 +43,19 @@ function init() {
     }
     html += h3("설 지출 전체로 보기") + `<p>세뱃돈·귀성 교통비·차례상까지 합치려면 <a href="/sebaetdon/">2027 설 세뱃돈 계산기</a>의 '차례·선물비' 칸에 이 합계를 넣고, 장보기 비용은 <a href="/charye-cost/">2027 설 차례상 비용 계산기</a>로 따로 보세요.</p>`;
     html += `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul><li>입력한 금액을 더한 값이에요. 받는 사람별 '적정 금액'은 정해진 답이 없어요.</li><li>법 위반 여부는 직무 관련성 등 사정에 따라 달라요. 애매하면 받는 분 소속 기관에 확인하세요.</li></ul></div>`;
-    out.innerHTML = html;
+    show(html);
   }
+
+  // 입력칸을 떠날 때도 change가 와서 다시 계산한다. 내용이 같으면 그대로 둬야 방금 누른 버튼의 '링크 복사됨'이 지워지지 않는다.
+  let shown = "";
+  const show = (html) => { if (html !== shown) { shown = html; out.innerHTML = html; } };
 
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
     const r = C.giftBudget(read());
     out.hidden = false;
-    if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
+    if (r.error) { show(`<p class="note">${esc(r.error)}</p>`); return; }
     render(r);
     if (N && count) N.bump(out);
   }

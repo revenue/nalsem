@@ -34,7 +34,7 @@ function init() {
     let html = `<div class="result-hero"><div class="k">차례상 장보기 추정 (${esc(who)})</div><div class="v accent">${W(r.market)}<small>전통시장 기준 · 대형마트는 ${W(r.mart)}</small></div></div>`;
     html += `<div class="stats cols-3"><div class="stat"><div class="k">전통시장</div><div class="v">${W(r.market)}</div></div><div class="stat"><div class="k">대형마트</div><div class="v">${W(r.mart)}</div></div><div class="stat"><div class="k">품목군마다 싼 곳</div><div class="v">${W(r.mix)}</div></div></div>`;
     html += `<p>${cheap}</p>` + N.familyButton(C.shareText(r));
-    html += h3("품목군별 금액") + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>품목군</th><th>전통시장</th><th>대형마트</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td>${W(x.market)}</td><td>${W(x.mart)}</td></tr>`).join("")}</tbody></table></div>`;
+    html += h3("품목군별 금액") + `<div class="tbl-wrap"><table class="tbl tx-tbl"><thead><tr><th>품목군</th><th>전통시장</th><th>대형마트</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td>${W(x.market)}</td><td>${W(x.mart)}</td></tr>`).join("")}</tbody></table></div>`;
     const man = C.toManwonCeil(r.market);
     html += h3("설 지출 전체로 보기") + `<p>세뱃돈·부모님 용돈·귀성 교통비까지 합치려면 <a href="/sebaetdon/">2027 설 세뱃돈 계산기</a>의 '차례·선물비' 칸에 <b>${man}만 원</b>(전통시장 기준)을 넣으세요. 연휴에 연차를 붙일 계획이면 <a href="/holiday-leave/">연차 황금연휴 계산기</a>도 같이 보세요.</p>`;
     const warn = [
@@ -43,15 +43,19 @@ function init() {
     ];
     if (r.people !== C.SURVEY.basePeople) warn.push("차례상은 인원이 늘어도 품목 수가 그대로인 경우가 많아, 인원이 많을수록 실제보다 크게 나올 수 있어요.");
     html += `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
-    out.innerHTML = html;
+    show(html);
   }
+
+  // 입력칸을 떠날 때도 change가 와서 다시 계산한다. 내용이 같으면 그대로 둬야 방금 누른 버튼의 '링크 복사됨'이 지워지지 않는다.
+  let shown = "";
+  const show = (html) => { if (html !== shown) { shown = html; out.innerHTML = html; } };
 
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
     const r = C.charyeCost(read());
     out.hidden = false;
-    if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
+    if (r.error) { show(`<p class="note">${esc(r.error)}</p>`); return; }
     render(r);
     if (N && count) N.bump(out);
   }
