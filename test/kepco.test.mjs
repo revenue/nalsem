@@ -294,5 +294,27 @@ t("쿠팡 링크에 클릭 표시가 있고 affiliate_click 은 입력값을 보
   assert.deepEqual(keys, ["calculator", "item_id", "network"]);
 });
 
+// ── 9. 입력 해석 (2026-12-23): 글자를 지우고 숫자만 읽어 다른 금액으로 계산하던 것 ──
+t("입력: 전각 숫자·쉼표·'만원'·'원'을 붙인 금액을 바르게 읽는다", () => {
+  for (const [s, v] of [["", 0], ["0", 0], ["0원", 0], ["150", 1500000], ["１５０", 1500000], ["150.5", 1505000], ["150만", 1500000], ["150 만원", 1500000], ["1백50만", 1500000], ["1,500,000원", 1500000], ["₩1,500,000", 1500000],
+    ["50만 9천원", 509000], ["９９만 ９천", 999000], ["150만 9,000원", 1509000], ["89,000원", 89000], ["10만원", 100000], ["1억 5천만", 150000000], ["1,500", 15000000], ["9999", 99990000]]) assert.equal(K.parse(s), v, s);
+});
+t("입력: 음수·범위·글자·단위가 불분명한 수는 읽지 않는다", () => {
+  for (const s of ["-150", "−150", "100~150", "150-200", "100 150", "1500000", "1,500,000", "300000", "89000", "10000", "150원", "5천", "150만 5", "약 150만원", "백오십만", "abc", "원", "만원", "15,00", "1.500.000"]) assert.ok(Number.isNaN(K.parse(s)), `${s} → ${K.parse(s)}`);
+});
+t("입력 → 지원금: 30만 원 밥솥은 9만 원, 이미 받은 5만 5천 원은 남은 한도 24만 5천 원", () => {
+  const go = (price, prior) => K.calc({ typeId: "basic", prior: K.parse(prior), rows: [{ item: "rice", grade: 1, dateOk: "yes", price: K.parse(price) }] });
+  assert.equal(go("300,000원", "").total, 90000);
+  assert.equal(go("300,000원", "").net, 210000);
+  assert.equal(go("150", "5만 5천원").total, 245000);
+});
+t("화면: 못 읽은 칸은 이름과 함께 알리고 계산하지 않으며, 가격이 빈 제품은 뺐다고 알린다", () => {
+  const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
+  assert.ok(!ui.includes('replace(/[^0-9.]/g, "")'), "숫자만 남기던 옛 읽기");
+  assert.ok(ui.includes("K.parse(el.value)") && ui.includes("금액을 정확히 읽지 못한 칸"));
+  assert.ok(ui.indexOf("if (h.bad.length)") > 0 && ui.indexOf("if (h.bad.length)") < ui.indexOf("K.calc(h)"));
+  assert.ok(ui.includes("구매 가격이 없어 계산에서 뺐습니다"));
+});
+
 console.log(`kepco: ${n}개 통과${failed ? `, ${failed}개 실패` : ""}`);
 if (failed) process.exit(1);

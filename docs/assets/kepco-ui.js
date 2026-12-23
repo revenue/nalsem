@@ -8,7 +8,14 @@
   if (!form || !out || !window.KEPCO) return;
   const K = window.KEPCO, MAX = 4;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const won = (el) => { if (!el) return 0; const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? Math.round(v * 10000) : 0; };
+  // 만 원 칸 → 원. 못 읽은 칸은 이름과 값을 bad 에 모으고, 그때는 계산하지 않는다(다른 금액으로 바꿔 읽지 않는다)
+  let bad = [];
+  const won = (el, name) => {
+    const v = K.parse(el.value), no = Number.isNaN(v);
+    el.closest(".field").classList.toggle("is-error", no);
+    if (no) bad.push(`${name} '${el.value.trim()}'`);
+    return no ? 0 : v;
+  };
   const links = () => window.KEPCO_LINKS || {};
   // 품목별 시즌 안내 (미세먼지 계절관리제 7차 2025-12~2026-03 기준, 8차 계획 미발표 2026-11-26)
   const SEASON = { purifier: "정부는 해마다 12월~이듬해 3월을 미세먼지 계절관리제 기간으로 운영합니다." };
@@ -66,14 +73,13 @@
   box.addEventListener("change", (e) => { if (e.target.matches('[data-k="item"]')) sync(e.target.closest(".kp-row")); });
 
   function read() {
-    return {
-      typeId: $("kp-type").value,
-      prior: won($("kp-prior")),
-      rows: [...box.children].map((n) => {
-        const q = (k) => n.querySelector(`[data-k="${k}"]`);
-        return { item: q("item").value, grade: parseInt(q("grade").value, 10), dateOk: q("date").value, price: won(q("price")) };
-      }).filter((r) => r.price > 0),
-    };
+    bad = [];
+    const prior = won($("kp-prior"), "이미 받은 지원금");
+    const all = [...box.children].map((n, i) => {
+      const q = (k) => n.querySelector(`[data-k="${k}"]`);
+      return { name: `제품 ${i + 1}`, item: q("item").value, grade: parseInt(q("grade").value, 10), dateOk: q("date").value, price: won(q("price"), `제품 ${i + 1} 구매 가격`) };
+    });
+    return { typeId: $("kp-type").value, prior, rows: all.filter((r) => r.price > 0), blank: all.filter((r) => !r.price).map((r) => r.name), bad };
   }
 
   const REASON = {
@@ -106,6 +112,7 @@
     const notice = closed ? null : K.noticeText(K.NOTICE);
     const kind = K.TYPES.find((t) => t.id === h.typeId);
     if (notice && kind && kind.rate === 15) warn.push(notice.rate15);
+    if (h.blank.length) warn.push(`${h.blank.join(", ")}: 구매 가격이 없어 계산에서 뺐습니다. 가격을 넣으면 함께 계산합니다.`);
     if (closed) warn.push(...closed.lines.slice(0, 2)); // 나머지는 위쪽 상자에 있다
     if (!closed && r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
     if (!closed && r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
@@ -124,6 +131,7 @@
   function run() {
     const h = read(), closed = applyStatus();
     out.hidden = false;
+    if (h.bad.length) { out.innerHTML = `<p class="note">금액을 정확히 읽지 못한 칸이 있어 계산하지 않았습니다: <b>${esc(h.bad.join(", "))}</b>. 만 원 단위 숫자(150)나 '150만 원'처럼 넣어 주세요. 원 단위로 넣었다면 뒤에 '원'을 붙이면 됩니다(1,500,000원).</p>`; return; }
     if (!h.typeId) { out.innerHTML = `<p class="note">복지할인 유형을 고르고 제품 가격을 넣으면 ${closed ? `${K.YEAR}년 기준 참고 금액을 보여 줍니다. ${esc(closed.title)}.` : "바로 계산합니다."}</p>`; return; }
     if (!h.rows.length) { out.innerHTML = closed ? `<p class="note">${esc(closed.title)}. 제품 가격을 넣으면 ${K.YEAR}년 기준 참고 금액을 보여 줍니다.</p>` : `<p class="note">살 제품의 가격을 넣으면 바로 계산합니다. 지금 남은 한도는 <b>${K.man(Math.max(0, K.LIMIT - h.prior))}</b>입니다.</p>`; return; }
     const r = K.calc(h);

@@ -197,5 +197,38 @@
   const man = (won) => { if (!won) return "0원"; const v = won / 10000; return (Math.round(v * 10) / 10).toLocaleString("ko-KR") + "만 원"; };
   const wonStr = (won) => won.toLocaleString("ko-KR") + "원";
 
-  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, HOURS, hoursText, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr };
+  // 입력칸 글자(만 원 칸) → 원. 간이과세 계산기(simple-vat.js parse)와 같은 규칙에 가전 가격에 맞는 확인을 더했다.
+  // 전각 숫자·쉼표·"150만원"·"50만 9천원"·"1,500,000원"을 읽는다. 빈칸은 0. 음수·범위·글자처럼 뜻이 분명하지 않으면 NaN.
+  // 단위 없이 1만(= 1억 원) 이상이면 원 단위로 넣은 값(1500000, 89000)일 수 있고, "150원"이나 만 없는 "5천"도 뜻이 갈려 NaN 으로 두고 되묻는다.
+  const UNSURE = 10000;
+  function parse(value) {
+    let s = String(value == null ? "" : value).normalize("NFKC").trim();
+    if (!s) return 0;
+    if (/\d\s+\d/.test(s)) return NaN;
+    s = s.replace(/\s/g, "");
+    let asWon = false;
+    if (/^[₩\\]/.test(s)) { asWon = true; s = s.slice(1); }
+    if (/원$/.test(s)) { asWon = true; s = s.slice(0, -1); }
+    if (s.includes(",")) { if (/\d,(?!\d{3}(?!\d))|(^|\D),|\.\d*,|\d{4,},/.test(s)) return NaN; s = s.replace(/,/g, ""); }
+    const m = s.match(/^(?:([^억만]+)억)?(?:([^억만]+)만)?([^억만]*)$/);
+    if (!s || !m) return NaN;
+    const eok = chunk(m[1]), man = chunk(m[2]), rest = chunk(m[3]);
+    if ([eok, man, rest].some(Number.isNaN)) return NaN;
+    if (m[1] || m[2]) {
+      if (m[2] && !asWon && rest > 0 && rest < 1000) return NaN; // "150만 5"
+      return fl(eok * 1e8 + man * 1e4 + rest * (asWon || m[2] ? 1 : 1e4) + 1e-4);
+    }
+    if (asWon) return rest > 0 && rest < 1000 ? NaN : fl(rest);
+    return rest >= UNSURE || s.includes("천") ? NaN : fl(rest * 1e4 + 1e-4);
+  }
+  // "3천5백", "400", "1.2" → 수. 없으면 0, 못 읽으면 NaN
+  function chunk(t) {
+    if (!t) return 0;
+    const m = t.match(/^(?:(\d+(?:\.\d+)?)?천)?(?:(\d+(?:\.\d+)?)?백)?(?:(\d+(?:\.\d+)?)?십)?(\d+\.?\d*|\.\d+)?$/);
+    if (!m) return NaN;
+    const has = (c) => t.includes(c);
+    return (has("천") ? Number(m[1] || 1) * 1000 : 0) + (has("백") ? Number(m[2] || 1) * 100 : 0) + (has("십") ? Number(m[3] || 1) * 10 : 0) + Number(m[4] || 0);
+  }
+
+  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, HOURS, hoursText, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr, parse };
 })(typeof window !== "undefined" ? window : globalThis);
