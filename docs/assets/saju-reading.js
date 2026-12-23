@@ -131,6 +131,13 @@ function elementTip(counts) {
   return `오행 중 ${weak.join('·')} 기운이 적은 편이라, ${YEAR}년에는 ${josa(tips, '을', '를')} 습관으로 더하면 균형에 도움이 됩니다.`;
 }
 
+/** 한국 날짜로 본 오늘 {year, month, day} (기기 시간대와 상관없음) */
+export function todayKst(now = new Date()) {
+  const d = new Date(now.getTime() + 9 * 3_600_000);
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+const ymd = (d) => d.year * 10000 + d.month * 100 + d.day;
+
 /** 2027년 12달(입춘~이듬해 소한)의 월주와 일간 기준 십신 */
 export function months2027(dayStem) {
   const terms = solarTermsOf(YEAR);
@@ -148,7 +155,8 @@ export function months2027(dayStem) {
 /**
  * 한 장 풀이.
  * @param {object} birth 양력 {year, month, day, hour?, minute?}
- * @param {object} [opts] {concern: 'move'|'side'|'promote'|'first', gender?: 'male'|'female'}
+ * @param {object} [opts] {concern: 'move'|'side'|'promote'|'first', gender?: 'male'|'female', today?: {year, month, day}}
+ *   today(한국 날짜)를 넣으면 이미 끝난 달에 past를 붙이고, 권하는 첫 달을 아직 끝나지 않은 달에서 고른다
  */
 export function careerReading(birth, opts = {}) {
   const concern = CONCERNS[opts.concern] ? opts.concern : 'move';
@@ -159,11 +167,14 @@ export function careerReading(birth, opts = {}) {
   const theme = SEUN_STEM[y.stemTenGod];
   const group = GROUP[y.stemTenGod];
 
-  const months = months2027(dayStem).map((m) => {
+  const raw = months2027(dayStem);
+  const ends = [...raw.slice(1).map((m) => m.start), solarTermsOf(YEAR + 1).find((t) => t.name === '입춘')];
+  const months = raw.map((m, i) => {
     const fit = MONTH_FIT[concern][m.group];
-    return { ...m, fit, fitLabel: FIT_LABEL[fit] };
+    return { ...m, fit, fitLabel: FIT_LABEL[fit], past: Boolean(opts.today) && ymd(opts.today) >= ymd(ends[i]) };
   });
   const best = months.filter((m) => m.fit === 2);
+  const left = best.filter((m) => !m.past);
 
   return {
     concern,
@@ -182,7 +193,9 @@ export function careerReading(birth, opts = {}) {
     // 무료판은 "움직이기 좋은 달" 개수와 첫 달만 보여 주고, 12달 풀이는 유료판
     teaser: {
       bestCount: best.length,
-      firstBest: best[0] ? `${best[0].start.month}월 ${best[0].start.day}일(${best[0].jeol}) 무렵부터` : null,
+      bestLeft: left.length, // 아직 끝나지 않은 달만
+      firstBest: left[0] ? `${left[0].start.month}월 ${left[0].start.day}일(${left[0].jeol}) 무렵부터` : null,
+      firstBestOrder: left[0] ? left[0].order : null,
     },
     months,
     basis: '계산 기준: 양력 입력, 한국 표준시 변경 이력 반영, 지방시 동경 127도(약 −32분), 23시부터 다음 날 자시. 재미·참고용 풀이이며 결정은 본인 판단으로 하세요.',

@@ -193,7 +193,7 @@ test("표본 구분: 생년월일 값은 매개변수에 없고, 표본 여부�
   const ok = new Set(["concern", "sample_input", "has_time", "lunar_input", "vote"]);
   const all = [...statEvents("saju_reading_complete", { concern: "move", sample: false }, { has_time: 1, lunar_input: 0 }), ...statEvents("saju_price_vote", { concern: "move", sample: false }, { vote: "ok" })];
   for (const [, p] of all) for (const k of Object.keys(p)) assert.ok(ok.has(k), k);
-  assert.match(ui, /render\(R\.careerReading\(birth, \{ concern \}\), conv && conv\.label, isSample\(birth, \$\("sj-date"\)\.defaultValue\)\)/);
+  assert.match(ui, /render\(R\.careerReading\(birth, \{ concern, today: R\.todayKst\(\) \}\), conv && conv\.label, isSample\(birth, \$\("sj-date"\)\.defaultValue\)\)/);
   assert.equal((ui.match(/[^.\w]track\(/g) || []).length, 1, "모든 이벤트가 trackShown을 거친다");
 });
 
@@ -206,4 +206,29 @@ test("풀이 문장: 2026년 12월에 읽어도 맞는 연도, 넷을 모두 '�
   assert.doesNotMatch(careerReading({ year: 1969, month: 3, day: 2 }).tip, /적은 편/);
   assert.doesNotMatch(ui, /올해/, "결과 화면 문구");
   assert.match(ui, /m\.start\.year === 2027 \? "" : `\$\{m\.start\.year\}년 `/, "소한 달은 2028년으로 표시");
+});
+
+test("해가 지나도: 이미 끝난 달을 '첫 달'로 권하지 않고, 입춘 전과 첫 달에는 문구가 그대로다", async () => {
+  const { teaserText } = await stats();
+  const birth = { year: 1987, month: 7, day: 26 };
+  for (const concern of ["move", "side", "promote", "first"]) for (let d = 1; d <= 10; d += 1) {
+    const at = (today) => careerReading({ ...birth, day: d }, { concern, today });
+    const base = at(undefined);
+    for (const t of [{ year: 2026, month: 12, day: 27 }, { year: 2027, month: 1, day: 2 }, { year: 2027, month: 2, day: 5 }]) assert.equal(teaserText(at(t)), teaserText(base));
+    assert.match(teaserText(base), /움직이기 좋은 달은 <b>\d+개<\/b>예요\. 첫 달은 <b>/);
+    const r = at({ year: 2027, month: 3, day: 15 }), text = teaserText(r);
+    assert.doesNotMatch(text, /2월 4일\(입춘\)/, text);
+    if (base.months[0].fit === 2) assert.match(text, /이미 지난 달을 빼면 <b>\d+개<\/b>/, text);
+    assert.equal(r.months[r.teaser.firstBestOrder].past, false);
+  }
+  const end = teaserText(careerReading(birth, { concern: "move", today: { year: 2028, month: 2, day: 10 } }));
+  assert.match(end, /모두 지났어요/);
+  assert.doesNotMatch(end, /null|undefined/);
+});
+
+test("화면: 오늘 날짜(한국)를 풀이에 넘기고, 안내에 2027년을 '올해'라 쓰지 않는다", () => {
+  assert.match(ui, /R\.careerReading\(birth, \{ concern, today: R\.todayKst\(\) \}\)/);
+  const page = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  assert.doesNotMatch(page, /올해 일하는 흐름/);
+  assert.match(page, /이미 지난 달은 빼고/);
 });
