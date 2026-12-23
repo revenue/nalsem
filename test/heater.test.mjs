@@ -89,6 +89,37 @@ t("1kWh 더 쓸 때 드는 돈: 1구간 151원, 3구간 362원, 동계 1,000kWh 
   assert.equal(H.marginal(1200, 1), 845);
 });
 
+// ── 방문자 입력 읽기와 안내 (2026-12-23 결함 수정) ──
+t("입력 읽기: 전각 숫자·쉼표·단위", () => {
+  for (const [v, k, want] of [["\uFF13\uFF10\uFF10", "w", 300], ["1,500", "w", 1500], ["1500W", "w", 1500], ["1.5kW", "w", 1500], ["1.5 KW", "w", 1500], ["250kWh", "usual", 250], ["0.5", "hours", 0.5], [".5", "hours", 0.5], ["8시간", "hours", 8], ["8시간 30분", "hours", 8.5], ["8시간 반", "hours", 8.5], ["30분", "hours", 0.5], ["30일", "days", 30], ["50%", "duty", 50], ["", "w", 0], ["0", "duty", 0]]) assert.equal(H.parse(v, k), want, `${v} (${k})`);
+});
+t("입력 읽기: 음수·범위·글자는 다른 숫자로 바꾸지 않고 못 읽었다고 한다", () => {
+  for (const [v, k] of [["-300", "w"], ["−5", "hours"], ["8~10", "hours"], ["8-10", "hours"], ["1.2.3", "w"], ["모름", "usual"]]) assert.ok(Number.isNaN(H.parse(v, k)), `${v} → ${H.parse(v, k)}`);
+});
+t("범위를 넘은 시간·일수·비율은 계산에 쓴 값을 돌려준다", () => {
+  const r = H.calc({ month: 12, usual: 250, rows: [{ kind: "mat", w: 300, hours: 30, days: 40, duty: 150 }] });
+  assert.deepEqual([r.rows[0].hours, r.rows[0].days, r.rows[0].duty, r.rows[0].kwh], [24, 31, 100, 223.2]);
+  assert.equal(r.capped, true);
+  assert.equal(H.calc({ month: 12, usual: 250, rows: [{ kind: "mat", w: 300, hours: 24, days: 31, duty: 100 }] }).capped, false);
+});
+t("1구간→3구간: 기본요금은 200kWh와 400kWh에서 두 번 오른다", () => {
+  const s = H.tierNote(H.calc({ month: 12, usual: 150, rows: [{ kind: "heater", w: 1500, hours: 8, days: 30 }] }));
+  assert.ok(s.includes("200kWh를 넘으면 910원에서 1,600원") && s.includes("400kWh를 넘으면 1,600원에서 7,300원"), s);
+  assert.equal(H.tierNote(H.calc({ month: 12, usual: 250, rows: [{ kind: "mat", w: 300, hours: 8, days: 30 }] })), "");
+});
+t("구간 끝(200·400kWh)에서 1kWh 더 쓰면 기본요금까지 오른 금액을 말한다", () => {
+  // 201kWh: 1,600 + 24,214 + 1,809 + 1,005 = 28,628 → +2,863 +770 = 32,260. 200kWh 31,220원과 차이 1,040원
+  assert.ok(H.nextNote(200, 12).includes("약 1,040원"), H.nextNote(200, 12));
+  // 400kWh: 1,600+66,920+3,600+2,000=74,120→83,530 / 401kWh: 7,300+67,227+3,609+2,005=80,141→90,310, 차이 6,780원
+  assert.ok(H.nextNote(400, 12).includes("약 6,780원"), H.nextNote(400, 12));
+  assert.ok(H.nextNote(322, 12).includes("약 258원"));
+});
+t("결과의 쿠팡 묶음 이름은 실제 상품 종류와 같다 (라디에이터·가열식 가습기는 그 상품이 아님)", () => {
+  const ui = readFileSync("docs/assets/heater-ui.js", "utf8");
+  assert.ok(ui.includes('heater: "전기히터·온풍기"') && ui.includes('humid: "초음파 가습기"'));
+  assert.ok(!ui.includes("buyLinks(x.kind, x.label"));
+});
+
 // ── 쿠팡 링크 클릭 측정 (GA4 affiliate_click, 입력값 없음) ──
 t("쿠팡 링크에 클릭 표시가 있고 affiliate_click 은 입력값을 보내지 않는다", () => {
   const ui = readFileSync("docs/assets/heater-ui.js", "utf8");

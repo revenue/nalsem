@@ -57,18 +57,39 @@
     return { kwh, tier, base, energy, climate, fuel, charge, vat, fund, total, superKwh, bounds: [t1, t2] };
   }
 
+  // 입력칸 글자 → 숫자. 전각 숫자·쉼표·단위(W·kW·시간·분)를 읽는다. 빈칸은 0, 음수·범위(8~10)·글자처럼 뜻이 분명하지 않으면 NaN.
+  function parse(value, field) {
+    const s = String(value == null ? "" : value).normalize("NFKC").replace(/[,\s]/g, "").toLowerCase();
+    if (!s) return 0;
+    if (field === "hours") {
+      const m = s.match(/^(?:(\d+(?:\.\d+)?)시간)?(?:(\d+)분|(반))?$/);
+      if (m) return Number(m[1] || 0) + Number(m[2] || 0) / 60 + (m[3] ? 0.5 : 0);
+    }
+    const m = s.match(/^(\d+\.?\d*|\.\d+)(kwh|kw|w|와트|시간|일|%)?$/);
+    if (!m) return NaN;
+    return Number(m[1]) * (field === "w" && m[2] === "kw" ? 1000 : 1);
+  }
+
+  // 하루 24시간·한 달 31일·비율 100%를 넘는 입력은 그 값으로 줄인다. 화면에도 줄인 값을 보인다.
+  const LIMIT = { hours: 24, days: 31, duty: 100 };
+  function clampRow(r) {
+    const o = { ...r, duty: r.duty == null ? 100 : r.duty };
+    for (const k of Object.keys(LIMIT)) o[k] = Math.min(LIMIT[k], Math.max(0, Number(o[k]) || 0));
+    return o;
+  }
+
   // 기기 한 줄의 한 달 사용량(kWh, 소수 1자리). w: 와트, hours: 하루 사용 시간, days: 한 달 사용 일수, duty: 켜져 있는 비율(%)
   function kwhOf(r) {
-    const w = Math.max(0, Number(r.w) || 0), h = Math.min(24, Math.max(0, Number(r.hours) || 0));
-    const d = Math.min(31, Math.max(0, Number(r.days) || 0)), duty = Math.min(100, Math.max(0, r.duty == null ? 100 : Number(r.duty)));
-    return Math.round((w * h * d * duty) / 100 / 1000 * 10) / 10;
+    const w = Math.max(0, Number(r.w) || 0), c = clampRow(r);
+    return Math.round((w * c.hours * c.days * c.duty) / 100 / 1000 * 10) / 10;
   }
 
   // 평소 사용량 + 기기들 → 전후 요금, 기기별 몫(늘어난 요금을 사용량 비율로 나눔)
   function calc(input) {
     const month = Number(input.month) || 12;
     const usual = Math.max(0, Math.round(Number(input.usual) || 0));
-    const rows = (input.rows || []).map((r) => ({ ...r, kwh: kwhOf(r) })).filter((r) => r.kwh > 0);
+    const rows = (input.rows || []).map((r) => ({ ...clampRow(r), kwh: kwhOf(r) })).filter((r) => r.kwh > 0);
+    const capped = (input.rows || []).some((r) => Object.keys(LIMIT).some((k) => Number(r[k]) > LIMIT[k]));
     const added = Math.round(rows.reduce((s, r) => s + r.kwh, 0));
     const before = bill(usual, month), after = bill(usual + added, month);
     const diff = after.total - before.total;
@@ -79,7 +100,7 @@
       left -= share;
       return { ...r, label: (kind(r.kind) || {}).label || "기기", won: share };
     });
-    return { month, usual, added, before, after, diff, rows: out, tierUp: after.tier > before.tier, superUser: after.superKwh > 0 };
+    return { month, usual, added, before, after, diff, rows: out, tierUp: after.tier > before.tier, superUser: after.superKwh > 0, capped };
   }
 
   // 지금 구간에서 1kWh 더 쓸 때 드는 돈(부가세·기금 포함, 원). 1시간 요금 안내용
@@ -92,8 +113,23 @@
     return Math.round((p10 / 10 + RATE.climate + RATE.fuel) * (1 + RATE.vat + RATE.fund));
   }
 
+  // 구간이 올라갈 때 안내. 1구간→3구간이면 기본요금이 두 경계에서 한 번씩 오른다. 안 올라가면 빈 글자
+  function tierNote(r) {
+    if (!r.tierUp) return "";
+    const steps = [];
+    for (let i = r.before.tier; i < r.after.tier; i++) steps.push(`${r.after.bounds[i - 1]}kWh를 넘으면 ${wonStr(RATE.base[i - 1])}에서 ${wonStr(RATE.base[i])}`);
+    return `난방기 때문에 누진 ${r.before.tier}구간에서 ${r.after.tier}구간으로 올라갑니다. 기본요금이 ${steps.join(", ")}으로 오르고, 넘는 사용량에는 더 비싼 단가가 붙습니다.`;
+  }
+
+  // 1kWh 더 쓸 때 안내. 지금 사용량이 구간 끝이면 기본요금 인상까지 넣은 실제 차이를 말한다.
+  function nextNote(kwh, month) {
+    const now = bill(kwh, month), next = bill(now.kwh + 1, month);
+    if (next.tier > now.tier) return `지금 사용량은 누진 ${now.tier}구간의 끝(${now.kwh}kWh)입니다. 1kWh(1,000W 기기를 1시간)만 더 써도 기본요금까지 올라 약 ${wonStr(next.total - now.total)}이 늘어납니다(부가세·기금 포함).`;
+    return `지금 사용량에서 1kWh(1,000W 기기를 1시간) 더 쓰면 약 ${wonStr(marginal(kwh, month))}이 늘어납니다(부가세·기금 포함).`;
+  }
+
   const wonStr = (won) => Math.round(won).toLocaleString("ko-KR") + "원";
   const man = (won) => (Math.abs(won) >= 10000 ? (Math.round(won / 1000) / 10).toLocaleString("ko-KR") + "만 원" : wonStr(won));
 
-  g.HEATER = { RATE, KINDS, kind, season, bill, kwhOf, calc, marginal, wonStr, man };
+  g.HEATER = { RATE, KINDS, kind, season, bill, parse, kwhOf, calc, marginal, tierNote, nextNote, wonStr, man };
 })(typeof window !== "undefined" ? window : globalThis);

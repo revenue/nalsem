@@ -8,9 +8,11 @@
   if (!form || !out || !window.HEATER) return;
   const H = window.HEATER, MAX = 5;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const num = (el) => { if (!el) return 0; const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? v : 0; };
   const links = () => window.HEATER_LINKS || {};
   const GROUP = { mat: "mat", water: "water", carbon: "carbon", heater: "heater", radiator: "heater", "hum-heat": "humid", "hum-sonic": "humid" };
+  // 결과의 쿠팡 묶음 이름. 고른 기기가 아니라 실제로 이어지는 상품 종류를 적는다(라디에이터를 골라도 상품은 히터·온풍기).
+  const GROUP_NAME = { mat: "전기요", water: "온수매트", carbon: "카본매트", heater: "전기히터·온풍기", humid: "초음파 가습기" };
+  const FIELD = { usual: "난방기 없이 한 달 사용량", w: "소비전력", hours: "하루 사용 시간", days: "한 달 사용 일수", duty: "켜져 있는 비율" };
 
   // ── 기기 행 ──
   const box = $("ht-rows"), tpl = $("ht-tpl"), add = $("ht-add");
@@ -44,22 +46,25 @@
   box.addEventListener("change", (e) => { if (e.target.matches('[data-k="kind"]')) fill(e.target.closest(".ht-row")); });
 
   function read() {
+    const bad = []; // 숫자로 읽지 못한 칸
+    const num = (el, k, where) => { const v = H.parse(el.value, k); if (Number.isNaN(v)) bad.push(`${where}${FIELD[k]} '${el.value.trim()}'`); return v; };
     return {
+      bad,
       month: parseInt($("ht-month").value, 10) || 12,
-      usual: num($("ht-usual")),
-      rows: [...box.children].map((n) => {
+      usual: num($("ht-usual"), "usual", ""),
+      rows: [...box.children].map((n, i) => {
         const q = (k) => n.querySelector(`[data-k="${k}"]`);
-        const duty = q("duty").value === "" ? 100 : num(q("duty"));
-        return { kind: q("kind").value, w: num(q("w")), hours: num(q("hours")), days: q("days").value === "" ? 30 : num(q("days")), duty };
+        const val = (k, blank) => (q(k).value.trim() === "" ? blank : num(q(k), k, `기기 ${i + 1} `));
+        return { kind: q("kind").value, w: val("w", 0), hours: val("hours", 0), days: val("days", 30), duty: val("duty", 100) };
       }),
     };
   }
 
   const img = (p) => (p.img ? `<img class="kp-thumb" src="${esc(p.img)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer">` : "");
-  function buyLinks(kindId, label) {
-    const ps = (links()[GROUP[kindId]] || []).filter((p) => p && p.url);
+  function buyLinks(group) {
+    const ps = (links()[group] || []).filter((p) => p && p.url);
     if (!ps.length) return "";
-    return `<span class="kp-buys"><small class="kp-buys-h">쿠팡에서 많이 사는 ${esc(label)} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-net="coupang">${img(p)}<span>${esc(p.name)}</span></a>`).join("")}</span>`;
+    return `<span class="kp-buys"><small class="kp-buys-h">쿠팡에서 많이 사는 ${esc(GROUP_NAME[group])} 보기 · 쿠팡 파트너스 링크로, 구매하면 날셈이 수수료를 받습니다</small>${ps.map((p) => `<a class="kp-buy kp-buy-row" href="${esc(p.url)}" target="_blank" rel="sponsored nofollow noopener" data-aff-pick data-aff-net="coupang">${img(p)}<span>${esc(p.name)}</span></a>`).join("")}</span>`;
   }
 
   function render(h, r) {
@@ -68,13 +73,15 @@
     const seen = new Set();
     const rows = `<div class="kv">${r.rows.map((x) => {
       const g = GROUP[x.kind];
-      const link = g && !seen.has(g) ? (seen.add(g), buyLinks(x.kind, x.label.replace(/ \(.+\)$/, ""))) : "";
-      return `<div><span class="k">${esc(x.label)}<small class="kp-why">${x.w.toLocaleString("ko-KR")}W × 하루 ${x.hours}시간 × ${x.days}일${x.duty < 100 ? ` × ${x.duty}%` : ""} = ${x.kwh}kWh</small>${link}</span><span class="v">약 ${H.wonStr(x.won)}</span></div>`;
+      const link = g && !seen.has(g) ? (seen.add(g), buyLinks(g)) : "";
+      return `<div><span class="k">${esc(x.label)}<small class="kp-why">${x.w.toLocaleString("ko-KR")}W × 하루 ${Math.round(x.hours * 100) / 100}시간 × ${x.days}일${x.duty < 100 ? ` × ${x.duty}%` : ""} = ${x.kwh}kWh</small>${link}</span><span class="v">약 ${H.wonStr(x.won)}</span></div>`;
     }).join("")}</div>`;
     const warn = [];
-    if (r.tierUp) warn.push(`난방기 때문에 누진 ${r.before.tier}구간에서 ${r.after.tier}구간으로 올라갑니다. ${r.after.bounds[r.after.tier - 2]}kWh를 넘는 순간 기본요금이 ${H.wonStr(r.before.base)}에서 ${H.wonStr(r.after.base)}으로 오르고, 넘는 사용량에는 더 비싼 단가가 붙습니다.`);
+    if (r.capped) warn.push("하루 24시간, 한 달 31일, 비율 100%를 넘는 입력은 그 최대값으로 줄여 계산했습니다.");
+    if (r.added === 0) warn.push("늘어난 사용량이 0.5kWh보다 적어 0원으로 나옵니다. 이 계산기는 사용량을 1kWh 단위로 반올림합니다.");
+    if (r.tierUp) warn.push(H.tierNote(r));
     if (r.superUser) warn.push("12~2월에 한 달 1,000kWh를 넘으면 넘는 사용량에 kWh당 736.2원(슈퍼유저 요금)이 붙습니다.");
-    warn.push(`지금 사용량에서 1kWh(1,000W 기기를 1시간) 더 쓰면 약 ${H.wonStr(H.marginal(r.usual + r.added, r.month))}이 늘어납니다(부가세·기금 포함).`);
+    warn.push(H.nextNote(r.usual + r.added, r.month));
     if (h.usual === 0) warn.push("평소 한 달 사용량을 넣지 않아 0kWh로 계산했습니다. 고지서의 '사용량(kWh)'을 넣어야 누진 구간이 맞습니다.");
     warn.push("온도조절기가 껐다 켜기를 반복하면 실제 사용량은 이보다 적습니다. 잘 모르면 '켜져 있는 비율'을 100%로 두면 최대치가 나옵니다.");
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
@@ -87,8 +94,9 @@
   function run() {
     const h = read();
     out.hidden = false;
+    if (h.bad.length) { out.innerHTML = `<p class="note">숫자로 읽지 못한 칸이 있어 계산하지 않았습니다: <b>${esc(h.bad.join(", "))}</b>. 0 이상의 숫자 하나만 넣어 주세요(예: 8 또는 7.5).</p>`; return; }
     const r = H.calc(h);
-    if (!r.rows.length) { out.innerHTML = `<p class="note">기기의 소비전력과 하루 사용 시간을 넣으면 바로 계산합니다. 지금 평소 요금은 약 <b>${H.wonStr(H.bill(h.usual, h.month).total)}</b>입니다.</p>`; return; }
+    if (!r.rows.length) { out.innerHTML = `<p class="note">난방기 사용량이 0kWh입니다. 소비전력·하루 사용 시간·사용 일수·켜져 있는 비율에 0보다 큰 값을 넣으면 바로 계산합니다. 지금 평소 요금은 약 <b>${H.wonStr(H.bill(h.usual, h.month).total)}</b>입니다.</p>`; return; }
     render(h, r);
     N.bump(out);
   }
