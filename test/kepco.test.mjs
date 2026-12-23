@@ -155,7 +155,7 @@ t("신청 안내 상자: 입력칸 앞에 한 번, 진행 중이면 확인일·�
 // ── 7. 신청 상태: 진행 중 / 예산 소진 / 기간 종료 ──
 const LEFT = { won: 10000000, checked: "2026-12-22", time: "13시" }, ZERO = { won: 0, checked: "2026-12-24", time: "10시" };
 t("상태: 한국 시간 12-31 자정에 종료로 바뀌고, 예산 0이면 소진, 둘 다면 종료", () => {
-  assert.equal(K.status(new Date("2026-12-31T14:59:59Z"), LEFT), "open");
+  assert.equal(K.status(new Date("2026-12-31T14:59:59Z"), LEFT), "shut"); // 18:00에 신청 사이트가 닫힌 뒤
   assert.equal(K.status(new Date("2026-12-31T15:00:00Z"), LEFT), "ended"); // 2027-01-01 00:00 KST
   assert.equal(K.status(new Date("2026-12-24T03:00:00Z"), ZERO), "soldout");
   assert.equal(K.status(new Date("2027-01-02T03:00:00Z"), ZERO), "ended");
@@ -235,10 +235,31 @@ t("운영시간: 성탄절은 쉬는 날로 알리고 건너뛴다(한전 안내
 t("운영시간: 12-31 17:59까지 열림, 18:00부터는 다음에 연다고 하지 않는다", () => {
   assert.ok(hrs("2026-12-30T19:00:00").includes("12월 31일(목) 09:00"));
   assert.equal(hrs("2026-12-31T17:59:59"), null);
-  for (const d of ["2026-12-31T18:00:00", "2026-12-31T23:59:59"]) {
-    assert.ok(hrs(d).includes("12월 31일 18:00에 끝났습니다"), d);
-    assert.ok(!/다음 여는 때|사업이 끝났다는 뜻은 아닙니다/.test(hrs(d)), d);
-  }
+  // 18:00부터는 상태가 "shut"이라 운영시간 줄 대신 상자 전체가 닫힘 안내로 바뀐다
+  for (const d of ["2026-12-31T18:00:00", "2026-12-31T23:59:59"]) assert.equal(hrs(d), null, d);
+});
+t("12-31 18:00~자정: 온라인 신청 사이트가 닫혔으므로 돌려받을 금액 대신 닫힘 안내를 낸다", () => {
+  assert.equal(K.status(kst("2026-12-31T17:59:59"), LEFT), "open");
+  assert.equal(K.status(kst("2026-12-31T18:00:00"), LEFT), "shut");
+  assert.equal(K.status(kst("2026-12-31T23:59:59"), LEFT), "shut");
+  assert.equal(K.status(kst("2027-01-01T00:00:00"), LEFT), "ended");
+  assert.equal(K.status(kst("2026-12-31T20:00:00"), ZERO), "soldout");
+  assert.equal(K.status(kst("2026-12-30T20:00:00"), LEFT), "open");
+  const c = K.closedText("shut"), all = [c.title, ...c.lines, c.calc].join(" ");
+  assert.ok(c.lines[0].includes("12월 31일 18:00에 끝났습니다") && c.lines[0].includes("신청하기 어렵습니다"));
+  assert.ok(c.lines[1].includes("아직 확인된 발표가 없습니다"));
+  assert.ok(c.buy.includes("지원금 없이"));
+  assert.ok(!/다음 여는 때|사업이 끝났다는 뜻은 아닙니다|남았습니다/.test(all));
+});
+t("정적 문구: 검색 설명·구조화 데이터·예시·홈 카드가 2026년분과 마감을 밝힌다(끝난 뒤에도 거짓이 되지 않게)", () => {
+  const html = page(), due = "2026년분 신청은 2026년 12월 31일까지(예산 소진 시 조기 종료)";
+  assert.ok(html.match(/<meta name="description" content="([^"]*)"/)[1].includes(due));
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]));
+  assert.ok(ld.find((x) => x["@type"] === "WebApplication").description.includes(due));
+  const ex = ld.find((x) => x["@type"] === "FAQPage").mainEntity.find((q) => q.name.startsWith("예시"));
+  assert.ok(ex.acceptedAnswer.text.startsWith("2026년분 기준 예시입니다."));
+  const home = readFileSync("docs/index.html", "utf8");
+  assert.ok(!home.includes("가전 사면 얼마 돌려받나") && home.includes("복지할인 가구 가전 지원금, 2026년분 기준"));
 });
 t("운영시간: 기간 종료·예산 0원이면 안내가 없다", () => {
   assert.equal(hrs("2027-01-01T00:00:00"), null);
@@ -250,7 +271,7 @@ t("운영시간: 기기 시간대가 달라도 한국 시간으로 계산한다"
     + `const b={won:1,checked:"2026-12-22",time:"13시"};console.log(JSON.stringify(["2026-12-22T23:59:59Z","2026-12-23T00:00:00Z","2026-12-23T09:00:00Z","2026-12-31T09:00:00Z"].map((d)=>c.KEPCO.hoursText(new Date(d),b))))`;
   const run = (TZ) => execFileSync(process.execPath, ["-e", code], { env: { ...process.env, TZ }, encoding: "utf8" });
   const seoul = run("Asia/Seoul"), v = JSON.parse(seoul);
-  assert.ok(v[0].includes("오늘 12월 23일(수)") && v[1] === null && v[2].includes("12월 24일(목)") && v[3].includes("끝났습니다"));
+  assert.ok(v[0].includes("오늘 12월 23일(수)") && v[1] === null && v[2].includes("12월 24일(목)") && v[3] === null);
   for (const z of ["America/Los_Angeles", "UTC", "Pacific/Kiritimati"]) assert.equal(run(z), seoul, z);
 });
 t("운영시간: 정적 HTML 에는 '지금' 안내를 넣지 않고 화면에서만 붙인다", () => {

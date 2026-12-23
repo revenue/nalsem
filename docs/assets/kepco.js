@@ -12,7 +12,7 @@
   const LIMIT = 300000; // 가구당 누적 한도(과거 연도 수령액 포함, 매년 갱신 안 됨)
   const DEADLINE = "2026-12-31"; // 신청 마감(예산 소진 시 조기 종료)
   // 공식 사이트 첫 화면 "잔여예산" 표시값. 0원이 되면 won 을 0 으로, checked·time 을 본 날짜와 시각으로 바꾼다 → 페이지 전체가 "예산 소진" 안내로 바뀐다.
-  const BUDGET = { won: 230000000, checked: "2026-12-23", time: "09시 00분", trend: "12월 22일 9시대 2.8억, 13시대 2.5억, 17시대 2.3억 원으로 하루 사이 빠르게 줄었습니다." };
+  const BUDGET = { won: 200000000, checked: "2026-12-23", time: "16시 31분", trend: "12월 22일 9시대 2.8억, 17시대 2.3억, 12월 23일 12시대 2.1억 원으로 줄었습니다." };
   // 다음 해 공고: 공식 발표를 확인하기 전까지는 확인한 날짜만 둔다. 새 공고가 나오면 YEAR·DEADLINE·BUDGET 을 함께 고친다.
   const NEXT = { year: 2027, checked: "2026-12-22" };
   // 공식 사이트 점검 안내. 신청 화면이 다시 열리면 null 로 바꾼다(문구가 모두 사라진다). since·checked 는 공지에서 확인한 값
@@ -49,10 +49,12 @@
       rate15: `다자녀·대가족·출산 가구는 지금 지원이 안 될 수 있습니다. 한전 첫 화면 안내와 사업안내 내용이 서로 달라(${n.checked} 확인), 사기 전에 1551-1212로 확인하세요.`,
     };
   }
-  // 신청 상태: "open"(진행 중) | "soldout"(예산 소진) | "ended"(기간 종료). 날짜는 한국 시간. 기간 종료가 예산 소진보다 먼저다.
+  // 신청 상태: "open"(진행 중) | "soldout"(예산 소진) | "shut"(마감일 신청 사이트 운영이 끝난 뒤 자정까지) | "ended"(기간 종료). 날짜는 한국 시간. 기간 종료가 예산 소진보다 먼저다.
+  // 신청은 온라인으로만 받으므로, 마감일 18:00에 사이트 운영이 끝나면 돌려받을 금액을 보이지 않는다.
   function status(now, budget = BUDGET) {
     if (daysLeft(now) < 0) return "ended";
-    return budget.won > 0 ? "open" : "soldout";
+    if (budget.won <= 0) return "soldout";
+    return HOURS && now >= new Date(`${HOURS.last}T${pad(HOURS.close)}:00:00+09:00`) ? "shut" : "open";
   }
   // 잔여 예산을 확인한 날이 오늘(한국 시간)보다 이전이면 알린다. 확인이 늦어지는 사이 예산이 떨어졌을 수 있다.
   function staleText(now, budget = BUDGET) {
@@ -62,7 +64,7 @@
   // 한전 신청 사이트 운영시간(첫 화면의 12-21~12-31 안내와 운영시간 밖 알림에서 확인). 한국 시간. holidays 는 그 안내의 "주말 및 공휴일 미운영"에 따라 쉬는 날. 상시 운영으로 바뀌면 null
   const HOURS = { open: 9, close: 18, last: DEADLINE, holidays: { "2026-12-25": "성탄절" }, checked: "2026-12-23" };
   const pad = (v) => String(v).padStart(2, "0");
-  // 운영시간 밖이면 안내 문장, 열려 있을 시간이거나 기간 종료·예산 소진이면 null
+  // 운영시간 밖이면 안내 문장, 열려 있을 시간이거나 신청이 끝난 상태(status 가 open 이 아님)면 null
   function hoursText(now, budget = BUDGET, h = HOURS) {
     if (!h || status(now, budget) !== "open") return null;
     const k = new Date(now.getTime() + 9 * 3600 * 1000), hour = k.getUTCHours(); // k 의 UTC 값 = 한국 시각
@@ -80,10 +82,7 @@
       if (!h.holidays[iso(d)]) break;
       skipped.push(`${name(d)}은 공휴일(${h.holidays[iso(d)]})이라 열지 않습니다.`);
     }
-    if (iso(d) > h.last) {
-      const [, m, dd] = h.last.split("-").map(Number);
-      return `한전이 안내한 신청 사이트 운영 기간은 ${m}월 ${dd}일 ${h.close}:00에 끝났습니다(${h.checked}에 본 안내 기준). 그 뒤에 다시 연다는 안내는 확인하지 못했습니다. 문의는 1551-1212입니다.`;
-    }
+    if (iso(d) > h.last) return null; // 마지막 날 운영이 끝난 뒤는 status 가 "shut" 이라 closedText 가 알린다
     return [
       inHours ? "오늘은 한전 신청 사이트가 쉬는 날입니다." : "지금은 한전 신청 사이트가 닫혀 있는 시간입니다.",
       `운영시간은 평일 ${pad(h.open)}:00~${h.close}:00이고, 다음 여는 때는 ${i === 0 ? "오늘 " : ""}${name(d)} ${pad(h.open)}:00입니다.`,
@@ -91,16 +90,18 @@
       `닫힌 시간에 누르면 "운영시간이 아닙니다"라는 알림이 뜨고 예전 점검 공지가 있는 화면으로 넘어갈 수 있지만, 사업이 끝났다는 뜻은 아닙니다(${h.checked} 확인).`,
     ].join(" ");
   }
-  // 종료·소진 안내 (페이지 위쪽 상자, 결과, 제품표가 같이 쓴다). 진행 중이면 null
+  // 종료·소진·마감일 운영 종료 안내 (페이지 위쪽 상자, 결과, 제품표가 같이 쓴다). 진행 중이면 null
   function closedText(st, budget = BUDGET) {
-    if (st !== "ended" && st !== "soldout") return null;
-    const ended = st === "ended";
+    if (st !== "ended" && st !== "soldout" && st !== "shut") return null;
+    const ended = st === "ended", shut = st === "shut";
+    const [, m, d] = HOURS ? HOURS.last.split("-").map(Number) : [];
     return {
-      title: ended ? `${YEAR}년분 신청이 끝났습니다` : `${YEAR}년분 예산이 모두 떨어졌습니다`,
-      short: ended ? "신청 종료" : "예산 소진",
-      small: ended ? `${DEADLINE} 마감` : `${budget.checked} 확인`,
+      title: ended ? `${YEAR}년분 신청이 끝났습니다` : shut ? `${YEAR}년분 신청 사이트 운영이 끝났습니다` : `${YEAR}년분 예산이 모두 떨어졌습니다`,
+      short: ended ? "신청 종료" : shut ? "신청 사이트 닫힘" : "예산 소진",
+      small: ended ? `${DEADLINE} 마감` : shut ? `${m}월 ${d}일 ${HOURS.close}:00 운영 종료` : `${budget.checked} 확인`,
       lines: [
         ended ? `${YEAR}년분 신청 기간은 ${YEAR}년 12월 31일에 끝났습니다. ${YEAR}년분 지원금은 이제 새로 신청할 수 없습니다.`
+          : shut ? `한전이 안내한 신청 사이트 운영 기간은 ${m}월 ${d}일 ${HOURS.close}:00에 끝났습니다(${HOURS.checked}에 본 안내 기준). 온라인으로만 신청받는 사업이라 ${YEAR}년분은 이제 새로 신청하기 어렵습니다. 그 뒤에 다시 연다는 안내는 확인하지 못했습니다.`
           : `한전 첫 화면의 잔여 예산이 0원입니다(${budget.checked}${budget.time ? " " + budget.time : ""} 확인). ${YEAR}년분은 새로 신청해도 지원금을 받기 어렵습니다.`,
         `${NEXT.year}년 공고는 아직 확인된 발표가 없습니다(${NEXT.checked} 확인). 2025년에는 2월 17일, 2026년에는 2월 9일에 신청이 시작됐지만 ${NEXT.year}년에도 같다는 보장은 없습니다.`,
         `지금 산 제품이 다음 공고의 대상이 될지도 알 수 없습니다. ${YEAR}년분은 ${YEAR}년 1월 1일 이후에 산 제품만 대상이었습니다.`,
