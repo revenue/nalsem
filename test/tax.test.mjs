@@ -485,5 +485,33 @@ t("부양가족 쪽: 소득요건 기준 연도 한 줄 — 2026년 귀속은 10
   for (const slug of ["dual-income", "dual-income-card", "dual-income-medical"]) assert.ok(!readFileSync(`docs/${slug}/index.html`, "utf8").includes("마지막 확인 2026-12-22. 2026년 12월 2일 국회"), `${slug}에는 넣지 않음`);
 });
 
+// ── 방문자처럼 써 본 점검에서 나온 결함 (2026-12-23) ──
+t("입력: '5천만'·'1억 400만'·전각 숫자·원 단위를 다른 금액으로 읽지 않는다", () => {
+  for (const [s, v] of [["", 0], ["0", 0], ["5000", 50000000], ["5,000", 50000000], ["５０００", 50000000], ["5000.5", 50005000], ["5천만", 50000000], ["5,000만원", 50000000], ["5천", 50000000],
+    ["1억 400만", 104000000], ["1억2천", 120000000], ["1.2억", 120000000], ["3천5백만 원", 35000000], ["50,000,000원", 50000000], ["₩50,000,000", 50000000]]) assert.equal(T.parse(s), v, s);
+});
+t("입력: 음수·범위·글자·단위가 불분명한 큰 수는 계산하지 않는다", () => {
+  for (const s of ["-5000", "−5000", "4000~5000", "4000 5000", "abc", "5,00", "1.2.3", "50000000", "50,000,000", "약 5000"]) assert.ok(Number.isNaN(T.parse(s)), s);
+});
+t("화면: 못 읽은 칸은 이름과 함께 알리고 계산하지 않으며, 출생연도가 빈 가족은 뺐다고 알린다", () => {
+  const ui = readFileSync("docs/assets/tax-ui.js", "utf8");
+  assert.ok(!ui.includes('replace(/[^0-9.]/g, "")'), "숫자만 남기던 옛 읽기");
+  assert.ok(ui.includes("T.parse(el.value)") && ui.includes("if (h.bad.length)") && ui.includes("금액을 정확히 읽지 못한 칸"));
+  assert.ok(ui.includes("출생연도가 비어 있어 계산에서 뺐습니다"));
+});
+t("문장: '나 카드'라고 쓰지 않고, 연봉이 같으면 '소득 높은 쪽'이라고 하지 않는다", () => {
+  const r = T.optimize({ spouses: [sp(60_000_000, { card: { credit: 15_000_000 } }), sp(40_000_000, { card: { credit: 7_000_000 } })], deps: [], december: { amount: 3_000_000, kind: "credit" } });
+  const x = r.reasons.find((y) => y.kind === "card").text;
+  assert.ok(x.includes("전부 내 카드로") && !x.includes("나 카드"), x);
+  const ui = readFileSync("docs/assets/tax-ui.js", "utf8");
+  assert.ok(ui.includes("h.spouses[0].salary === h.spouses[1].salary") && !ui.includes("${hiName} 카드로"));
+});
+t("해가 바뀐 뒤: '12월 31일 전에 할 일' 카드에도 지났다는 안내를 붙인다", () => {
+  const h = readFileSync("docs/dual-income/index.html", "utf8");
+  assert.ok(h.includes('<h2>12월 31일 전에 맞벌이가 할 일</h2><p id="tx-yearend">'));
+  assert.ok(h.includes('"name":"12월 31일 전에 맞벌이가 할 일'), "FAQ 구조화 데이터에 그대로 있음");
+  assert.ok(readFileSync("docs/assets/tax-ui.js", "utf8").includes('$("tx-yearend")'));
+});
+
 console.log(`tax engine: ${n} passed, ${failed} failed`);
 if (failed) process.exit(1);

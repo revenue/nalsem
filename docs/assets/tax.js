@@ -384,7 +384,8 @@
   function cardReason(dec, names, best, worstDec, near) {
     const r = best.decRatio, amt = dec.amount, to0 = mul(amt, r, 10);
     const gain = worstDec.total - best.total;
-    const split = r === 10 ? `전부 ${names[0]} 카드로` : r === 0 ? `전부 ${names[1]} 카드로` : `${names[0]} ${man(to0)}, ${names[1]} ${man(amt - to0)}으로 나눠`;
+    const cardOf = (w) => (w === "나" ? "내" : w) + " 카드로";
+    const split = r === 10 ? `전부 ${cardOf(names[0])}` : r === 0 ? `전부 ${cardOf(names[1])}` : `${names[0]} ${man(to0)}, ${names[1]} ${man(amt - to0)}으로 나눠`;
     const P = best.persons;
     const notes = [0, 1].map((k) => {
       const c = P[k].card;
@@ -396,6 +397,40 @@
     if (gain < 10_000) return { kind: "card", label: `12월 카드 ${man(amt)}`, gain, even: true, text: `12월 카드 ${man(amt)}: 누구 카드로 써도 차이가 1만 원 미만입니다. ${notes.join(" / ")}.` };
     const wide = near.length > 1 ? ` (비슷한 비율이 ${near.length}가지 있어 꼭 이 비율일 필요는 없음)` : "";
     return { kind: "card", label: `12월 카드 ${man(amt)}`, gain, even: false, text: `12월 카드 ${man(amt)}은 ${split} 쓰면 가장 불리하게 나눌 때보다 ${man(gain)} 덜 냅니다${wide}. ${notes.join(" / ")}.` };
+  }
+
+  // 입력칸 글자(만 원 칸) → 원. 간이과세 계산기(simple-vat.js parse)와 같은 규칙이다.
+  // 전각 숫자·쉼표·"5천만"·"1억 400만"·"50,000,000원"을 읽는다. 빈칸은 0. 음수·범위·글자처럼 뜻이 분명하지 않으면 NaN.
+  // 단위 없이 10만(= 10억 원) 이상을 넣으면 원 단위로 잘못 넣은 값일 수 있어 NaN 으로 두고 단위를 묻는다.
+  const UNSURE = 100000;
+  function parse(value, unit = 10000) {
+    let s = String(value == null ? "" : value).normalize("NFKC").trim();
+    if (!s) return 0;
+    if (/\d\s+\d/.test(s)) return NaN;
+    s = s.replace(/\s/g, "");
+    let asWon = false;
+    if (/^[₩\\]/.test(s)) { asWon = true; s = s.slice(1); }
+    if (/원$/.test(s)) { asWon = true; s = s.slice(0, -1); }
+    if (s.includes(",")) { if (/\d,(?!\d{3}(?!\d))|(^|\D),|\.\d*,|\d{4,},/.test(s)) return NaN; s = s.replace(/,/g, ""); }
+    if (/^(\d+\.?\d*|\.\d+)$/.test(s)) {
+      const v = Number(s);
+      if (asWon) return fl(v);
+      return unit > 1 && v >= UNSURE ? NaN : fl(v * unit + 1e-4);
+    }
+    const m = s.match(/^(?:([^억만]+)억)?(?:([^억만]+)만)?([^억만]*)$/);
+    if (!m) return NaN;
+    const eok = chunk(m[1]), man = chunk(m[2]), rest = chunk(m[3]);
+    if ([eok, man, rest].some(Number.isNaN)) return NaN;
+    // "3천"(만 원 칸)은 3천만 원, "1억 400"은 1억 400만 원. '원'을 붙였거나 '만' 뒤에 온 수는 원 단위 그대로.
+    return fl(eok * 1e8 + man * 1e4 + rest * (asWon || m[2] ? 1 : unit) + 1e-4);
+  }
+  // "3천5백", "400", "1.2" → 수. 없으면 0, 못 읽으면 NaN
+  function chunk(t) {
+    if (!t) return 0;
+    const m = t.match(/^(?:(\d+(?:\.\d+)?)?천)?(?:(\d+(?:\.\d+)?)?백)?(?:(\d+(?:\.\d+)?)?십)?(\d+(?:\.\d+)?)?$/);
+    if (!m) return NaN;
+    const has = (c) => t.includes(c);
+    return (has("천") ? Number(m[1] || 1) * 1000 : 0) + (has("백") ? Number(m[2] || 1) * 100 : 0) + (has("십") ? Number(m[3] || 1) * 10 : 0) + Number(m[4] || 0);
   }
 
   // 링크에 붙은 예시 값(쿼리) → 입력칸 id 와 만 원 단위 값. 허용한 키·숫자만 받고 나머지는 버린다.
@@ -436,5 +471,5 @@
     return { mine, diff: mine.total - r.best.total, same, fixed };
   }
 
-  g.TAX = { YEAR, afterYearEnd, prefill, PREFILL_KEYS, PREFILL_DEPS, compareMine, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
+  g.TAX = { YEAR, parse, afterYearEnd, prefill, PREFILL_KEYS, PREFILL_DEPS, compareMine, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
 })(typeof window !== "undefined" ? window : globalThis);

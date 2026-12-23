@@ -12,11 +12,26 @@
   const MAX_DEPS = 6;
   // 해가 바뀌면 '12월에 쓸 돈'은 더 정할 수 없다: 폼 맨 위에 안내를 붙인다 (그 전에는 아무것도 붙이지 않음)
   const late = T.afterYearEnd(Date.now());
-  if (late) { const d = document.createElement("div"); d.className = "tx-warn"; d.setAttribute("role", "note"); d.innerHTML = "<h3>2026년 사용분은 끝났습니다</h3><p></p>"; d.querySelector("p").textContent = late; form.prepend(d); }
+  if (late) { const d = document.createElement("div"); d.className = "tx-warn"; d.setAttribute("role", "note"); d.innerHTML = "<h3>2026년 사용분은 끝났습니다</h3><p></p>"; d.querySelector("p").textContent = late; form.prepend(d);
+    const y = $("tx-yearend"); if (y) { const q = document.createElement("p"); q.innerHTML = "<b>2026년 12월 31일이 지났습니다.</b> 아래 카드·병원비·혼인신고 항목은 그 전에만 고를 수 있던 것입니다. 지금 정할 수 있는 것은 부양가족을 누구에게 올릴지입니다."; y.before(q); } }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const man = T.man;
-  // 만 원 단위 입력 → 원
-  const won = (el) => { if (!el) return 0; const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? Math.round(v * 10000) : 0; };
+  // 만 원 단위 입력 → 원. 못 읽은 칸은 이름과 값을 bad 에 모으고, 그때는 계산하지 않는다(다른 금액으로 바꿔 읽지 않는다)
+  let bad = [];
+  function fieldName(el) {
+    const dep = el.closest(".tx-dep"), l = form.querySelector(`label[for="${el.id}"]`), label = l ? l.textContent.trim() : "";
+    if (dep) return `${dep.dataset.name} ${label}`;
+    const who = /^s([01])-/.exec(el.id);
+    if (!who) return label;
+    return label === NAMES[who[1]] ? `${label} 총급여` : /^(나|내|배우자)/.test(label) ? label : `${NAMES[who[1]]} ${label}`;
+  }
+  const won = (el) => {
+    if (!el) return 0;
+    const v = T.parse(el.value), no = Number.isNaN(v);
+    el.closest(".field").classList.toggle("is-error", no);
+    if (no) bad.push(`${fieldName(el)} '${el.value.trim()}'`);
+    return no ? 0 : v;
+  };
   const val = (id) => won($(id));
 
   // ── 가족 행 ──
@@ -56,7 +71,8 @@
 
   // ── 폼 → 가구 ──
   function read() {
-    const errs = [];
+    const errs = [], blank = [];
+    bad = [];
     const spouses = [0, 1].map((k) => ({
       salary: val(`s${k}-sal`), woman: !!($(`s${k}-woman`) && $(`s${k}-woman`).checked),
       card: { credit: val(`s${k}-credit`), debit: val(`s${k}-debit`), market: val(`s${k}-market`), culture: val(`s${k}-culture`) },
@@ -66,11 +82,11 @@
     const deps = [];
     if (box) for (const n of box.children) {
       const q = (k) => n.querySelector(`[data-k="${k}"]`);
-      const byEl = q("by"), by = parseInt(byEl.value, 10), field = byEl.closest(".field");
+      const byEl = q("by"), by = parseInt(byEl.value.normalize("NFKC"), 10), field = byEl.closest(".field");
       const ok = by >= 1900 && by <= T.YEAR;
       field.classList.toggle("is-error", !!byEl.value && !ok);
       if (byEl.value && !ok) field.querySelector(".err").textContent = `1900~${T.YEAR} 사이 연도를 넣어 주세요`;
-      if (!ok) { if (byEl.value) errs.push(n.dataset.name); continue; }
+      if (!ok) { (byEl.value ? errs : blank).push(n.dataset.name); continue; }
       const rel = q("rel").value;
       deps.push({
         name: n.dataset.name, rel, birthYear: by, disabled: q("dis").checked, incomeOk: q("inc").checked,
@@ -82,7 +98,7 @@
         who: q("who") && q("who").value !== "" ? +q("who").value : null, // 내가 정한 사람(비교용, 계산 자체에는 안 씀)
       });
     }
-    return { names: NAMES, spouses, deps, plannedMedicalCouple: [val("s0-medPlan"), val("s1-medPlan")], december: { amount: val("dec-amt"), kind: decKind }, errs };
+    return { names: NAMES, spouses, deps, plannedMedicalCouple: [val("s0-medPlan"), val("s1-medPlan")], december: { amount: val("dec-amt"), kind: decKind }, errs, blank, bad };
   }
 
   // ── 결과 그리기 ──
@@ -97,8 +113,9 @@
       : `<div class="result-hero"><div class="k">이 가구는</div><div class="v">어떻게 나눠도 비슷<small>차이 1만 원 미만</small></div></div>`;
     const hiName = NAMES[r.hi];
     const base = [];
-    if (h.deps.length) base.push(`가족은 소득 높은 쪽(${hiName})에게`);
-    if (h.december.amount > 0) base.push(`12월 카드${h.deps.length ? "도" : "는"} ${hiName} 카드로`);
+    const even = h.spouses[0].salary === h.spouses[1].salary; // 총급여가 같으면 '소득 높은 쪽'이 없다
+    if (h.deps.length) base.push(even ? `가족은 모두 ${hiName}에게` : `가족은 소득 높은 쪽(${hiName})에게`);
+    if (h.december.amount > 0) base.push(`12월 카드${h.deps.length ? "도" : "는"} ${r.hi === 0 ? "내" : hiName} 카드로`);
     if (r.planned.length) base.push("앞으로 낼 의료비는 본인·기본공제 받는 사람이 결제");
     const vsHigh = r.candidates.length > 1 && base.length ? `<p class="note">흔한 방식(${base.join(", ")})과 비교하면 ${r.diffVsAllHigh >= 10_000 ? `<b>${man(r.diffVsAllHigh)}</b> 덜 냅니다.` : "결과가 같습니다(차이 1만 원 미만)."} 금액은 부부의 결정세액과 지방소득세를 합친 것입니다.</p>` : "";
     // 내가 정한 배분 vs 추천(엔진 후보 중 내 배정을 지키는 최솟값과 비교)
@@ -122,6 +139,7 @@
     if (r.usedUnverified.includes("social")) warn.push("4대보험료는 2026년 요율로 추정했습니다. 실제 납부액은 '더 정확하게'에 넣을 수 있습니다(배분 결정에는 영향이 거의 없습니다).");
     if (h.spouses.some((s) => s.salary > 0 && s.salary <= 5_000_000)) warn.push("총급여 500만 원 이하인 배우자는 맞벌이가 아니라 상대방의 배우자 기본공제 대상일 수 있습니다. 이 계산기는 두 사람 모두 공제 대상이 아닌 맞벌이 부부를 가정합니다.");
     if (h.errs.length) warn.push(`${h.errs.join(", ")}: 출생연도를 확인해 주세요. 계산에서 뺐습니다.`);
+    if (h.blank.length) warn.push(`${h.blank.join(", ")}: 출생연도가 비어 있어 계산에서 뺐습니다. 출생연도를 넣으면 이 가족까지 나눠 계산합니다.`);
     const warnHtml = warn.length ? `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
     const disc = `<p class="note tx-disc"><b>2026년 귀속(2027년 1~2월 정산) 세법 기준 추정.</b> 실제 결과는 1월 홈택스 '맞벌이 근로자 절세 안내'에서 확인하세요. 홈택스는 1월 중순 간소화 자료가 열린 뒤, 부부가 각자 공제신고서를 작성하고 배우자 자료 제공에 동의하면 부양가족 배분별 세금을 비교해 줍니다. 2026년에 혼인신고했다면 결혼세액공제(처음 받는 사람 각 50만 원)도 받을 수 있습니다(배분과 무관).</p>`;
     out.innerHTML = hero + vsHigh + mine + list + warnHtml + table + disc;
@@ -132,6 +150,7 @@
   function schedule() { clearTimeout(timer); timer = setTimeout(run, 160); }
   function run() {
     const h = read();
+    if (h.bad.length) { out.hidden = false; out.innerHTML = `<p class="note">금액을 정확히 읽지 못한 칸이 있어 계산하지 않았습니다: <b>${esc(h.bad.join(", "))}</b>. 만 원 단위 숫자(5000)나 '5천만 원'처럼 넣어 주세요. 원 단위로 넣었다면 뒤에 '원'을 붙이면 됩니다(50,000,000원).</p>`; return; }
     if (!(h.spouses[0].salary > 0 && h.spouses[1].salary > 0)) { out.hidden = false; out.innerHTML = `<p class="note">두 사람의 총급여를 넣으면 바로 계산합니다.</p>`; return; }
     let r;
     try { r = T.optimize(h); } catch (e) { out.hidden = false; out.innerHTML = `<p class="note">${esc(e.message || "계산할 수 없습니다")}</p>`; return; }
