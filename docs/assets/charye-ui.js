@@ -3,6 +3,7 @@
    쿠팡 묶음 클릭은 공용 calc.js 가 data-aff-pick 으로 affiliate_click(계산기·단축 코드·플랫폼만)을 보낸다(여기서 따로 세지 않음). */
 const v = new URL(import.meta.url).search;
 const C = await import("./charye-calc.js" + v);
+const { reader } = await import("./seol-input.js" + v);
 
 const $ = (id) => document.getElementById(id);
 const form = $("cyf"), out = $("result");
@@ -16,11 +17,11 @@ function init() {
   const setSeg = (x) => $("cy-houses").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(x))));
   $("cy-houses").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(b.dataset.v); schedule(); });
 
-  const read = () => ({
-    people: $("cy-people").value,
-    houses: segVal(),
-    groups: [...form.querySelectorAll("input[data-group]")].filter((i) => i.checked).map((i) => i.dataset.group),
-  });
+  const read = () => {
+    const q = reader(), people = q.count("cy-people", "인원", { min: C.MIN_PEOPLE, max: C.MAX_PEOPLE });
+    const groups = [...form.querySelectorAll("input[data-group]")].filter((i) => i.checked).map((i) => i.dataset.group);
+    return { people, houses: segVal(), groups, bad: q.html() };
+  };
   const fill = (x) => {
     $("cy-people").value = String(x.people);
     setSeg(x.houses);
@@ -53,8 +54,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
-    const r = C.charyeCost(read());
+    const x = read(), r = C.charyeCost(x);
     out.hidden = false;
+    if (x.bad) { show(x.bad); return; }
     if (r.error) { show(`<p class="note">${esc(r.error)}</p>`); return; }
     render(r);
     if (N && count) N.bump(out);

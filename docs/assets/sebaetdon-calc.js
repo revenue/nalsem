@@ -166,6 +166,8 @@ export function envelopeCount(r) {
 }
 
 export const formatManwon = (v) => `${Number(v).toLocaleString("ko-KR")}만 원`;
+/** 원 단위까지 그대로: 3.99 → "3.99만 원" */
+export const formatExact = (v) => `${Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 4 })}만 원`;
 
 export function budgetMessage(plan) {
   switch (plan.status) {

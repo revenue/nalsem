@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다. 제휴 묶음 클릭은 "affiliate_click"(계산기·항목 id·플랫폼만). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 계산 모듈 쪽에도 붙인다
 const C = await import("./sebaetdon-calc.js" + v);
+const { reader } = await import("./seol-input.js" + v);
 
 const $ = (id) => document.getElementById(id);
 const form = $("sbf"), out = $("result");
@@ -12,7 +13,6 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const M = C.formatManwon;
-  const val = (id) => String($(id).value).replace(/[^0-9.]/g, "");
   const segVal = () => ($("sb-level").querySelector('[aria-pressed="true"]') || {}).dataset?.v || C.DEFAULT_LEVEL;
   const setSeg = (v2) => $("sb-level").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v2)));
   $("sb-level").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(b.dataset.v); schedule(); });
@@ -20,10 +20,13 @@ function init() {
   const dd = $("sb-dday");
   if (dd) dd.textContent = `${C.ddayLabel(Date.now())} · 설 연휴 ${C.HOLIDAY_TEXT}`;
 
+  const WON_LABELS = { budget: "세뱃돈 예산", travel: "귀성 교통비", gifts: "차례·선물비" };
   const read = () => {
-    const kids = C.emptyKids();
-    for (const g of C.AGE_GROUPS) kids[g.id] = val(`sb-${g.id}`);
-    return { kids, adults: val("sb-adults"), level: segVal(), budget: val("sb-budget"), travel: val("sb-travel"), gifts: val("sb-gifts") };
+    const kids = C.emptyKids(), q = reader();
+    for (const g of C.AGE_GROUPS) kids[g.id] = q.count(`sb-${g.id}`, g.label, { max: C.MAX_KIDS_PER_GROUP }) || 0;
+    const adults = q.count("sb-adults", "부모님·어른 수", { max: C.MAX_ADULTS, unit: "분" }) || 0;
+    const won = (k) => q.manwon(`sb-${k}`, WON_LABELS[k], C.MAX_MANWON);
+    return { kids, adults, level: segVal(), budget: won("budget"), travel: won("travel"), gifts: won("gifts"), bad: q.html() };
   };
   const fill = (x) => {
     for (const g of C.AGE_GROUPS) $(`sb-${g.id}`).value = x.kids[g.id] ? String(x.kids[g.id]) : "";
@@ -58,7 +61,7 @@ function init() {
     return h;
   }
 
-  function render(r) {
+  function render(r, x) {
     const hero = `<div class="result-hero"><div class="k">올해 설에 나갈 돈 (${esc(C.levelLabel(r.level))} 기준)</div><div class="v accent">${M(r.grandTotal)}<small>세뱃돈 ${M(r.kidsTotal)} · 용돈 ${M(r.adultTotal)}${r.travel + r.gifts ? ` · 교통·차례·선물 ${M(r.travel + r.gifts)}` : ""}</small></div></div>`;
     const stats = `<div class="stats cols-3"><div class="stat"><div class="k">세뱃돈 (${r.kidsCount}명)</div><div class="v">${M(r.kidsTotal)}</div></div><div class="stat"><div class="k">어른 용돈 (${r.adults}분)</div><div class="v">${M(r.adultTotal)}</div></div><div class="stat"><div class="k">교통·차례·선물</div><div class="v">${M(r.travel + r.gifts)}</div></div></div>`;
     let html = hero + stats + N.familyButton(C.shareText(r)) + h3("봉투별 금액") + rowTable(r.rows, r.adults, r.adultPerPerson);
@@ -73,6 +76,11 @@ function init() {
     }
     const warn = ["보도된 조사를 바탕으로 한 참고값이에요. 집안에서 정한 금액이 있으면 그걸 따르세요."];
     if (p && p.status === "fitted" && p.diff > 0) warn.push("남는 돈은 다시 나누지 않았어요. 필요하면 큰 아이 봉투에 더해 주세요.");
+    // 계산은 만 원 단위다. 넣은 금액과 달라진 칸은 얼마로 계산했는지 알린다
+    for (const [k, label] of Object.entries(WON_LABELS)) {
+      const used = r.inputs[k] || 0;
+      if (x[k] && x[k] !== used) warn.push(`${label} ${C.formatExact(x[k])}은 ${used ? `만 원 단위로 ${k === "budget" ? "내려" : "반올림해"} ${M(used)}으로 계산했어요.` : "1만 원이 안 돼 계산에 넣지 않았어요."}`);
+    }
     if (!r.kidsCount) warn.push("세뱃돈 줄 아이를 넣으면 나이대별 금액과 예산 맞추기가 함께 나와요.");
     html += `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
     html += `<p class="note">토스 앱에서도 같은 계산을 할 수 있어요. 토스에서 '설날 세뱃돈 계산기'를 검색하세요.</p>`;
@@ -86,10 +94,11 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
-    const r = C.sebaetdon(read());
+    const x = read(), r = C.sebaetdon(x);
     out.hidden = false;
+    if (x.bad) { show(x.bad); return; }
     if (r.error) { show(`<p class="note">${esc(r.error)}</p>`); return; }
-    render(r);
+    render(r, x);
     if (N && count) N.bump(out);
   }
   form.addEventListener("input", schedule);

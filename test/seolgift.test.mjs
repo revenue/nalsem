@@ -78,3 +78,27 @@ test("소수점: 1인 7.5만 원은 75만 원이 아니라 7.5만 원, 5.5만 �
   assert.equal(run("2.5", "1,00").total, 200);
   assert.equal(G.formatManwon(22.5), "22.5만 원");
 });
+
+test("화면 입력: 1인 금액을 원 단위까지 바르게 읽는다 ('39,900원'→500만, '1만5천'→15만, '３'→0 이던 결함)", async () => {
+  const { openPage } = await import("./seol-page.mjs"), go = await openPage("seolgift", "sgf");
+  const sum = (v) => go({ "sg-parents-n": "2분", "sg-parents-a": v }).text;
+  for (const [v, s] of [["5", "10"], ["5만원", "10"], ["50,000원", "10"], ["1만5천", "3"], ["1만 5천원", "3"], ["7.5", "15"], ["３", "6"], ["39,900원", "7.98"]]) assert.ok(sum(v).includes(`합계 (2명) ${s}만 원 `), `${v} → ${sum(v).slice(0, 60)}`);
+});
+test("화면 입력: 못 읽는 값과 한도 초과는 계산하지 않고, 인원이나 금액이 빈 줄은 알린다", async () => {
+  const { openPage } = await import("./seol-page.mjs"), go = await openPage("seolgift", "sgf");
+  for (const [id, label, values] of [["sg-parents-a", "부모님 (양가) 1인 금액", ["-3", "3~5", "50000", "5천", "501"]], ["sg-kids-n", "조카·아이 인원", ["3~5", "-3", "31", "2.5", "세 명"]]]) for (const v of values) {
+    const r = go({ "sg-parents-n": "2", "sg-parents-a": "10", "sg-kids-a": "5", [id]: v });
+    assert.ok(r.text.includes(`${label} '${v}'`) && !r.text.includes("용돈 합계") && !r.counted, `${label} ${v} → ${r.text.slice(0, 90)}`);
+  }
+  const r = go({ "sg-parents-n": "2", "sg-parents-a": "10", "sg-elders-a": "7", "sg-kids-n": "3" }).text;
+  assert.match(r, /합계 \(5명\) 20만 원 .*친척 어른: 인원이 비어 있어 합계에서 뺐어요.*조카·아이: 1인 금액이 비어 있어 0원으로 계산했어요/);
+});
+test("상한 비교: 5만 400원은 5만 원으로 깎여 '안'이 되지 않는다", () => {
+  const r = giftBudget({ rows: { boss: { count: 1, amount: 5.04 } }, gov: { boss: true }, kind: { boss: "other" }, date: "2027-01-20" });
+  assert.equal(r.overs.length, 1); assert.equal(r.total, 5.04); assert.equal(formatManwon(3.9999), "3.9999만 원");
+});
+test("세뱃돈 계산기로 합계를 옮길 때 용돈·세뱃돈이 두 번 더해질 수 있음을 화면과 카드에서 알린다", async () => {
+  const { openPage } = await import("./seol-page.mjs"), go = await openPage("seolgift", "sgf");
+  assert.ok(go({ "sg-parents-n": "2", "sg-parents-a": "20" }).text.includes("두 번 더해지지 않아요"));
+  assert.ok(readFileSync("docs/seollal-gift-2027/index.html", "utf8").includes("두 번 더해지지 않아요"));
+});

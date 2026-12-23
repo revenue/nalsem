@@ -197,3 +197,26 @@ test("소수점: 12.5를 125로 읽지 않는다 (인원·예산은 버림, 교�
   assert.deepEqual([r.kidsCount, r.adults, r.inputs.budget, r.travel, r.gifts], [1, 2, 4, 13, 1000]);
   assert.doesNotMatch(readFileSync("docs/assets/sebaetdon-ui.js", "utf8"), /value\)\.replace\(\/\[\^0-9\]/, "화면에서 소수점을 먼저 지우면 안 된다");
 });
+
+test("화면 입력: 원·천·전각을 바르게 읽고 만 원 단위로 맞춘 금액은 알린다 ('50,000원'→9,999만, '1만5천'→15만, '３'→0 이던 결함)", async () => {
+  const { openPage } = await import("./seol-page.mjs"), go = await openPage("sebaetdon", "sbf");
+  const travel = (v) => go({ "sb-adults": "1", "sb-travel": v }).text;
+  for (const [v, sum] of [["5", 25], ["5만", 25], ["5만원", 25], ["50,000원", 25], ["12만 원", 32], ["３", 23], ["", 20]]) assert.ok(travel(v).includes(`기준) ${sum}만 원 `), `${v} → ${travel(v).slice(0, 90)}`);
+  assert.match(travel("1만5천"), /기준\) 22만 원 .*귀성 교통비 1\.5만 원은 만 원 단위로 반올림해 2만 원으로 계산했어요/);
+  assert.match(travel("4천원"), /기준\) 20만 원 .*귀성 교통비 0\.4만 원은 1만 원이 안 돼 계산에 넣지 않았어요/);
+  assert.match(go({ "sb-middle": "３명", "sb-budget": "12만5천원" }).text, /세뱃돈 15만 원 .*예산 12만 원에 맞춘 안 .*세뱃돈 예산 12\.5만 원은 만 원 단위로 내려 12만 원/);
+  assert.ok(!travel("12").includes("만 원 단위로"), "그대로 계산한 값에는 알림이 없다");
+});
+test("화면 입력: 음수·범위·모호한 글자·한도 초과는 어느 칸인지 알리고 계산하지 않는다 ('3~5'→35, 어른 8분→6분이던 결함)", async () => {
+  const { openPage } = await import("./seol-page.mjs"), go = await openPage("sebaetdon", "sbf");
+  for (const [id, label, values] of [
+    ["sb-travel", "귀성 교통비", ["-3", "3~5", "50000", "5천", "1만5", "3명", "약 5만"]],
+    ["sb-budget", "세뱃돈 예산", ["-30", "20~30", "300000"]],
+    ["sb-middle", "중학생", ["-3", "3~5", "1.5", "세 명", "12", "5만원"]],
+    ["sb-adults", "부모님·어른 수", ["8", "2~4"]],
+  ]) for (const v of values) {
+    const r = go({ "sb-high": "1", [id]: v });
+    assert.ok(r.text.includes(`${label} '${v}'`) && !r.text.includes("올해 설에 나갈 돈") && !r.counted, `${label} ${v} → ${r.text.slice(0, 90)}`);
+  }
+  assert.match(go({ "sb-high": "1", "sb-travel": "50000" }).text, /50000원처럼 '원'을 붙여/);
+});

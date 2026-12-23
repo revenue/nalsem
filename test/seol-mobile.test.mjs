@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import "../docs/assets/simple-vat.js"; // 금액 해석 함수. 가짜 window 를 만들기 전에 전역에 올린다
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function fakePage(formId) {

@@ -98,3 +98,13 @@ test("소수점: 인원 4.5를 45(→20명)로 읽지 않는다", async () => {
   assert.equal(C.charyeCost({ people: "" }).people, 4);
   assert.equal(C.charyeCost({ people: "100" }).people, 20);
 });
+
+test("화면 입력: 인원 '６명'은 6인, 빈칸은 4인, '4~5'(→20인)·25(→20인)·-3(→3인)·0은 계산하지 않고 알린다", async () => {
+  const { openPage } = await import("./seol-page.mjs"), go = await openPage("charye", "cyf");
+  for (const [v, n] of [["6", 6], ["６명", 6], ["6인", 6], ["", 4], ["20", 20]]) assert.ok(go({ "cy-people": v }).text.includes(`추정 (${n}인)`), v);
+  for (const v of ["4~5", "25", "-3", "0", "4.5", "네 명", "5만원"]) {
+    const r = go({ "cy-people": v });
+    assert.ok(r.text.includes(`인원 '${v}'`) && !r.text.includes("장보기 추정") && !r.counted, `${v} → ${r.text.slice(0, 90)}`);
+  }
+  assert.match(go({ "cy-people": "25" }).text, /1~20명까지/);
+});

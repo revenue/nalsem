@@ -1,4 +1,4 @@
-// 날셈 2027 설 선물 예산 계산기 엔진. 금액은 만 원 단위 정수다.
+// 날셈 2027 설 선물 예산 계산기 엔진. 금액은 만 원 단위이고 원 단위까지 소수로 둔다.
 // 브라우저(seolgift-ui.js), Node 시험(test/seolgift.test.mjs), 빌드(src/calculators/seolgift.mjs)가 같이 쓴다. 입력값은 어디로도 보내지 않는다.
 //
 // 근거 (2026-12-21 확인). 받는 사람별 적정 선물 금액을 나눠 낸 공개 조사는 찾지 못해 '정답 금액'은 두지 않는다.
@@ -45,11 +45,12 @@ const clampInt = (v, max) => {
   return Math.min(max, Math.max(0, Math.trunc(n)));
 };
 
-const round1 = (n) => Math.round(n * 10) / 10;
-/** 1인 금액(만 원): 7.5처럼 천 원 단위까지 받는다 */
+// 원 단위까지 살린다. 천 원 단위로 반올림하면 5만 400원이 상한 5만 원 "안"으로 나온다
+const toWon = (n) => Math.round(n * 10000) / 10000;
+/** 1인 금액(만 원): 3.99(3만 9,900원)처럼 원 단위까지 받는다 */
 const clampAmount = (v) => {
   const n = typeof v === "string" ? parseFloat(v.replace(/[^0-9.]/g, "")) : v;
-  return typeof n === "number" && Number.isFinite(n) ? round1(Math.min(MAX_AMOUNT, Math.max(0, n))) : 0;
+  return typeof n === "number" && Number.isFinite(n) ? toWon(Math.min(MAX_AMOUNT, Math.max(0, n))) : 0;
 };
 
 /** YYYY-MM-DD 가 2027 설 선물 기간 안인지 */
@@ -75,7 +76,7 @@ export function giftBudget(raw) {
   const x = clampInputs(raw);
   const rows = ROLES.filter((r) => x.rows[r.id].count > 0).map((r) => {
     const { count, amount } = x.rows[r.id];
-    const row = { id: r.id, label: r.label, unit: r.unit, count, amount, subtotal: round1(count * amount) };
+    const row = { id: r.id, label: r.label, unit: r.unit, count, amount, subtotal: toWon(count * amount) };
     if (r.gov && x.gov[r.id]) {
       const limit = giftLimit(x.kind[r.id], x.date);
       row.gov = { kind: x.kind[r.id], limit, over: amount > limit };
@@ -83,12 +84,12 @@ export function giftBudget(raw) {
     return row;
   });
   if (!rows.length) return { error: "선물할 사람 수를 한 칸 이상 넣어 주세요." };
-  const total = round1(rows.reduce((s, r) => s + r.subtotal, 0));
+  const total = toWon(rows.reduce((s, r) => s + r.subtotal, 0));
   const people = rows.reduce((s, r) => s + r.count, 0);
   return { rows, total, people, inPeriod: inHolidayPeriod(x.date), overs: rows.filter((r) => r.gov && r.gov.over) };
 }
 
-export const formatManwon = (n) => `${Number(n).toLocaleString("ko-KR")}만 원`;
+export const formatManwon = (n) => `${Number(n).toLocaleString("ko-KR", { maximumFractionDigits: 4 })}만 원`;
 
 // 공유 글 한 줄 (합계만, 받는 사람·1인 금액은 넣지 않는다)
 export const shareText = (r) => `2027 설 선물·용돈 예산 합계 ${formatManwon(r.total)}. 받는 사람별 예산은 여기서 계산해 봐요.`;
