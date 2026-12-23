@@ -45,7 +45,7 @@ npm run serve   # 로컬 미리보기 http://localhost:4173
 
 | 항목 | 위치 | 언제 |
 |---|---|---|
-| 수능 날짜 (교육부 확정치) | `docs/assets/calc.js` 의 `SUNEUNG` | 매년 3월 교육부 발표 후 |
+| 수능 날짜 (교육부 확정치) | `docs/assets/calc.js` 의 `SUNEUNG` | 교육부 시행일 발표 후 (2년쯤 앞서 나옴. 다음은 2030학년도). `src/calculators/date.mjs` 의 수능 쪽 문구도 함께 |
 | 임시공휴일 | 현재 미지원. 필요하면 `holidays()` 에 연도별 예외 추가 | 정부 지정 시 |
 | 연말정산 세법 연도 | `docs/assets/tax.js` 의 `YEAR`, `RULES`, 자녀세액공제 나이(2027 10세 … 2029 12세), 카드 한도, 4대보험 요율. 설명 카드 문구(`src/calculators/tax.mjs`)와 `test/tax.test.mjs` 의 예시 숫자 | 매년 12월 세법 개정 통과 후, 1월 국세청 연말정산 신고안내 책자 발간 후 |
 | 간이과세자 부가세 | `docs/assets/simple-vat.js` 의 `YEAR`, `DUE`, `CARD`(공제율·한도·기한: 현행 2026-12-31까지 1.3%·1천만 원, 2026-08 개편안은 2027년분 1.2%·500만 원), `EFILE`(5천 원), 설명 카드(`src/calculators/simple-vat.mjs`)와 `test/simple-vat.test.mjs` | 매년 12월 세법 개정 통과 후, 1월 신고 전 국세청 안내 확인 |

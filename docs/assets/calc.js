@@ -42,7 +42,9 @@
   // 나이 3종: 만나이 / 세는나이(한국나이) / 연나이
   function ages(birth, base) {
     base = base || today();
-    const full = diffYMD(birth, base);
+    let full = diffYMD(birth, base);
+    // 2월 29일생은 평년 2월 말일에 기간이 끝나 3월 1일에 한 살이 는다(민법 제160조 제3항). 2월 28일은 아직 11개월 30일
+    if (full && full.y > 0 && M(birth) === 2 && D(birth) === 29 && M(base) === 2 && D(base) === 28 && !isLeap(Y(base))) full = { y: full.y - 1, m: 11, d: 30, days: full.days };
     const man = full ? full.y : null;
     const korean = Y(base) - Y(birth) + 1;
     const yearAge = Y(base) - Y(birth);
@@ -52,7 +54,7 @@
     base = base || today();
     let y = Y(base);
     const bm = M(birth), bd = D(birth);
-    const make = (yy) => (bm === 2 && bd === 29 && !isLeap(yy)) ? mk(yy, 2, 28) : mk(yy, bm, bd);
+    const make = (yy) => (bm === 2 && bd === 29 && !isLeap(yy)) ? mk(yy, 3, 1) : mk(yy, bm, bd);
     let nb = make(y);
     if (nb < base) nb = make(y + 1);
     return { date: nb, days: diffDays(base, nb) };
@@ -157,13 +159,22 @@
   // 손없는 날: 음력 날짜 끝자리 9·0
   const isSonEomneun = (lunarDay) => lunarDay % 10 === 9 || lunarDay % 10 === 0;
 
-  // 수능: 2027학년도 = 2026-11-19 (교육부 발표). 이후는 11월 셋째 목요일 관행으로 추정 표시
-  const SUNEUNG = { 2026: mk(2025, 11, 13), 2027: mk(2026, 11, 19) };
+  // 공휴일 화면의 '다음 공휴일': 올해 표에 남은 날이 없으면(12월 26~31일) 다음 해 첫 공휴일. 다른 해를 볼 때는 그해 첫 공휴일
+  function headHoliday(year, t) { const hs = holidays(year); return year === Y(t) ? hs.find((h) => h.date >= t) || holidays(year + 1)[0] : hs[0]; }
+
+  // 수능: 교육부 발표 날짜(2028학년도 2025-06-02, 2029학년도 2026-08-18 발표, KDI 경제정보센터 정책자료 267335·285494). 이후는 11월 셋째 목요일 관행으로 추정 표시
+  const SUNEUNG = { 2026: mk(2025, 11, 13), 2027: mk(2026, 11, 19), 2028: mk(2027, 11, 18), 2029: mk(2028, 11, 16) };
   function suneung(hakyear) {
     if (SUNEUNG[hakyear]) return { date: SUNEUNG[hakyear], confirmed: true };
     const y = hakyear - 1; let t = mk(y, 11, 1); while (W(t) !== 4) t = addDays(t, 1); t = addDays(t, 14);
     return { date: t, confirmed: false };
   }
+
+  // 오늘이거나 앞으로 올 가장 가까운 수능 (수능이 지난 11~12월에는 다음 해 수능)
+  function nextSuneung(t) { const s = suneung(Y(t) + 1); return s.date >= t ? s : suneung(Y(t) + 2); }
+
+  // 학교 재학 상태: 입학은 3월, 졸업은 2월. 1~2월에는 그해 3월에 들어갈 학교가 아직 '입학 전'이다
+  function schoolStatus(inYear, outYear, t) { const sy = M(t) < 3 ? Y(t) - 1 : Y(t); return sy < inYear ? "입학 전" : sy < outYear ? "재학 중" : "졸업"; }
 
   // 학교 입학·졸업 (2009년 이후 입학 기준: 만 6세가 되는 해의 다음 해 3월 입학)
   function school(birthYear) {
@@ -251,6 +262,6 @@
   global.N = { DAY, WEEK, ZODIAC, JIJI, ZODIAC_BY_JIJI, CHEONGAN, AGE_TERMS, INDIAN, JOSEON, LUNAR_MIN, LUNAR_MAX,
     mk, today, isValid, Y, M, D, W, addDays, addMonths, diffDays, isLeap, daysInMonth, dayOfYear, pad, iso, fmt, fmtShort, comma, parseISO,
     diffYMD, ages, nextBirthday, zodiacOf, zodiacHanja, jijiIndexOf, ganjiOf, yearsOfZodiac, zodiacMatch, samjae,
-    toLunar, toSolar, holidays, isSonEomneun, suneung, school,
+    toLunar, toSolar, holidays, isSonEomneun, suneung, nextSuneung, headHoliday, schoolStatus, school,
     ymdInputs, setYMD, showErr, bump, track, calcEvent, qs, setQS, share, SHARE_QS, familyUrl, familyButton, el, esc };
 })(window);

@@ -10,6 +10,9 @@
   const T = window.TAX, focus = form.dataset.focus || "all";
   const NAMES = ["나", "배우자"];
   const MAX_DEPS = 6;
+  // 해가 바뀌면 '12월에 쓸 돈'은 더 정할 수 없다: 폼 맨 위에 안내를 붙인다 (그 전에는 아무것도 붙이지 않음)
+  const late = T.afterYearEnd(Date.now());
+  if (late) { const d = document.createElement("div"); d.className = "tx-warn"; d.setAttribute("role", "note"); d.innerHTML = "<h3>2026년 사용분은 끝났습니다</h3><p></p>"; d.querySelector("p").textContent = late; form.prepend(d); }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const man = T.man;
   // 만 원 단위 입력 → 원
@@ -110,6 +113,7 @@
       <tr class="hl"><td>합계</td>${P.map((p) => `<td class="num">${fmtWon(p.total)}</td>`).join("")}</tr></tbody></table></div>
       <p class="note">공제 방식: ${P.map((p, i) => `${NAMES[i]} ${p.regime === "standard" ? "표준세액공제(13만 원)가 더 유리" : "특별공제(보험료·의료비 등)"}`).join(", ")}. 환급액은 회사가 이미 뗀 세금(기납부세액)에 따라 달라 여기서는 결정세액만 비교합니다.</p>`;
     const warn = [];
+    if (late && r.reasons.some((x) => x.kind !== "dep")) warn.push("결과 중 '12월 카드'와 '앞으로 낼 의료비' 추천은 12월 31일 전에만 고를 수 있던 것이라 지금은 참고용입니다. 덜 내는 금액에도 이 부분이 들어 있습니다.");
     r.notes.forEach((x) => warn.push(x));
     r.warnings.forEach((x) => warn.push(x));
     if (r.nearZero && !h.spouses.some((s) => s.otherCredits || s.itemizedOther)) warn.push("한쪽 결정세액이 0원에 가까워 추천 배분이 뒤집힐 수 있습니다. '더 정확하게'에서 연금저축·월세·기부금 등 세액공제를 넣어 다시 보세요.");

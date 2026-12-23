@@ -12,7 +12,9 @@
     const e = exam(), d = $("ep-date"), info = $("ep-info");
     if (!e) { d.min = d.max = ""; info.textContent = "시험일을 직접 넣으세요."; return; }
     d.min = e.t1; d.max = e.t2;
-    if (set || d.value < e.t1 || d.value > e.t2) d.value = e.t1;
+    // 시험 기간이 이미 시작됐으면 내일(기간 안에서)을 고른다. 첫날로 두면 시작일(오늘)보다 앞서 계획이 안 나온다
+    const next = N.iso(N.addDays(N.today(), 1));
+    if (set || d.value < e.t1 || d.value > e.t2) d.value = next > e.t1 && next <= e.t2 ? next : e.t1;
     const today = N.today(), a1 = p(e.a1), a2 = p(e.a2);
     const st = today < a1 ? `접수 시작까지 D-${N.diffDays(today, a1)}` : today <= a2 ? "지금 접수 기간입니다" : "접수가 끝났습니다";
     info.textContent = `원서접수 ${f(a1)}~${f(a2)}${e.id === "f2w" ? " (3/18 제외)" : ""} · ${st} · 시험 ${e.t1 === e.t2 ? f(p(e.t1)) : `${f(p(e.t1))}~${f(p(e.t2))} 가운데 하루`}${e.r ? ` · 발표 ${f(p(e.r))}` : ""}`;
@@ -51,7 +53,8 @@
   });
   $("ep-start").value = N.iso(N.today());
   const q = N.qs, setIf = (k, id, re) => { const v = q(k); if (v != null && re.test(v)) $(id).value = v; };
-  if (q("e") === null && q("d")) $("ep-exam").value = ""; else if (EP.EXAMS.some((x) => x.id === q("e"))) $("ep-exam").value = q("e");
+  if (q("e") === null && q("d") === null) { const e = EP.defaultExam(N.iso(N.today())); $("ep-exam").value = e ? e.id : ""; }
+  else if (q("e") === null) $("ep-exam").value = ""; else if (EP.EXAMS.some((x) => x.id === q("e"))) $("ep-exam").value = q("e");
   setIf("d", "ep-date", /^\d{4}-\d{2}-\d{2}$/); setIf("t", "ep-total", /^\d{1,4}(\.\d)?$/); setIf("wd", "ep-wd", /^\d{1,2}(\.\d)?$/); setIf("we", "ep-we", /^\d{1,2}(\.\d)?$/); setIf("rv", "ep-review", /^\d{1,2}$/);
   if (/^[0-6]+$/.test(q("off") || "")) form.querySelectorAll("[data-off]").forEach((c) => { c.checked = q("off").includes(c.dataset.off); });
   onExam(!q("d"));

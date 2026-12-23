@@ -14,6 +14,12 @@
   const LAW = "https://www.law.go.kr/법령/";
 
   // 규칙 목록: 화면의 출처 표시와 미확인 경고에 쓴다. verified 는 tax-rules.md 의 대조 결과를 따른다.
+  // 2026년 귀속에 들어가는 카드 사용·의료비 결제가 끝난 뒤(한국 시간 2027-01-01부터) 화면에 보이는 안내. 그 전에는 null
+  function afterYearEnd(nowMs) {
+    if (nowMs < Date.UTC(YEAR + 1, 0, 1) - 9 * 3600e3) return null;
+    return `${YEAR}년 카드 사용과 의료비 결제는 12월 31일에 끝나 이제 바꿀 수 없습니다. 12월에 쓴 카드는 쓴 사람의 1~11월 사용액 칸에 더하고, 12월에 낸 의료비는 '이미 낸 것' 칸에 넣은 뒤 '12월 예정' 칸은 비우세요. 지금 정할 수 있는 것은 부양가족을 누구에게 올릴지입니다.`;
+  }
+
   const RULES = {
     wageDeduction: { label: "근로소득공제", src: LAW + "소득세법/제47조", verified: true },
     basicRate: { label: "기본세율", src: LAW + "소득세법/제55조", verified: true },
@@ -430,5 +436,5 @@
     return { mine, diff: mine.total - r.best.total, same, fixed };
   }
 
-  g.TAX = { YEAR, prefill, PREFILL_KEYS, PREFILL_DEPS, compareMine, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
+  g.TAX = { YEAR, afterYearEnd, prefill, PREFILL_KEYS, PREFILL_DEPS, compareMine, RULES, BRACKETS, EDU_CAP, earnedIncomeDeduction, basicTax, marginalRate, earnedIncomeCredit, childCredit, birthCredit, socialInsurance, cardDeduction, medicalCredit, medicalBaseAmount, personTax, depFlags, optimize, man };
 })(typeof window !== "undefined" ? window : globalThis);

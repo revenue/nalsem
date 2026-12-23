@@ -131,12 +131,12 @@ out.innerHTML=\`<div class="result-hero"><div class="k">\${N.fmt(s)} → \${N.fm
 [fa,fb].forEach(i=>i.addEventListener("input",run));$("f").addEventListener("submit",e=>{e.preventDefault();run();});const qa=N.parseISO(N.qs("a")),qb=N.parseISO(N.qs("b"));if(qa){N.setYMD(fa,qa);if(qb)N.setYMD(fb,qb);run();}`,
   },
   {
-    slug: "suneung", cat: "date", title: "수능 디데이", short: "2027학년도 수능까지 남은 날",
-    lede: "다음 대학수학능력시험까지 남은 날을 세어 줍니다. 2027학년도 수능은 2026년 11월 19일 목요일입니다.",
-    description: "수능 디데이 카운터. 2027학년도 수능(2026년 11월 19일)까지 남은 날짜와 이후 수능 예정일을 확인하세요.",
+    slug: "suneung", cat: "date", title: "수능 디데이", short: "2028학년도 수능까지 남은 날",
+    lede: "다음 대학수학능력시험까지 남은 날을 세어 줍니다. 2028학년도 수능은 2027년 11월 18일 목요일입니다.",
+    description: "수능 디데이 카운터. 2028학년도 수능(2027년 11월 18일)까지 남은 날짜와 이후 수능 예정일을 확인하세요.",
     keys: ["수능디데이", "수능", "수능날짜", "수능까지"], related: ["d-day", "school", "student-age"],
     form: `<form id="f" autocomplete="off"><div class="field"><label>학년도 선택</label><div class="chips" id="hy"></div></div></form>`,
-    info: card("수능 일정", P("교육부는 매년 3월 그 해 11월 수능 일정을 확정 발표합니다. 확정된 날짜만 '확정'으로 표시하고, 그 이후 연도는 11월 셋째 목요일 관행에 따른 추정입니다.") + P("2027학년도 수능: 2026년 11월 19일(목), 성적 통지 12월 11일."), '<a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=100526&lev=0&m=020402&s=moe" rel="noopener">교육부 보도자료 (2027학년도 수능 시행일)</a>'),
+    info: card("수능 일정", P("교육부가 발표한 날짜만 '확정'으로 표시하고, 그 이후 연도는 11월 셋째 목요일 관행에 따른 추정입니다.") + P("2028학년도 수능: 2027년 11월 18일(목), 성적 통지 12월 10일. 2029학년도 수능: 2028년 11월 16일(목), 성적 통지 12월 8일."), '<a href="https://eiec.kdi.re.kr/policy/materialView.do?num=267335" rel="noopener">교육부 2025-06-02 발표 (2028학년도 수능 시행일, KDI 경제정보센터)</a>'),
     script: pre + `const hy=$("hy");const years=[];for(let h=TY;h<=TY+4;h++){const s=N.suneung(h);if(N.diffDays(T,s.date)>=-30)years.push(h);}
 hy.innerHTML=years.map(h=>\`<button class="chip" type="button" data-h="\${h}" aria-pressed="false">\${h}학년도</button>\`).join("");
 function run(h){hy.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(+c.dataset.h===h)));const s=N.suneung(h),n=N.diffDays(T,s.date);
@@ -151,7 +151,7 @@ hy.addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)run(+c.da
     form: `<form id="f" autocomplete="off"><div class="field"><label for="ty">연도</label><div class="ymd" style="grid-template-columns:1fr"><div class="unit" data-unit="년"><input id="ty" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></div></div><p class="help">설·추석·부처님오신날은 음력으로 계산하고, 노동절·제헌절(2026년~)과 대체공휴일 규정을 적용합니다. 임시공휴일은 포함하지 않습니다.</p></div></form>`,
     info: card("대체공휴일 규정", P("설날·추석 연휴가 일요일과 겹치면, 삼일절·노동절·어린이날·제헌절·광복절·개천절·한글날·부처님오신날·성탄절이 토·일요일과 겹치면 그다음 첫 평일이 대체공휴일입니다. 이 공휴일들이 평일에 다른 공휴일과 같은 날이 되어도 대체공휴일이 생깁니다.") + P("<b>2026년부터 노동절(5월 1일)과 제헌절(7월 17일)이 공휴일</b>입니다(관공서의 공휴일에 관한 규정, 2026년 4월 30일 개정). 2026년 6월 3일 지방선거일처럼 임기만료 선거일도 공휴일입니다.") + P("신정, 현충일, 선거일은 대체공휴일 대상이 아닙니다. 정부가 따로 지정하는 임시공휴일은 이 표에 없습니다."), '<a href="https://www.law.go.kr/법령/관공서의공휴일에관한규정" rel="noopener">관공서의 공휴일에 관한 규정</a>'),
     script: pre + `const inp=$("ty");inp.value=TY;
-function run(){const y=parseInt(inp.value,10)||TY;if(y<N.LUNAR_MIN+1||y>N.LUNAR_MAX-1){out.hidden=true;return;}const hs=N.holidays(y);const next=hs.find(h=>h.date>=T);const weekday=hs.filter(h=>N.W(h.date)>0&&N.W(h.date)<6).length;
+function run(){const y=parseInt(inp.value,10)||TY;if(y<N.LUNAR_MIN+1||y>N.LUNAR_MAX-1){out.hidden=true;return;}const hs=N.holidays(y);const next=N.headHoliday(y,T);const weekday=hs.filter(h=>N.W(h.date)>0&&N.W(h.date)<6).length;
 out.innerHTML=\`<div class="stats cols-3"><div class="stat"><div class="k">\${y}년 공휴일</div><div class="v">\${hs.length}<small>일</small></div></div><div class="stat"><div class="k">평일에 쉬는 날</div><div class="v">\${weekday}<small>일</small></div></div><div class="stat"><div class="k">\${y===TY?"다음 공휴일":"첫 공휴일"}</div><div class="v" style="font-size:16px">\${next?N.fmtShort(next.date)+" "+next.name+(y===TY?" (D-"+N.diffDays(T,next.date)+")":""):"없음"}</div></div></div><div class="tbl-wrap tbl-tall"><table class="tbl"><thead><tr><th>날짜</th><th>요일</th><th>공휴일</th></tr></thead><tbody>\${hs.map(h=>\`<tr class="\${next&&h.date.getTime()===next.date.getTime()&&y===TY?"hl":""}"><td>\${N.M(h.date)}월 \${N.D(h.date)}일</td><td>\${N.WEEK[N.W(h.date)]}</td><td>\${h.name}\${h.sub?' <span class="tag neutral">대체</span>':""}</td></tr>\`).join("")}</tbody></table></div>\`;out.hidden=false;N.setQS({y:y===TY?null:y});}
 inp.addEventListener("input",run);if(N.qs("y"))inp.value=N.qs("y");run();`,
   },

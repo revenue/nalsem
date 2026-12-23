@@ -123,7 +123,7 @@ const next = N.holidays(y).concat(N.holidays(y + 1)).find((h) => h.date > t);
 $("t-hol").textContent = next ? \`\${N.fmtShort(next.date)} \${next.name}\` : "";
 $("t-son").textContent = L ? (N.isSonEomneun(L.day) ? "오늘이 손없는 날" : "아님") : "";
 $("l-lunar").textContent = L ? \`오늘 음력 \${L.month}.\${L.day}\` : "";
-const sd = N.diffDays(t, N.suneung(y + 1).date);
+const sd = N.diffDays(t, N.nextSuneung(t).date);
 $("l-suneung").textContent = sd >= 0 ? \`D-\${sd}\` : "";
 $("l-hol").textContent = next ? \`다음 \${N.fmtShort(next.date)}\` : "";
 

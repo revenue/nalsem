@@ -72,5 +72,8 @@
     L.push("END:VCALENDAR");
     return L.map(fold).join("\r\n") + "\r\n";
   }
-  global.EP = { EXAMS: E, plan, ics };
+  /** 처음 열었을 때 고를 시험: 기사 필기 가운데 시험 기간이 아직 시작되지 않은 첫 회차. 없으면 null(직접 넣기) */
+  const defaultExam = (iso) => E.find((e) => /^g\dw$/.test(e.id) && e.t1 > iso) || null;
+
+  global.EP = { EXAMS: E, plan, ics, defaultExam };
 })(typeof window !== "undefined" ? window : globalThis);

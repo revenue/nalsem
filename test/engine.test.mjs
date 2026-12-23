@@ -61,7 +61,7 @@ t("나이", () => {
   assert.deepEqual((({ man, korean, yearAge }) => ({ man, korean, yearAge }))(N.ages(N.mk(1990, 5, 3), base)), { man: 36, korean: 37, yearAge: 36 });
   assert.equal(N.ages(N.mk(1990, 12, 3), base).man, 35);
   assert.equal(N.ages(N.mk(2026, 9, 27), base).man, 0);
-  assert.equal(iso(N.nextBirthday(N.mk(2000, 2, 29), base).date), "2027-02-28");
+  assert.equal(iso(N.nextBirthday(N.mk(2000, 2, 29), base).date), "2027-03-01");
 });
 t("날짜 산술", () => {
   assert.equal(iso(N.addMonths(N.mk(2026, 1, 31), 1)), "2026-02-28");
@@ -80,7 +80,9 @@ assert.equal(N.zodiacMatch(0, 7).label, "원진"); // 쥐-양
 t("수능·학교", () => {
   assert.equal(iso(N.suneung(2027).date), "2026-11-19");
   assert.equal(N.suneung(2027).confirmed, true);
-  assert.equal(N.suneung(2028).confirmed, false);
+  assert.equal(iso(N.suneung(2028).date) + N.suneung(2028).confirmed, "2027-11-18true"); // 교육부 2025-06-02 발표
+  assert.equal(iso(N.suneung(2029).date) + N.suneung(2029).confirmed, "2028-11-16true"); // 교육부 2026-08-18 발표
+  assert.equal(N.suneung(2030).confirmed, false);
   assert.deepEqual(N.school(2000), { elemIn: 2007, elemOut: 2013, midIn: 2013, midOut: 2016, highIn: 2016, highOut: 2019, univIn: 2019, univOut: 2023 });
 });
 console.log(`engine: ${n + 1} groups passed`);
