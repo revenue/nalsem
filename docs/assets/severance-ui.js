@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다(calc.js "calculate"). 급여대장 안내 링크 클릭은 "template_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 계산 모듈 쪽에도 붙인다
 const C = await import("./severance-calc.js" + v);
+const { reader, commaInput } = await import("./pay-parse.js" + v);
 const TEMPLATE_URL = "https://suikster0.gumroad.com/l/horyty";
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Math.round(Number(n)).toLocaleString("ko-KR")}원`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9]/g, ""); return s === "" ? 0 : Number(s); };
+  const input = reader(), num = (id, kind) => input.num(id, kind);
   const dateOf = (id) => {
     const [y, m, d] = ["y", "m", "d"].map((k) => String($(`${id}-${k}`).value).replace(/[^0-9]/g, ""));
     if (y.length !== 4 || !m || !d) return "";
@@ -26,18 +27,12 @@ function init() {
   if (N && N.ymdInputs) { N.ymdInputs($("sv-hire")); N.ymdInputs($("sv-last")); } // 칸이 차면 다음 칸으로
 
   // 금액 칸은 입력하는 동안 천 단위 쉼표를 붙인다
-  for (const id of ["sv-pay", "sv-bonus", "sv-leave", "sv-three"]) {
-    $(id).addEventListener("input", (e) => {
-      const el = e.target, digits = el.value.replace(/[^0-9]/g, "");
-      const s = digits === "" ? "" : Number(digits).toLocaleString("ko-KR");
-      if (s !== el.value) el.value = s;
-    });
-  }
+  ["sv-pay", "sv-bonus", "sv-leave", "sv-three"].forEach(commaInput);
 
   function read() {
     return {
       hireDate: dateOf("sv-hire"), lastDay: dateOf("sv-last"),
-      monthly: num("sv-pay"), bonusYear: num("sv-bonus"), leaveYear: num("sv-leave"), threeMonthTotal: num("sv-three"),
+      monthly: num("sv-pay", "won"), bonusYear: num("sv-bonus", "won"), leaveYear: num("sv-leave", "won"), threeMonthTotal: num("sv-three", "won"),
       over15: segVal("sv-hours") !== "under15",
     };
   }
@@ -77,8 +72,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 200); }
   function run(count = true) {
-    const h = read();
+    const h = read(), unread = input.error();
     out.hidden = false;
+    if (unread) { out.innerHTML = `<p class="note">${esc(unread)}</p>`; return; }
     const r = C.severance(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
     render(h, r);

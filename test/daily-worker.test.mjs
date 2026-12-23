@@ -98,7 +98,7 @@ async function renderWith(days) {
   const els = { dwf: el(), result: el(), "dw-wage": el("250,000"), "dw-days": el(days), "dw-mode": el("", "daily"), "dw-emp": el("", "current"), "dw-ins": el("", "yes") };
   const saved = { document: globalThis.document, window: globalThis.window };
   globalThis.document = { getElementById: (id) => els[id], addEventListener() {} };
-  globalThis.window = {};
+  globalThis.window = (renderWith.window ||= {}); // 해석 함수(simple-vat.js)는 첫 창에 한 번만 붙는다
   try { await import(`../docs/assets/daily-worker-ui.js?days=${encodeURIComponent(days)}`); } finally { Object.assign(globalThis, saved); }
   return els.result.innerHTML;
 }

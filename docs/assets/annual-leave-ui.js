@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다. 급여대장 안내 링크는 "template_click", 제휴 묶음은 "affiliate_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 계산 모듈 쪽에도 붙인다
 const C = await import("./annual-leave-calc.js" + v);
+const { reader, commaInput } = await import("./pay-parse.js" + v);
 const TEMPLATE_URL = "https://suikster0.gumroad.com/l/leave2027"; // 2027 연차관리대장 엑셀 (6,900원)
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Math.round(Number(n)).toLocaleString("ko-KR")}원`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9.]/g, ""); if (s === "") return 0; const x = parseFloat(s); return isFinite(x) ? x : 0; };
+  const input = reader(), num = (id, kind) => input.num(id, kind);
   const hrs = (n) => `${Number(Number(n).toFixed(2))}시간`;
   const dateOf = (id) => {
     const [y, m, d] = ["y", "m", "d"].map((k) => String($(`${id}-${k}`).value).replace(/[^0-9]/g, ""));
@@ -26,19 +27,13 @@ function init() {
   const syncPay = () => { const m = segVal("al-paytype") === "monthly"; $("al-monthly-f").hidden = !m; $("al-hourly-f").hidden = m; };
   form.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(g.id, b.dataset.v); syncPay(); schedule(); }));
   if (N && N.ymdInputs) { N.ymdInputs($("al-hire")); N.ymdInputs($("al-ref")); }
-  for (const id of ["al-monthly", "al-hourly"]) {
-    $(id).addEventListener("input", (e) => {
-      const el = e.target, digits = el.value.replace(/[^0-9]/g, "");
-      const s = digits === "" ? "" : Number(digits).toLocaleString("ko-KR");
-      if (s !== el.value) el.value = s;
-    });
-  }
+  ["al-monthly", "al-hourly"].forEach(commaInput);
 
   function read() {
     return {
       hireDate: dateOf("al-hire"), refDate: dateOf("al-ref"), fivePlus: segVal("al-scale") !== "under5",
-      payType: segVal("al-paytype"), monthly: num("al-monthly"), hourly: num("al-hourly"),
-      weeklyHours: num("al-hours"), used: num("al-used"),
+      payType: segVal("al-paytype"), monthly: num("al-monthly", "won"), hourly: num("al-hourly", "won"),
+      weeklyHours: num("al-hours", "hours"), used: num("al-used", "days"),
     };
   }
 
@@ -52,7 +47,7 @@ function init() {
     if (r.eligible) {
       if (r.current.kind === "first") warn.push(`1년 미만 연차는 ${kdate(r.current.until)} 전날까지 써야 해요. 그때까지 쓰지 못한 날은 수당으로 받을 수 있어요.`);
       if (r.years >= 1 && r.firstYear.days) warn.push(`첫해에 생긴 ${r.firstYear.days}일은 따로예요. 입사 1년이 되기 전에 썼거나 수당으로 정산됐다고 보고, 지금 연차는 ${r.current.days}일만 계산했어요.`);
-      if (h.weeklyHours < 40) warn.push(`1주 ${h.weeklyHours}시간 근무라 연차 하루를 ${hrs(r.dayHours)}으로 계산했어요.`);
+      if (h.weeklyHours < 40) warn.push(`1주 ${hrs(h.weeklyHours)} 근무라 연차 하루를 ${hrs(r.dayHours)}으로 계산했어요.`);
       warn.push("매월 개근하고 1년간 80% 이상 출근했다고 보고 계산했어요. 회사가 연차 사용을 법에 맞게 권했다면 남은 연차 수당이 없을 수 있어요.");
     }
     const sub = r.eligible ? `남은 ${r.unusedDays}일 × ${hrs(r.dayHours)} × 시급 ${won(r.hourly)}` : "연차 대상이 아니에요";
@@ -82,8 +77,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 200); }
   function run(count = true) {
-    const h = read();
+    const h = read(), unread = input.error();
     out.hidden = false;
+    if (unread) { out.innerHTML = `<p class="note">${esc(unread)}</p>`; return; }
     const r = C.annualLeave(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
     render(h, r);

@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다(calc.js "calculate"). 급여대장 안내 링크 클릭은 "template_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 계산 모듈 쪽에도 붙인다
 const J = await import("./juhyu-pay-calc.js" + v);
+const { reader } = await import("./pay-parse.js" + v);
 const TEMPLATE_URL = "https://suikster0.gumroad.com/l/horyty";
 
 const $ = (id) => document.getElementById(id);
@@ -14,14 +15,14 @@ function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Number(n).toLocaleString("ko-KR")}원`;
   const hrs = (n) => `${Number(n.toFixed(2))}시간`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9.]/g, ""); if (s === "") return null; const x = parseFloat(s); return isFinite(x) ? x : null; };
+  const input = reader(), num = (id, kind) => input.num(id, kind, null);
   const segVal = (id) => ($(id).querySelector('[aria-pressed="true"]') || {}).dataset?.v;
   const setSeg = (id, val) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === val)));
   form.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(g.id, b.dataset.v); schedule(); }));
 
   function read() {
     return {
-      wage: num("jh-wage") || 0, weeklyHours: num("jh-hours") || 0,
+      wage: num("jh-wage", "won") || 0, weeklyHours: num("jh-hours", "hours") || 0,
       irregular: segVal("jh-pattern") === "irregular", month: $("jh-month").value,
       shopDays: parseInt($("jh-shop").value, 10),
     };
@@ -54,8 +55,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 160); }
   function run(count = true) {
-    const h = read();
+    const h = read(), unread = input.error();
     out.hidden = false;
+    if (unread) { out.innerHTML = `<p class="note">${esc(unread)}</p>`; return; }
     const r = J.juhyu(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
     render(h, r);

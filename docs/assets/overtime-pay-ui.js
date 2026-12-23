@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다. 급여대장 안내 링크는 "template_click", 제휴 묶음은 "affiliate_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 계산 모듈 쪽에도 붙인다
 const C = await import("./overtime-pay-calc.js" + v);
+const { reader, commaInput } = await import("./pay-parse.js" + v);
 const TEMPLATE_URL = "https://suikster0.gumroad.com/l/horyty";
 
 const $ = (id) => document.getElementById(id);
@@ -13,22 +14,16 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Math.round(Number(n)).toLocaleString("ko-KR")}원`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9.]/g, ""); if (s === "") return 0; const x = parseFloat(s); return isFinite(x) ? x : 0; };
+  const input = reader(), num = (id, kind) => input.num(id, kind);
   const segVal = (id) => ($(id).querySelector('[aria-pressed="true"]') || {}).dataset?.v;
   const setSeg = (id, val) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === val)));
   const syncType = () => { const m = segVal("ot-type") === "monthly"; $("ot-wage-f").hidden = m; $("ot-monthly-f").hidden = !m; $("ot-weekly-f").hidden = !m; };
   form.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(g.id, b.dataset.v); syncType(); schedule(); }));
-  for (const id of ["ot-wage", "ot-monthly"]) {
-    $(id).addEventListener("input", (e) => {
-      const el = e.target, digits = el.value.replace(/[^0-9]/g, "");
-      const s = digits === "" ? "" : Number(digits).toLocaleString("ko-KR");
-      if (s !== el.value) el.value = s;
-    });
-  }
+  ["ot-wage", "ot-monthly"].forEach(commaInput);
 
   const read = () => ({
-    payType: segVal("ot-type"), wage: num("ot-wage"), monthly: num("ot-monthly"), weeklyHours: num("ot-weekly"),
-    overtimeHours: num("ot-over"), nightHours: num("ot-night"), holidayHours: num("ot-hol"), holidayOver8Hours: num("ot-hol8"),
+    payType: segVal("ot-type"), wage: num("ot-wage", "won"), monthly: num("ot-monthly", "won"), weeklyHours: num("ot-weekly", "hours"),
+    overtimeHours: num("ot-over", "hours"), nightHours: num("ot-night", "hours"), holidayHours: num("ot-hol", "hours"), holidayOver8Hours: num("ot-hol8", "hours"),
     scale: segVal("ot-scale"),
   });
   const kv = (rows) => `<div class="kv">${rows.map(([k, val]) => `<div><span class="k">${k}</span><span class="v">${val}</span></div>`).join("")}</div>`;
@@ -59,8 +54,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
-    const h = read();
+    const h = read(), unread = input.error();
     out.hidden = false;
+    if (unread) { out.innerHTML = `<p class="note">${esc(unread)}</p>`; return; }
     const r = C.overtimePay(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
     render(h, r);

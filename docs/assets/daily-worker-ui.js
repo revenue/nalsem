@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다. 급여대장 안내 링크는 "template_click", 제휴 묶음은 "affiliate_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 계산 모듈 쪽에도 붙인다
 const C = await import("./daily-worker-calc.js" + v);
+const { reader, commaInput } = await import("./pay-parse.js" + v);
 const TEMPLATE_URL = "https://suikster0.gumroad.com/l/horyty";
 
 const $ = (id) => document.getElementById(id);
@@ -13,17 +14,13 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Math.round(Number(n)).toLocaleString("ko-KR")}원`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9.]/g, ""); return s === "" ? 0 : Number(s); }; // 소수점을 지우면 2.5일이 25일이 된다
+  const input = reader(), num = (id, kind) => input.num(id, kind);
   const segVal = (id) => ($(id).querySelector('[aria-pressed="true"]') || {}).dataset?.v;
   const setSeg = (id, val) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === val)));
   form.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(g.id, b.dataset.v); schedule(); }));
-  $("dw-wage").addEventListener("input", (e) => {
-    const el = e.target, digits = el.value.replace(/[^0-9]/g, "");
-    const s = digits === "" ? "" : Number(digits).toLocaleString("ko-KR");
-    if (s !== el.value) el.value = s;
-  });
+  commaInput("dw-wage");
 
-  const read = () => ({ dailyWage: num("dw-wage"), days: num("dw-days"), payMode: segVal("dw-mode"), emp: segVal("dw-emp"), insured: segVal("dw-ins") !== "no" });
+  const read = () => ({ dailyWage: num("dw-wage", "won"), days: num("dw-days", "days"), payMode: segVal("dw-mode"), emp: segVal("dw-emp"), insured: segVal("dw-ins") !== "no" });
   const kv = (rows) => `<div class="kv">${rows.map(([k, val]) => `<div><span class="k">${k}</span><span class="v">${val}</span></div>`).join("")}</div>`;
   const h3 = (t) => `<h3 class="tx-h">${t}</h3>`;
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
@@ -51,8 +48,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(() => run(true), 180); }
   function run(count = true) {
-    const h = read();
+    const h = read(), unread = input.error();
     out.hidden = false;
+    if (unread) { out.innerHTML = `<p class="note">${esc(unread)}</p>`; return; }
     const r = C.dailyWorker(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
     render(h, r);

@@ -1,15 +1,18 @@
 /* 날셈 알바 근로계약서 화면 (ES 모듈). 이름·연락처·시급은 주소·localStorage·통계에 넣지 않고 어디로도 보내지 않는다. 인쇄 창에서 PDF로 저장한다. */
 const v = new URL(import.meta.url).search;
 const C = await import("./work-contract-calc.js" + v);
+const { reader, minutes, days, message } = await import("./pay-parse.js" + v);
 const $ = (id) => document.getElementById(id), N = window.N, form = $("wc"), out = $("result");
 if (form && out) {
   const esc = N.esc, won = (n) => `${Math.round(n).toLocaleString("ko-KR")}원`;
-  const num = (id) => Number(String($(id).value).replace(/[^0-9]/g, "")) || 0, val = (id) => $(id).value.trim();
+  const input = reader(), num = (id) => input.num(id, "won"), val = (id) => $(id).value.trim();
   const blank = (s, w = 8) => (s ? esc(s) : `<span class="wc-blank">${" ".repeat(w * 2)}</span>`);
   const kd = (s) => { const t = N.parseISO(s); return t ? `${N.Y(t)}년 ${N.M(t)}월 ${N.D(t)}일` : `<span class="wc-blank">${" ".repeat(24)}</span>`; };
   const rows = [...document.querySelectorAll("[data-day]")];
   const read = () => ({ wage: num("wc-wage"), restDay: +$("wc-rest").value, shopDays: +$("wc-shop").value, five: $("wc-five").checked,
-    days: rows.map((r) => ({ on: r.querySelector("[data-on]").checked, start: r.querySelector("[data-s]").value, end: r.querySelector("[data-e]").value, breakMin: Number(r.querySelector("[data-b]").value.replace(/[^0-9]/g, "")) || 0 })) });
+    days: rows.map((r) => ({ on: r.querySelector("[data-on]").checked, start: r.querySelector("[data-s]").value, end: r.querySelector("[data-e]").value, breakMin: minutes(r.querySelector("[data-b]").value) })) });
+  // 뜻을 알 수 없는 칸은 계약서에 다른 숫자로 찍지 않고 알린다
+  const unread = (h) => { num("wc-bonus"); const e = input.error(), i = h.days.findIndex((d) => d.on && Number.isNaN(d.breakMin)); return e || (i < 0 ? "" : message(`${C.DAYS[i]}요일 휴게`, rows[i].querySelector("[data-b]").value, "minutes")); };
   const li = (a) => a.map((x) => `<li>${x}</li>`).join("");
 
   function paper(h, r) {
@@ -24,7 +27,7 @@ if (form && out) {
 <li><b>업무 내용</b>: ${blank(val("wc-job"), 14)}</li>
 <li><b>근로일과 근로일별 근로시간</b> (1주 소정근로시간 ${C.hm(r.weekMin)})${tbl}</li>
 <li><b>휴일</b>: ${r.over15 ? `주휴일은 매주 ${C.DAYS[h.restDay]}요일로 하고, 1주 소정근로일을 개근하면 유급으로 한다(주휴시간 ${C.hm(Math.round(r.holiday.hours * 60))}).` : "1주 소정근로시간이 15시간 미만이어서 주휴일(유급)과 연차유급휴가를 적용하지 않는다(근로기준법 제18조제3항)."}${h.five && r.over15 ? " 관공서의 공휴일과 대체공휴일은 근로기준법 제55조제2항에 따른다." : ""}</li>
-<li><b>임금</b><ul><li>시급: ${won(h.wage)}${r.over15 ? " (주휴수당은 따로 지급)" : ""}</li><li>상여금: ${bonus ? won(bonus) : "없음"} · 그 밖의 급여: ${val("wc-extra") ? esc(val("wc-extra")) : "없음"}</li><li>계산 방법: 실제 일한 시간 × 시급${r.over15 ? " + 주휴시간 × 시급" : ""}</li><li>초과근로: 계약한 시간을 넘겨 일할 때는 근로자의 동의를 받는다. ${h.five ? "넘는 시간에는 통상임금의 50%를 더해 지급한다." : "넘는 시간의 임금은 시급으로 지급한다."}</li><li>임금지급일: 매월 ${num("wc-pay") || "<span class='wc-blank'>&nbsp;&nbsp;&nbsp;&nbsp;</span>"}일 (휴일이면 전날)</li><li>지급 방법: ${$("wc-how").value === "bank" ? "근로자 명의 예금통장에 입금" : "근로자에게 직접 지급"}</li></ul></li>
+<li><b>임금</b><ul><li>시급: ${won(h.wage)}${r.over15 ? " (주휴수당은 따로 지급)" : ""}</li><li>상여금: ${bonus ? won(bonus) : "없음"} · 그 밖의 급여: ${val("wc-extra") ? esc(val("wc-extra")) : "없음"}</li><li>계산 방법: 실제 일한 시간 × 시급${r.over15 ? " + 주휴시간 × 시급" : ""}</li><li>초과근로: 계약한 시간을 넘겨 일할 때는 근로자의 동의를 받는다. ${h.five ? "넘는 시간에는 통상임금의 50%를 더해 지급한다." : "넘는 시간의 임금은 시급으로 지급한다."}</li><li>임금지급일: 매월 ${days($("wc-pay").value) || "<span class='wc-blank'>&nbsp;&nbsp;&nbsp;&nbsp;</span>"}일 (휴일이면 전날)</li><li>지급 방법: ${$("wc-how").value === "bank" ? "근로자 명의 예금통장에 입금" : "근로자에게 직접 지급"}</li></ul></li>
 <li><b>연차유급휴가</b>: ${!r.over15 ? "위 5번과 같이 적용하지 않는다." : h.five ? "통상 근로자의 근로시간에 비례하여 근로기준법에서 정한 바에 따라 준다." : "상시 5명 미만 사업장은 근로기준법의 연차유급휴가 규정이 적용되지 않으며, 주는 경우 따로 정한다."}</li>
 <li><b>사회보험 적용</b>: ${ins}</li>
 <li><b>근로계약서 교부</b>: 사업주는 이 계약서를 만들어 근로자에게 교부한다(근로기준법 제17조).</li>
@@ -35,7 +38,7 @@ if (form && out) {
 <p class="wc-foot">2027년 최저임금 시급 ${won(C.MIN)} 기준. 법률 자문이 아니며 표준 양식은 고용노동부 누리집에서 확인할 수 있다.</p></section>`;
   }
   function render(user) {
-    const h = read(), r = C.contract(h);
+    const h = read(), bad = unread(h), r = bad ? { errors: [esc(bad)] } : C.contract(h);
     rows.forEach((row) => row.classList.toggle("is-off", !row.querySelector("[data-on]").checked));
     $("wc-to-box").hidden = $("wc-open").checked;
     if (r.errors.length) { out.innerHTML = `<div class="tx-warn"><h3>먼저 고쳐 주세요</h3><ul>${li(r.errors)}</ul></div>`; out.hidden = false; return; }

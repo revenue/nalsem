@@ -3,6 +3,7 @@
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다(calc.js "calculate"). 급여대장 안내 링크 클릭은 "template_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 엔진 쪽에도 붙인다
 const A = await import("./alba-pay-input.js" + v);
+const { reader } = await import("./pay-parse.js" + v);
 
 const $ = (id) => document.getElementById(id);
 const form = $("apf"), out = $("result");
@@ -12,7 +13,7 @@ if (form && out) init();
 function init() {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = (n) => `${Number(n).toLocaleString("ko-KR")}원`;
-  const num = (id) => { const s = String($(id).value).replace(/[^0-9.]/g, ""); if (s === "") return null; const x = parseFloat(s); return isFinite(x) ? x : null; };
+  const input = reader(), num = (id, kind) => input.num(id, kind, null);
   const segVal = (id) => ($(id).querySelector('[aria-pressed="true"]') || {}).dataset?.v;
   const setSeg = (id, val) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === val)));
   form.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSeg(g.id, b.dataset.v); schedule(); }));
@@ -20,16 +21,17 @@ function init() {
   function read() {
     return {
       scale: segVal("ap-scale"), month: $("ap-month").value,
-      wage: num("ap-wage") || 0, days: parseInt($("ap-days").value, 10),
-      hours: num("ap-hours") || 0, night: num("ap-night") || 0, holidayHours: num("ap-holiday") || 0,
+      wage: num("ap-wage", "won") || 0, days: parseInt($("ap-days").value, 10),
+      hours: num("ap-hours", "hours") || 0, night: num("ap-night", "hours") || 0, holidayHours: num("ap-holiday", "hours") || 0,
       absentWeeks: parseInt($("ap-absent").value, 10) || 0,
-      employment: segVal("ap-emp"), accidentPct: num("ap-acc"),
+      employment: segVal("ap-emp"), accidentPct: num("ap-acc", "percent"),
       shopDays: parseInt($("ap-shop").value, 10), tenure: $("ap-tenure").value,
-      contractHours: num("ap-contract"), fullTimer: $("ap-full").value === "yes", lastDay: $("ap-last").value,
+      contractHours: num("ap-contract", "hours"), fullTimer: $("ap-full").value === "yes", lastDay: $("ap-last").value,
     };
   }
 
   const kv = (rows) => `<div class="kv">${rows.map(([k, val, sub, cls]) => `<div${cls ? ` class="${cls}"` : ""}><span class="k">${k}${sub ? `<small class="kp-why">${sub}</small>` : ""}</span><span class="v">${val}</span></div>`).join("")}</div>`;
+  const hr = (min) => +(min / 60).toFixed(2);
   const h3 = (t) => `<h3 class="tx-h">${t}</h3>`;
 
   function render(h, r) {
@@ -40,12 +42,12 @@ function init() {
     const stats = `<div class="stats cols-3 ap-stats"><div class="stat"><div class="k">지급총액</div><div class="v">${won(x.gross)}</div></div><div class="stat"><div class="k">사업주 4대보험</div><div class="v">${won(er.total)}</div></div><div class="stat"><div class="k">직원 실수령</div><div class="v">${won(x.netPay)}<small>소득세 전</small></div></div></div>`;
     const no = (ok) => (ok ? "" : "적용 안 됨");
     const pay = kv([
-      ["기본급", won(x.basePay), `${x.workedMin / 60}시간 × ${won(h.wage)}`],
+      ["기본급", won(x.basePay), `${hr(x.workedMin)}시간 × ${won(h.wage)}`],
       ["주휴수당", won(x.weeklyHolidayPay), wk > 0 ? `${+(wk / r.paidWeeks).toFixed(2)}시간 × ${r.paidWeeks}주` : r.under15 ? "주 15시간 미만" : r.quitWeek ? "일요일까지 재직하며 개근한 주 없음" : "개근한 주 없음"],
       ...(h.scale === "5인 이상" ? [
         ["연장 가산 (50%)", won(x.overtimePremium), x.overtimePremium ? (x.shortExcessMin ? `계약시간·하루 8시간·주 40시간 넘은 ${+((x.shortExcessMin + x.dailyOTMin + x.weeklyOTMin) / 60).toFixed(2)}시간` : "하루 8시간·주 40시간 넘은 시간") : ""],
-        ["야간 가산 (50%)", won(x.nightPremium), x.nightPremium ? `야간 ${x.nightMin / 60}시간` : ""],
-        ["휴일 가산 (50%)", won(x.holidayPremium), x.holidayPremium ? `휴일 ${x.holidayMin / 60}시간` : ""],
+        ["야간 가산 (50%)", won(x.nightPremium), x.nightPremium ? `야간 ${hr(x.nightMin)}시간` : ""],
+        ["휴일 가산 (50%)", won(x.holidayPremium), x.holidayPremium ? `휴일 ${hr(x.holidayMin)}시간` : ""],
       ] : [["가산수당", "0원", "5인 미만은 가산 없음"]]),
       ["지급총액", won(x.gross), "", "ap-sum"],
     ]);
@@ -69,7 +71,7 @@ function init() {
 
     const warn = [];
     if (r.underMin) warn.push(`시급이 2027년 최저임금 10,700원보다 낮아요. 최저임금보다 적게 주면 법 위반이에요.`);
-    if (r.under15) warn.push(`${h.contractHours === null ? "" : "계약이 "}주 ${r.weeklyHours}시간이라 주 15시간 미만이에요. 주휴수당·퇴직금이 없고 국민연금·건강보험도 보통 들지 않아요. 고용보험은 3개월 이상 일하면 들어가고, 산재보험은 시간과 관계없이 들어가요.`);
+    if (r.under15) warn.push(`${h.contractHours === null ? "" : "계약이 "}주 ${hr(r.weeklyHours * 60)}시간이라 주 15시간 미만이에요. 주휴수당·퇴직금이 없고 국민연금·건강보험도 보통 들지 않아요. 고용보험은 3개월 이상 일하면 들어가고, 산재보험은 시간과 관계없이 들어가요.`);
     if (h.scale === "5인 미만") {
       const five = A.calc(h, "5인 이상");
       const diff = five.row ? five.row.ownerCost - x.ownerCost : 0;
@@ -100,8 +102,9 @@ function init() {
   let timer = 0;
   function schedule() { clearTimeout(timer); timer = setTimeout(run, 160); }
   function run() {
-    const h = read();
+    const h = read(), unread = input.error();
     out.hidden = false;
+    if (unread) { out.innerHTML = `<p class="note">${esc(unread)}</p>`; return; }
     const r = A.calc(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
     render(h, r);
