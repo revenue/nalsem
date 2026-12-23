@@ -143,8 +143,9 @@ test("출생년도 나이 일람표: 2027년 환갑·칠순·팔순 출생연도
 });
 
 test("휴대폰 화면: 풀이·미리보기·입력 오류로 스크롤할 때 고정 머리글(아래끝 72px)에 가리지 않는다", () => {
-  const m = html.match(/#result,#sj-paid,#sj-date-err\{scroll-margin-top:(\d+)px\}/);
-  assert.ok(m, "세 곳에 머리글만큼 여백");
+  const m = readFileSync("docs/assets/site.css", "utf8").match(/^html \{[^}]*scroll-padding-top: (\d+)px/m);
+  assert.ok(m, "공용 스크롤 여백");
+  assert.doesNotMatch(html, /scroll-margin-top/, "쪽별 여백이 겹치지 않는다");
   assert.ok(Number(m[1]) >= 80, "머리글 72px보다 넉넉히");
   assert.equal((ui.match(/dateErr\(/g) || []).length, 3, "음력·양력 오류가 같은 안내 함수를 쓴다(정의 1 + 호출 2)");
   assert.match(ui, /function dateErr\(msg\)[^\n]*scrollIntoView/, "안내가 화면 밖이면 보이게 스크롤");

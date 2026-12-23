@@ -9,7 +9,7 @@ import { card, P, UL } from "./kit.mjs";
 const CONCERNS = [["move", "이직"], ["side", "부업"], ["promote", "승진·인정"], ["first", "첫 취업"]];
 
 const CSS = `<style>
-#result,#sj-paid,#sj-date-err{scroll-margin-top:88px}
+
 .sj-time{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sj-time input[type=time]{flex:1;min-width:140px}
 .sj-seg{display:flex;flex-wrap:wrap;gap:6px}

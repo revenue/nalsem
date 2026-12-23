@@ -293,9 +293,11 @@ t("기한이 지난 뒤에는 정기신고·1월 25일까지 납부라고 안내
   assert.ok(S.notice(r, 25).due.includes("25일 남음"));
 });
 
-t("화면: 계산을 누르면 세액이 고정 머리띠에 가리지 않게 결과 위 여백을 둔다", () => {
-  const u = readFileSync("docs/assets/simple-vat-ui.js", "utf8");
-  assert.ok(Number((u.match(/out\.style\.scrollMarginTop = "(\d+)px"/) || [])[1]) >= 90);
+t("화면: 어느 계산기든 계산을 누르면 결과가 고정 머리띠에 가리지 않게 공용 스크롤 여백을 한 번만 둔다", () => {
+  const css = readFileSync("docs/assets/site.css", "utf8");
+  assert.ok(Number((css.match(/^html \{[^}]*scroll-padding-top: (\d+)px/m) || [])[1]) >= 80, "공용 여백");
+  assert.ok(!/scroll-margin-top/.test(css), "요소 여백이 겹쳐 두 배로 벌어지지 않는다");
+  assert.ok(!/scrollMarginTop/.test(readFileSync("docs/assets/simple-vat-ui.js", "utf8")), "쪽별 여백이 겹치지 않는다");
 });
 
 // ── 5. 빌드된 페이지 (npm test 는 빌드 뒤에 실행) ──
