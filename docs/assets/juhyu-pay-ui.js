@@ -35,6 +35,7 @@ function init() {
     const warn = [];
     if (r.belowMin) warn.push(`시급이 2027년 최저임금 ${won(J.MIN_WAGE)}보다 낮아요. 최저임금보다 적게 주면 안 돼요.`);
     if (!r.eligible) warn.push(`1주 근무시간이 ${J.THRESHOLD}시간 미만이라 주휴수당이 없어요. 계약을 ${J.THRESHOLD}시간 이상으로 바꾸면 생겨요.`);
+    if (r.over40Note) warn.push(r.over40Note);
     warn.push("그 주에 일하기로 한 날을 모두 나왔다고 보고 계산했어요. 결근한 주는 그 주 주휴수당이 빠져요. 그만두는 주도 주휴일(보통 일요일) 전에 퇴사하면 없어요.");
     const hero = `<div class="result-hero"><div class="k">1주 주휴수당</div><div class="v accent">${won(r.weekly)}<small>${r.eligible ? `하루 주휴 ${hrs(r.dayHours)} × 시급 ${won(h.wage)}` : "주 15시간 미만"}</small></div></div>`;
     const stats = `<div class="stats cols-3"><div class="stat"><div class="k">2027년 ${mm}월 주휴수당</div><div class="v">${won(r.monthly)}</div></div><div class="stat"><div class="k">${mm}월 일요일</div><div class="v">${r.sundays}번</div></div><div class="stat"><div class="k">주휴 포함 월 환산</div><div class="v">${won(r.monthlySalary)}</div></div></div>`;

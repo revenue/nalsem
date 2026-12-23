@@ -67,3 +67,33 @@ test("입력 오류", () => {
   assert.ok(severance({ ...EXAMPLE, lastDay: "2024-01-01" }).error);
   assert.ok(severance({ ...EXAMPLE, monthly: 0 }).error);
 });
+
+// 1년은 365일이 아니라 달력으로 센다(민법 제160조: 다음 해 같은 날의 전날에 만료). 고용노동부 퇴직금 계산기도 퇴직일에서 1년을 빼 입사일과 비교한다.
+test("윤년이 낀 1년은 366일: 하루 모자라면 0원, 다 채우면 대상", () => {
+  for (const [hireDate, short, full] of [
+    ["2028-01-01", "2028-12-30", "2028-12-31"],
+    ["2027-03-01", "2028-02-28", "2028-02-29"],
+    ["2028-02-29", "2029-02-27", "2029-02-28"], // 다음 해에 같은 날이 없으면 그 달 말일까지(제160조③)
+  ]) {
+    const a = severance({ hireDate, lastDay: short, monthly: 3000000 });
+    assert.equal(a.serviceDays, 365);
+    assert.equal(a.eligible, false, `${hireDate}~${short}`);
+    assert.equal(a.reason, "under1y");
+    assert.equal(a.amount, 0);
+    assert.equal(a.yearDays, 366);
+    assert.equal(a.daysToYear, 1);
+    const b = severance({ hireDate, lastDay: full, monthly: 3000000 });
+    assert.equal(b.serviceDays, 366);
+    assert.equal(b.eligible, true, `${hireDate}~${full}`);
+    assert.deepEqual([b.fullYears, b.extraDays], [1, 0]);
+  }
+});
+
+test("재직 기간 표시는 달력으로 센 햇수, 금액은 고용노동부 식(재직일수 ÷ 365) 그대로", () => {
+  const r = severance({ hireDate: "2024-01-01", lastDay: "2026-12-31", monthly: 3000000 });
+  assert.equal(r.serviceDays, 1096);
+  assert.deepEqual([r.fullYears, r.extraDays], [3, 0]);
+  assert.equal(r.amount, Math.round((9000000 / 92) * 30 * 1096 / 365));
+  const y = severance({ hireDate: "2026-01-02", lastDay: "2026-12-31", monthly: 3000000 });
+  assert.deepEqual([y.fullYears, y.extraDays, y.yearDays, y.daysToYear], [0, 364, 365, 1]);
+});

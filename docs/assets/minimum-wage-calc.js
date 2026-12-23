@@ -6,7 +6,16 @@ import { monthlyPaidHours, weeklyHolidayHours, LIMITS, RATES_2027 } from "./alba
 
 export const MIN_2027 = RATES_2027.minimumWage.value; // 10,700
 export const MIN_2026 = 10320;
+const WEEK_LIMIT = LIMITS.weeklyLimitMin / 60; // 40, 근로기준법 제50조①
 export const EXAMPLE = { mode: "wage", wage: MIN_2027, weeklyHours: 40, shopDays: 5, monthly: 2200000 };
+
+/** 주 40시간을 넘는 시간의 안내. 연장 가산(근로기준법 제56조)은 5인 미만에 적용되지 않아 금액은 바꾸지 않는다. */
+function over40Note(wh, mode) {
+  if (wh <= WEEK_LIMIT) return "";
+  const over = Number((wh - WEEK_LIMIT).toFixed(2));
+  if (mode === "check") return `1주 ${WEEK_LIMIT}시간을 넘는 ${over}시간까지 넣어 비교했어요. 연장수당을 뺀 월급이면 근무시간도 연장을 빼고 ${WEEK_LIMIT}시간으로 넣으세요.`;
+  return `1주 ${WEEK_LIMIT}시간을 넘는 ${over}시간도 시급 그대로만 넣었어요. 5인 이상 사업장이면 연장 가산 50%가 붙어 실제 금액이 더 커요. 5인 미만은 이 가산이 없어요.`;
+}
 
 /**
  * h: { mode:'wage'|'check', wage, weeklyHours, shopDays:5|6, monthly }
@@ -23,7 +32,7 @@ export function minimumWage(h) {
     const monthly = Number(h.monthly);
     if (!(monthly > 0)) return { error: "월급을 넣어 주세요." };
     const hourly = monthly / hours, need = hours * MIN_2027;
-    return { mode: "check", hours, holidayHours, hourly, min: MIN_2027, ok: monthly >= need, shortfall: Math.max(0, need - monthly), need };
+    return { mode: "check", hours, holidayHours, hourly, min: MIN_2027, ok: monthly >= need, shortfall: Math.max(0, need - monthly), need, over40Note: over40Note(wh, "check") };
   }
   const wage = Number(h.wage);
   if (!(wage > 0)) return { error: "시급을 넣어 주세요." };
@@ -31,7 +40,7 @@ export function minimumWage(h) {
   const monthly = hours * wage;
   return {
     mode: "wage", hours, holidayHours, wage, weekly, monthly, yearly: monthly * 12,
-    belowMin: wage < MIN_2027,
+    belowMin: wage < MIN_2027, over40Note: over40Note(wh, "wage"),
     vs2026: { monthly2026: hours * MIN_2026, diff: hours * (MIN_2027 - MIN_2026) },
   };
 }

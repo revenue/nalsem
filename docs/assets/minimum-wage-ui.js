@@ -51,6 +51,7 @@ function init() {
       if (h.weeklyHours < 15) warn.push("1주 15시간 미만이라 주휴시간이 없어요.");
       warn.push("월 유급시간은 한 달 평균으로 계산해요. 시급제 알바는 그 달 일요일 수에 따라 조금 달라요.");
     }
+    if (r.over40Note) warn.unshift(r.over40Note);
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
     const funnel = `<p class="ap-funnel">2027년 최저임금으로 직원 급여를 매달 다시 계산하려면 → <a href="${TEMPLATE_URL}" rel="noopener" data-template-link data-placement="result">2027 급여대장 엑셀(9,900원)</a></p>`;
     out.innerHTML = hero + body + warnHtml + funnel + `<p class="note">참고용 계산이에요. 노무 자문이 아니에요.</p>`;

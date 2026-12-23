@@ -47,17 +47,17 @@ function init() {
 
   function render(h, r) {
     const warn = [];
-    if (r.reason === "under1y") warn.push(`재직일수가 ${r.serviceDays.toLocaleString("ko-KR")}일로 1년(365일)이 안 돼 퇴직금이 없어요. ${365 - r.serviceDays}일 더 일하면 생겨요.`);
+    if (r.reason === "under1y") warn.push(`재직일수가 ${r.serviceDays.toLocaleString("ko-KR")}일로 1년(${r.yearDays}일)이 안 돼 퇴직금이 없어요. ${r.daysToYear}일 더 일하면 생겨요.${r.yearDays === 366 ? " 2월 29일이 끼어 1년이 366일이에요." : ""}`);
     if (r.reason === "under15h") warn.push("4주 평균 1주 15시간 미만이면 퇴직금이 없어요.");
     if (!h.threeMonthTotal) warn.push("퇴직 전 3개월 임금을 월 급여 × 3으로 봤어요. 3개월 동안 급여가 달랐다면 '더 정확하게'에 합계를 넣으세요.");
     warn.push("평균임금이 통상임금보다 적으면 통상임금으로 계산해요. 무급 휴직·육아휴직 기간이 3개월 안에 있으면 결과가 달라져요.");
     warn.push("퇴직일은 마지막 근무일 다음 날, 3개월은 퇴직일 전날까지로 계산했어요.");
     warn.push("퇴직소득세는 빼지 않았어요.");
-    const yearsTxt = `${Math.floor(r.serviceDays / 365)}년 ${r.serviceDays % 365}일`;
+    const yearsTxt = `${r.fullYears}년 ${r.extraDays}일`;
     const hero = `<div class="result-hero"><div class="k">예상 퇴직금 (세전)</div><div class="v accent">${won(r.amount)}<small>${r.eligible ? `1일 평균임금 ${won(r.avgDaily)} × 30 × ${r.serviceDays.toLocaleString("ko-KR")}일 ÷ 365` : "퇴직금 대상이 아니에요"}</small></div></div>`;
     const period = kv([
       ["퇴직일", kdate(r.retireDate)],
-      ["재직일수", `${r.serviceDays.toLocaleString("ko-KR")}일 (약 ${yearsTxt})`],
+      ["재직일수", `${r.serviceDays.toLocaleString("ko-KR")}일 (${yearsTxt})`],
       ["3개월 시작일", kdate(r.periodStart)],
       ["3개월 날짜 수", `${r.periodDays}일`],
     ]);

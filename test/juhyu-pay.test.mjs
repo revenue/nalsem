@@ -75,3 +75,12 @@ test("최저임금 미만 표시와 입력 오류", () => {
   assert.ok(juhyu({ ...EXAMPLE, weeklyHours: 0 }).error);
   assert.ok(juhyu({ ...EXAMPLE, weeklyHours: 60 }).error);
 });
+
+test("주 40시간 초과: 월 환산에 연장 가산이 빠졌다는 안내, 40시간 이하는 없음", () => {
+  const r = juhyu({ ...EXAMPLE, weeklyHours: 45 });
+  assert.equal(r.monthlySalary, 2461000);
+  assert.match(r.over40Note, /5시간/);
+  assert.match(r.over40Note, /5인 이상/);
+  assert.match(r.over40Note, /5인 미만/);
+  assert.equal(juhyu({ ...EXAMPLE, weeklyHours: 40 }).over40Note, "");
+});

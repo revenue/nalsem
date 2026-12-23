@@ -6,6 +6,7 @@ import { sundaysOf } from "./alba-pay-input.js";
 
 export const MIN_WAGE = RATES_2027.minimumWage.value;
 export const THRESHOLD = LIMITS.weeklyThresholdHours; // 15
+const WEEK_LIMIT = LIMITS.weeklyLimitMin / 60; // 40, 근로기준법 제50조①
 export const EXAMPLE = { wage: MIN_WAGE, weeklyHours: 20, shopDays: 5, irregular: false, month: "2027-01" };
 
 /**
@@ -34,5 +35,7 @@ export function juhyu(h) {
     monthlyPaidHours: ms.hours,
     monthlySalary: ms.amount,
     belowMin: wage < MIN_WAGE,
+    // 연장 가산(제56조)은 5인 미만에 적용되지 않아 금액은 바꾸지 않고 안내만 한다
+    over40Note: wh > WEEK_LIMIT ? `월 환산에는 1주 ${WEEK_LIMIT}시간을 넘는 ${Number((wh - WEEK_LIMIT).toFixed(2))}시간도 시급 그대로만 넣었어요. 5인 이상 사업장이면 연장 가산 50%가 붙어 실제 금액이 더 커요. 5인 미만은 이 가산이 없어요.` : "",
   };
 }

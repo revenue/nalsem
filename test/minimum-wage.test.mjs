@@ -53,3 +53,20 @@ test("최저임금 미만 시급 표시와 입력 오류", () => {
   assert.ok(minimumWage({ ...EXAMPLE, wage: 0 }).error);
   assert.ok(minimumWage({ ...EXAMPLE, mode: "check", monthly: 0 }).error);
 });
+
+test("주 40시간 초과: 금액은 그대로, 넘는 시간과 연장 가산 안내(5인 이상·미만 구분)", () => {
+  const r = minimumWage({ ...EXAMPLE, weeklyHours: 45.5 });
+  assert.equal(r.monthly, minimumWage({ ...EXAMPLE, weeklyHours: 45.5 }).hours * 10700);
+  assert.match(r.over40Note, /5\.5시간/);
+  assert.match(r.over40Note, /5인 이상/);
+  assert.match(r.over40Note, /5인 미만/);
+  assert.equal(minimumWage(EXAMPLE).over40Note, "");
+});
+
+test("월급 확인에서 주 40시간 초과: 연장수당을 뺀 월급이면 시간도 빼고 넣으라고 안내", () => {
+  const r = minimumWage({ ...EXAMPLE, mode: "check", monthly: 2236300, weeklyHours: 45 });
+  assert.equal(r.shortfall, 224700); // 45시간으로 넣으면 모자란다고 나온다
+  assert.match(r.over40Note, /연장수당을 뺀 월급/);
+  assert.match(r.over40Note, /40/);
+  assert.equal(minimumWage({ ...EXAMPLE, mode: "check" }).over40Note, "");
+});
