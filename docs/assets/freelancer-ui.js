@@ -33,6 +33,7 @@ function init() {
     ];
     const notes = [];
     if (!r.canChange) notes.push("고른 업종은 2027년에도 3.3% 그대로예요.");
+    else if (r.pct === 2 && N && N.Y(N.today()) >= 2027) notes.push(`2026년에 지급했다면 3.3%라 ${won(r.other.net)}이에요. 2.2%로 바뀌어 ${won(r.gap)}을 더 받아요.`);
     else if (r.pct === 2) notes.push(`2026년 12월 31일까지 지급하면 3.3%라 ${won(r.other.net)}을 받아요. 2027년에 지급하면 ${won(r.gap)}을 더 받아요.`);
     else notes.push(`같은 금액을 2027년 1월 1일 이후에 지급하면 2.2%라 ${won(r.other.net)}을 받아요. ${won(r.gap)} 차이예요.`);
     if (!r.exact) notes.push("세금의 10원 미만을 버려서 딱 맞는 세전 금액이 없어요. 조금 더 받게 되는 가장 가까운 금액이에요.");

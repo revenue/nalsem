@@ -2,6 +2,7 @@
    - 대상: 토·일 쉬고 관공서 공휴일에 쉬는 직장인(5인 이상 사업장은 근로기준법 제55조②로 관공서 공휴일이 유급휴일).
    - 범위: 그해 1월 1일 ~ 다음 해 1월 10일(연말에 시작하는 연휴까지). 시작일이 그해인 연휴만 센다.
    - 연휴(window)는 앞뒤 날이 모두 '출근하는 날'인 가장 긴 구간만 본다. 구간 안의 평일(공휴일 아닌 월~금)이 쓸 연차다.
+   - from(오늘)을 주면 이미 끝난 연휴와, 연차 쓸 날이 지나 버린 연휴를 뺀다. 연휴 도중이라도 남은 날에 연차를 붙일 수 있으면 남긴다.
    - 임시공휴일, 회사 휴무일, 반차는 넣지 않는다. 계산은 브라우저 안에서만 한다. */
 (function (global) {
   "use strict";
@@ -21,7 +22,7 @@
   }
 
   // 앞뒤가 출근일이고 양 끝이 원래 쉬는 날인 구간. leave = 구간 안의 출근일 수(쓸 연차).
-  function windows(year, maxLeave) {
+  function windows(year, maxLeave, from) {
     const ds = days(year), out = [];
     for (let s = 1; s < ds.length - 1; s++) {
       if (N.Y(ds[s].date) !== year) break;
@@ -40,13 +41,13 @@
         });
       }
     }
-    return out;
+    return from ? out.filter((w) => w.end >= from && w.leaveDays.every((d) => d >= from)) : out;
   }
 
   // 공휴일 묶음별 사다리: 연차 0~maxLeave일을 쓰면 각각 최대 며칠(더 길어지지 않는 단계는 뺀다).
-  function ladder(year, maxLeave = 4) {
+  function ladder(year, maxLeave = 4, from) {
     const groups = new Map();
-    windows(year, maxLeave).forEach((w) => {
+    windows(year, maxLeave, from).forEach((w) => {
       const k = N.iso(w.holidays[0].date);
       if (!groups.has(k)) groups.set(k, { first: w.holidays[0], steps: {} });
       const g = groups.get(k), cur = g.steps[w.leave];
@@ -64,9 +65,9 @@
 
   // 연차 budget일로 쉬는 날을 가장 많이 묶는 조합: 겹치지 않는 구간 고르기(예산 있는 구간 스케줄링 DP).
   // 점수 = 고른 연휴들의 총 일수. 같으면 연차를 덜 쓰는 쪽.
-  function plan(year, budget) {
+  function plan(year, budget, from) {
     budget = Math.max(0, Math.min(25, Math.floor(budget) || 0));
-    const ws = windows(year, Math.min(budget, 10)).filter((w) => w.leave >= 1 && w.total >= w.leave + 2)
+    const ws = windows(year, Math.min(budget, 10), from).filter((w) => w.leave >= 1 && w.total >= w.leave + 2)
       .sort((a, b) => a.end - b.end || a.start - b.start);
     const n = ws.length;
     const p = ws.map((w, i) => { for (let j = i - 1; j >= 0; j--) if (ws[j].end < w.start) return j; return -1; });
@@ -95,9 +96,9 @@
   }
 
   // 연차 n일 이하로 만들 수 있는 그해 가장 긴 연휴(같으면 연차가 적은 쪽, 그다음 빠른 쪽)
-  function longest(year, n) {
+  function longest(year, n, from) {
     let best = null;
-    windows(year, n).forEach((w) => { if (!best || w.total > best.total || (w.total === best.total && w.leave < best.leave)) best = w; });
+    windows(year, n, from).forEach((w) => { if (!best || w.total > best.total || (w.total === best.total && w.leave < best.leave)) best = w; });
     return best;
   }
 

@@ -54,6 +54,21 @@ t("2027 연차 5일 추천 = 설 9일 + 노동절 5일 + 추석 6일 = 20일", (
   const p = LP.plan(2027, 5);
   assert.equal(p.total, 20); assert.equal(p.used, 5);
 });
+t("오늘 이후만: 지난 연휴와 연차 쓸 날이 지난 연휴를 뺀다", () => {
+  const at = (s, b = 5) => LP.plan(2027, b, N.parseISO(s)), seol = (s) => LP.windows(2027, 3, N.parseISO(s)).some((w) => iso(w.start) === "2027-02-06" && w.leave === 3);
+  const all = LP.plan(2027, 5);
+  for (const s of ["2026-12-26", "2027-01-01", "2027-02-05", "2027-02-08", "2027-02-10"]) assert.equal(at(s).chosen.map((w) => iso(w.start)).join(), all.chosen.map((w) => iso(w.start)).join(), s);
+  assert.ok(seol("2027-02-10"), "연휴 도중 2/10~12 연차는 아직 쓸 수 있다");
+  assert.ok(!seol("2027-02-11"), "2/10이 지났으면 뺀다");
+  for (const s of ["2027-02-11", "2027-05-10", "2027-09-20", "2027-12-26"]) for (let b = 1; b <= 15; b++) {
+    const T = N.parseISO(s), p = at(s, b);
+    assert.ok(p.used <= b);
+    for (const w of p.chosen) assert.ok(w.end >= T && w.leaveDays.every((d) => d >= T), `${s} ${b}`);
+    for (const g of LP.ladder(2027, 4, T)) for (const w of g.steps) assert.ok(w.end >= T, `${s} 사다리`);
+  }
+  assert.equal(LP.longest(2027, 5, N.parseISO("2027-12-31")), null);
+  assert.equal(at("2027-12-31").chosen.length, 0);
+});
 t("빌드된 페이지: 대가 문구가 첫 쿠팡 링크보다 먼저, 링크 sponsored, 사이트맵", () => {
   const h = readFileSync("docs/holiday-leave/index.html", "utf8");
   const disc = "쿠팡 파트너스 활동의 일환으로, 구매가 일어나면 날셈이 일정액의 수수료를 받습니다";

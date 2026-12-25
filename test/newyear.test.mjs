@@ -61,3 +61,11 @@ test("2월 29일생: 평년에는 3월 1일에 한 살이 는다", () => {
   assert.equal(a("2028-02-29"), "20 20.0.0");
   assert.equal(N.nextBirthday(b, d("2027-02-28")).days, 1);
 });
+test("프리랜서 계산기: 2027년이 되면 2026년 지급을 지난 일로 말한다", () => {
+  const ui = readFileSync("docs/assets/freelancer-ui.js", "utf8");
+  assert.match(ui, /N\.Y\(N\.today\(\)\) >= 2027\) notes\.push\(`2026년에 지급했다면/);
+});
+test("연차 계산기 화면: 오늘 이후로 추천하고 지난 연도 주소는 무시한다", () => {
+  const ui = readFileSync("docs/assets/leave-plan-ui.js", "utf8");
+  for (const s of ["LP.plan(y, n, T)", "LP.ladder(y, 4, T)", "LP.longest(y, k, T)", "qy >= now"]) assert.ok(ui.includes(s), s);
+});
