@@ -5,10 +5,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { ARROW } from "../layout.mjs";
 import { pickCard, COUPANG_DISCLOSURE } from "../affiliate.mjs";
 import { SCHOOL_PICKS } from "./age.mjs";
-import { card, P, UL, a, numField, dateField, selField } from "./kit.mjs";
+import { card, P, UL, a, numField, dateField, selField, table } from "./kit.mjs";
+import { regionStats } from "../../tools/school-stats.mjs";
 
 const META = "docs/assets/school/meta.json";
 const SCHOOLS = existsSync(META) ? JSON.parse(readFileSync(META, "utf8")) : null;
+const REGIONS = SCHOOLS ? SCHOOLS.offices.map((o) => ({ n: o.n, ...regionStats(JSON.parse(readFileSync(`docs/assets/school/${o.c}.json`, "utf8"))) })) : [];
+const TOTAL = REGIONS.reduce((n, r) => n + r.count, 0).toLocaleString("ko-KR");
+const md = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 const CHECKED = "2026-12-02";
 const WEEKS = [[0, "쓰지 않음"], [1, "1주 (7일)"], [2, "2주 (14일)"]];
 
@@ -28,7 +32,12 @@ const FORM = `<form id="sb" autocomplete="off" novalidate>
   <p class="note tx-privacy">이름이나 학교 이름은 저장하거나 보내지 않습니다. 날짜와 일수만 주소에 담아 배우자에게 보낼 수 있습니다.</p>
 </form>`;
 
+const REGION_CARD = SCHOOLS ? card("지역별 초등학교 겨울방학은 언제부터 언제까지인가요?", P(`전국 초등학교 ${TOTAL}곳이 나이스에 올린 2026학년도 학사일정을 날셈이 모아 세었습니다. 지역마다 <b>가장 많은 날</b>과 그 날을 고른 학교의 비율입니다. 같은 지역에서도 학교마다 다르니, 우리 학교 날짜는 위 <b>우리 학교 찾기</b>에서 확인하세요.`)
+  + table(["지역", "방학식", "개학", "봄방학 따로"], REGIONS.map((r) => [r.n, `${md(r.w1.d)} (${r.w1.pct}%)`, `${md(r.w2.d)} (${r.w2.pct}%)`, `${r.spring}%`]))
+  + P("개학이 <b>3월 2일</b>인 학교는 겨울방학과 봄방학을 이어 쉬고 바로 새 학년을 시작합니다. 1월 말이나 2월 초에 개학하는 학교는 며칠 다닌 뒤 봄방학을 따로 둡니다."), `나이스 교육정보 개방 포털 학사일정(${SCHOOLS.date} 기준), 날셈 집계`) : "";
+
 const INFO = [
+  REGION_CARD,
   card("겨울방학에 메워야 할 평일은 며칠인가요?", P("2026년 12월 31일에 방학식을 하고 2027년 2월 1일에 개학하면, 주말과 신정을 뺀 <b>평일은 20일</b>입니다. 1월 7일 방학식에 3월 2일 첫 등교라면 설 연휴와 대체공휴일, 삼일절을 빼고 <b>평일 34일</b>입니다. 부부가 연차를 10일씩 써도 모자랄 수 있어 먼저 세어 보는 것이 좋습니다."), "관공서의 공휴일에 관한 규정, 날셈 계산"),
   card("단기 육아휴직은 어떻게 쓰나요?", UL([
     "2026년 8월 20일부터 자녀의 방학·휴원·휴교·질병 등으로 돌봄이 필요할 때 <b>1년에 한 번, 1주 또는 2주</b> 단위로 쓸 수 있습니다.",
@@ -45,10 +54,10 @@ const INFO = [
 ].join("");
 
 export const schoolBreak = [{
-  slug: "school-break", cat: "date", title: "겨울방학 돌봄 공백 계산기", short: "방학 평일 며칠을 누가 볼까, 부부 돌봄표",
-  lede: `방학식과 개학식 날짜를 넣으면 맞벌이 부부가 메워야 할 평일을 세고, 연차·돌봄교실·단기 육아휴직으로 나눈 돌봄표를 만듭니다. 만든 표는 배우자에게 링크로 보낼 수 있습니다. <span class="kp-disc">${COUPANG_DISCLOSURE}</span>`,
-  description: "겨울방학 돌봄 공백 계산기. 방학식·개학식 날짜를 넣으면 주말과 공휴일을 뺀 평일 수를 세고, 부모 연차·돌봄교실·조부모 도움·단기 육아휴직(1주·2주)으로 나눈 주별 돌봄표를 만들어 배우자에게 공유합니다.",
-  keys: ["겨울방학 돌봄", "방학 돌봄 공백", "맞벌이 방학", "단기 육아휴직", "방학 연차", "초등 겨울방학", "방학 며칠", "개학 디데이", "2027 개학", "봄방학"],
+  slug: "school-break", cat: "date", title: "초등학교 겨울방학 기간·개학일 찾기 (2026~2027)", short: "우리 학교 방학식·개학일과 맞벌이 돌봄표",
+  lede: `교육청과 학교를 고르면 2026학년도 겨울방학식과 개학일을 찾아 줍니다. 이어서 맞벌이 부부가 메워야 할 평일을 세고, 연차·돌봄교실·단기 육아휴직으로 나눈 돌봄표를 만듭니다. 만든 표는 배우자에게 링크로 보낼 수 있습니다. <span class="kp-disc">${COUPANG_DISCLOSURE}</span>`,
+  description: `2026~2027 초등학교 겨울방학 기간과 개학일을 전국 ${TOTAL}개 학교에서 찾습니다. 서울·경기·부산 등 지역별로 가장 많은 방학식·개학 날짜를 비교하고, 방학 평일을 부모 연차·돌봄교실로 나눈 맞벌이 돌봄표도 만듭니다.`,
+  keys: ["겨울방학 기간", "초등학교 겨울방학", "겨울방학 개학일", "초등학교 개학일", "2027 겨울방학", "우리 학교 방학", "겨울방학 돌봄", "방학 돌봄 공백", "맞벌이 방학", "단기 육아휴직", "방학 연차", "초등 겨울방학", "방학 며칠", "개학 디데이", "2027 개학", "봄방학"],
   related: ["holiday-leave", "annual-leave", "school", "student-age"],
   form: FORM, assets: ["school-break.js", "school-break-ui.js"], info: INFO,
 }];
