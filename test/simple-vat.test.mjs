@@ -24,7 +24,7 @@ t("기준값: 면제 4,800만 미만, 간이 1억400만, 매입 0.5%, 카드 1.3
   assert.equal(S.EXEMPT, 48000000);
   assert.equal(S.SIMPLE_MAX, 104000000);
   assert.equal(S.PURCHASE_PERMILLE, 5);
-  assert.deepEqual(J(S.CARD), { permille: 13, cap: 10000000, until: "2026-12-31" });
+  assert.deepEqual(J(S.CARD), { permille: 13, cap: 10000000, until: "2027-12-31" });
   assert.deepEqual(J(S.EINV), { per: 200, cap: 1000000 });
   assert.equal(S.EFILE, 5000);
   assert.equal(new Date(S.DUE + "T00:00:00Z").getUTCDay(), 1); // 월요일 → 연장 없음
