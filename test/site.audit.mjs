@@ -67,6 +67,11 @@ for (const f of files) { if (f.endsWith("404.html") || pathOf(f) === "/") contin
 if (!readFileSync(join(ROOT, "robots.txt"), "utf8").includes(`${BASE}/sitemap.xml`)) problems.push("robots.txt sitemap 주소");
 if (!readFileSync(join(ROOT, "ads.txt"), "utf8").includes("pub-2298882938781262")) problems.push("ads.txt");
 
+// 휴대폰 가로 넘침 방지: Safari·Firefox에서 한 줄보다 긴 말이 카드 밖으로 나가지 않게 하는 규칙 (Chromium에서는 안 보이는 결함)
+const css = readFileSync(join(ROOT, "assets/site.css"), "utf8");
+if (!/\nbody \{[^}]*overflow-wrap: break-word/.test(css)) problems.push("site.css: body overflow-wrap 규칙 없음");
+if (!/\.tx-ul \{[^}]*grid-template-columns: minmax\(0, 1fr\)/.test(css)) problems.push("site.css: .tx-ul 폭 제한 없음");
+
 // 날셈이 만든 토스 앱 카드: 정한 페이지에만, 정한 링크 그대로 (src/apps.mjs)
 const { TOSS_APPS, APP_SLOTS } = await import("../src/apps.mjs");
 for (const f of files) {

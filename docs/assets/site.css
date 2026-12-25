@@ -54,6 +54,7 @@ body {
   font-family: var(--font); font-size: 16px; line-height: 1.6;
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
   word-break: keep-all; overflow-x: hidden;
+  overflow-wrap: break-word; /* Safari·Firefox는 keep-all에서 가운뎃점 뒤 줄바꿈을 안 한다. 한 줄보다 긴 말만 끊는다 */
 }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -203,6 +204,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px v
 .stat .k { font-size: 13px; color: var(--muted); }
 .stat .v { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; }
 .stat .v small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+@media (max-width: 350px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat { padding: 14px 12px; } .stat .v { font-size: 21px; } }
 .kv { display: grid; }
 .kv > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .kv > div:first-child { border-top: 0; }
@@ -363,7 +365,7 @@ details.tx-fold[open] > summary::before { content: "−"; }
 .tx-reco .tag { justify-self: start; }
 .tx-warn { padding: 16px 18px; border-radius: 18px; background: var(--accent-soft); }
 .tx-warn h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--accent); }
-.tx-warn ul, .tx-ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.tx-warn ul, .tx-ul { margin: 0; padding-left: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .tx-warn li { font-size: 14px; line-height: 1.7; }
 .card .tx-ul li { color: var(--muted); font-size: 15px; line-height: 1.7; }
 .card .tx-ul li b { color: var(--text); }
@@ -376,6 +378,7 @@ details.tx-fold[open] > summary::before { content: "−"; }
 .result .tbl td.num { white-space: nowrap; }
 /* 상단 메뉴가 3개가 되면서(연말정산 추가) 좁은 화면에서 테마 버튼이 밀려나지 않게: 로고 글자를 숨기고 메뉴 여백을 줄인다 */
 @media (max-width: 420px) { .brand { font-size: 0; gap: 0; padding-right: 0; } .brand-mark { font-size: 12px; } .nav a { padding: 8px 6px; } }
+@media (max-width: 350px) { .nav a { padding: 8px 3px; } .icon-btn { width: 40px; } }
 .tx-tbl th, .tx-tbl td { white-space: normal; padding: 11px 12px; font-size: 14px; vertical-align: top; }
 .tx-tbl td.num { white-space: nowrap; }
 .tx-tbl small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
