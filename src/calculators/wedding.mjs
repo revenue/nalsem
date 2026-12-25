@@ -24,7 +24,23 @@ const unitInput = (attr, unit, { value = "", ph = "", mode = "numeric", label = 
 const field = (id, label, input, help = "") => `<div class="field"><label for="${id}">${label}</label>${input}${help ? `<p class="help">${help}</p>` : ""}</div>`;
 const actions = (exId) => `<div class="actions"><button class="btn btn-primary" type="submit">계산${ARROW}</button><button class="btn btn-ghost btn-sm" type="button" id="${exId}"><iconify-icon icon="solar:magic-stick-3-linear"></iconify-icon> 예시로 채우기</button></div>
   <p class="note tx-privacy">입력한 인원과 금액은 이 브라우저 안에서만 계산해요. 어디에도 보내거나 저장하지 않아요.</p>`;
-const promo = (id, body) => `<div class="card bz ap-promo" id="${id}"><h2>${SHEET.name}</h2>${P(body)}${P(`<a href="${SHEET.href}" rel="noopener" data-template-link data-placement="promo">판매 페이지에서 자세히 보기 ${ARROW}</a>`)}${P(`가격은 ${SHEET.price}이에요. Gumroad에서 팔고, 결제는 달러로 처리돼서 해외결제가 되는 카드가 필요할 수 있어요.`)}</div>`;
+// 시트 소개 카드. 내용은 판매 파일 v2(탭 15개, 2026-12-25 교체)와 맞춘다. 파일이 바뀌면 여기도 같이 고친다.
+// 표는 판매 파일 예시판(가상 데이터)의 [업체비교]·[홈]·[결제일정] 값이다. 그림은 휴대폰에서 글자가 읽히지 않아 쓰지 않는다.
+// 식장 비교: 총액 = (대관료 + (1인 식대 + 음료) × 식사 인원 + 필수 연출비) × (1 + 따로 붙는 비율)
+const EAT = 256;
+export const HALLS = [
+  { name: "A 웨딩홀", hall: 3000000, meal: 62000, drink: 5000, deco: 500000, extra: 0 },
+  { name: "B 컨벤션", hall: 0, meal: 72000, drink: 0, deco: 1500000, extra: 10 },
+  { name: "예시웨딩홀", hall: 2500000, meal: 66000, drink: 0, deco: 1000000, extra: 0 },
+].map((h) => ({ ...h, total: Math.round((h.hall + (h.meal + h.drink) * EAT + h.deco) * (100 + h.extra) / 100) }));
+const rank = (h) => HALLS.filter((x) => x.total < h.total).length + 1;
+const tbl = (cap, head, rows) => `<table class="tbl wd-tbl"><caption class="ap-cap">${cap}</caption><thead><tr>${head.map((x, i) => `<th${i && i === head.length - 1 ? ' class="num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x, i) => `<td${i && i === r.length - 1 ? ' class="num"' : ""}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+const DEMO = {
+  compare: () => tbl(`시트 예시: 식사 ${EAT}명일 때`, ["예식장", "1인 식대", "실제로 낼 총액"], HALLS.map((h) => [h.name, won(h.meal), `${won(h.total)}<small class="kp-why">${rank(h) === 1 ? "가장 싸요" : `${rank(h)}번째로 싸요`}</small>`])),
+  home: () => tbl("시트 예시: 2027년 5월 15일 예식", ["날짜", "할 일과 낼 돈"], [["1월 5일", "결혼반지 고르기"], ["1월 15일", "웨딩 촬영"], ["2월 14일", "예단 2,000,000원"], ["2월 20일", "스드메 중도금 1,300,000원"]]),
+  none: () => "",
+};
+const promo = (id, body, points, demo) => `<div class="card bz ap-promo" id="${id}"><h2>${SHEET.name}</h2>${P(body)}${DEMO[demo]()}${UL(points)}<p class="ap-buy"><a class="btn btn-primary" href="${SHEET.href}" rel="noopener" data-template-link data-placement="promo">판매 페이지에서 보기 ${ARROW}</a></p>${P(`한 번 결제로 ${SHEET.price}이에요. 예시판과 빈 양식, 엑셀 파일 2개를 받아요. Gumroad에서 팔고, 결제는 달러로 처리돼서 해외결제가 되는 카드가 필요할 수 있어요.`)}</div>`;
 
 // ── 제휴 링크 묶음 (페이지당 1곳, 결과 바로 아래) ─────────────
 // 근거: 본부 저장소 ops/operating-policy.md 5·6장, research/제휴플랫폼_국내_2026-11-26.md 4장 아이디어 3 (2026-11-26).
@@ -137,7 +153,7 @@ const MEAL_INFO = [
     "축의금 세금, 계약 해지 위약금은 다루지 않아요.",
     `계산은 날셈의 ${SHEET.name}과 같은 엔진으로 해요. 엑셀 수식과 53가지 상황을 맞춰 봤어요.`,
   ])),
-  promo("wedding-sheet", "식대는 시작일 뿐이에요. 예식장·스드메·신혼여행의 계약금·중도금·잔금 날짜와 양가 분담을 한 파일에 넣으면 다음 결제 5건, 이번 달 낼 돈, 양가 정산, 하객 손익이 자동으로 계산돼요. 이 계산기와 같은 하객·식대 표가 들어 있고, 계산한 식대가 결제 일정 첫 줄에 자동으로 들어가요."),
+  promo("wedding-sheet", "예식장을 아직 고르는 중이라면 1인 식대만 봐서는 부족해요. 아래 예시에서 식대가 가장 싼 A 웨딩홀은 음료와 대관료를 더하면 두 번째예요. 시트는 이렇게 실제로 낼 총액으로 비교해요.", ["업체비교: 예식장과 스드메 후보를 5곳까지, 추가금을 더한 총액과 싼 순서로 비교해요.", "계약확인: 보증인원을 줄일 수 있는지처럼 계약 전에 물어볼 24가지가 들어 있어요.", "하객명단: 300줄에 참석, 식사, 축의금, 감사 인사를 적으면 보증인원까지 몇 명 남았는지 나와요.", "이 계산기와 같은 하객·식대 표도 있고, 계산한 식대가 결제 일정 첫 줄에 자동으로 들어가요."], "compare"),
 ].join("");
 
 // ── 양가 분담 ───────────────────────────────────────────────
@@ -208,7 +224,7 @@ const SPLIT_INFO = [
     "축의금을 어느 쪽 몫으로 볼지, 세금, 계약 해지 위약금은 다루지 않아요. 축의금과 식대 손익은 결혼식 식대·축의금 계산기에서 볼 수 있어요.",
     `계산은 날셈의 ${SHEET.name}과 같은 엔진으로 해요. 엑셀 수식과 53가지 상황을 맞춰 봤어요.`,
   ])),
-  promo("wedding-sheet", "업체·항목 40줄에 계약금·중도금·잔금 날짜까지 넣으면 D-day와 상태(예정·임박·연체·완료), 달마다 낼 돈과 양가 몫, 누가 누구에게 얼마를 보내면 되는지가 자동으로 계산돼요. 이 계산기와 같은 분담 방식 5가지를 써요."),
+  promo("wedding-sheet", "정산은 한 번으로 끝나지 않아요. 계약금, 중도금, 잔금을 낼 때마다 누가 냈는지 적어 두면 그때그때 정산 금액이 바뀌어 나와요.", ["양가분담: 이 계산기와 같은 분담 방식 5가지로 업체·항목 40줄까지 나눠요.", "결제일정: 날짜를 넣으면 D-day와 상태(예정·임박·연체·완료)가 바뀌어요.", "월별: 24개월 동안 달마다 신랑측과 신부측이 낼 돈을 보여 줘요.", "홈: 급한 할 일 7개와 다음에 낼 돈 5건을 한 화면에서 봐요. 구글 시트로 열면 둘이 같이 고칠 수 있어요."], "none"),
 ].join("");
 
 // ── 결제 일정 ───────────────────────────────────────────────
@@ -281,7 +297,7 @@ const PAY_INFO = [
     "계약 해지 위약금, 카드 할부 이자는 다루지 않아요. 양가가 나눠 내는 금액은 결혼 비용 양가 분담 계산기에서 볼 수 있어요.",
     `계산은 날셈의 ${SHEET.name}과 같은 엔진으로 해요. 엑셀 수식과 53가지 상황을 맞춰 봤어요.`,
   ])),
-  promo("wedding-sheet", "이 계산기의 결제 일정을 40줄까지 넣고, 항목마다 양가 분담 방식(반반·비율·하객 비율·한쪽 전액)과 하객 수로 계산한 식대까지 한 파일에서 관리해요. 다음 결제 5건, 이번 달 낼 돈, 달마다 신랑측·신부측 몫, 누가 누구에게 얼마를 보내면 되는지가 자동으로 나와요."),
+  promo("wedding-sheet", "결제 날짜만큼 놓치기 쉬운 게 할 일이에요. 예식일을 넣으면 할 일 69개의 날짜가 정해지고, 낼 돈과 함께 급한 순서로 보여 줘요.", ["결제일정: 업체·항목 40줄까지. 총액과 계약금·중도금을 넣으면 잔금이 자동으로 나와요.", "체크리스트: 예식일에 맞춰 할 일 69개의 날짜를 계산해요.", "양가분담과 월별: 항목마다 나눌 방식을 정하면 달마다 양쪽이 낼 돈과 정산 금액이 나와요.", "하객·식대: 하객 수로 계산한 식대가 결제 일정 첫 줄에 자동으로 들어가요."], "home"),
 ].join("");
 
 export const wedding = [

@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { mealCalc, splitCalc, payCalc, payExampleFor, MEAL_EXAMPLE, SPLIT_EXAMPLE, PAY_EXAMPLE } from "../docs/assets/wedding-input.js";
+import { HALLS } from "../src/calculators/wedding.mjs";
 
 test("식대 예시 = 시트 예시판 하객·식대 탭 (식사 135/121, 식대 16,896,000, 축의금 − 식대 13,194,000)", () => {
   const r = mealCalc(MEAL_EXAMPLE);
@@ -183,4 +184,18 @@ test("검색 노출: 세 쪽 title·설명에 2027과 검색어, 시세 기준�
   }
   const ui = readFileSync(new URL("../docs/assets/wedding-ui.js", import.meta.url), "utf8");
   for (const slug of Object.keys(want)) assert.ok(ui.includes(`funnel("${slug}"`), `${slug}: 결과 아래 시트 링크`);
+});
+
+test("시트 소개 카드: 판매 파일 v2 내용, 판매 버튼 1개, 옛 문구 없음, 비교 예시는 판매 파일과 같은 값", () => {
+  // 판매 파일 예시판 [업체비교] 탭의 '실제로 낼 총액'
+  assert.deepEqual(HALLS.map((h) => h.total), [20652000, 21925200, 20396000]);
+  assert.equal(Math.min(...HALLS.map((h) => h.meal)), HALLS[0].meal); // 식대는 A가 가장 싸지만 총액은 두 번째
+  for (const slug of ["wedding-meal", "wedding-split", "wedding-payment"]) {
+    const h = readFileSync(`docs/${slug}/index.html`, "utf8");
+    const card = (h.match(/<div class="card bz ap-promo"[\s\S]*?<\/div>/) || [""])[0];
+    assert.equal((card.match(/gumroad\.com\/l\/szoblx/g) || []).length, 1, slug);
+    assert.ok(/class="btn btn-primary"[^>]*data-template-link/.test(card), slug);
+    assert.ok(card.includes("엑셀 파일 2개"), slug);
+    assert.ok(!card.includes("식대는 시작일 뿐이에요"), slug);
+  }
 });
