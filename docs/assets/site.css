@@ -135,6 +135,7 @@ main, .ftr { position: relative; z-index: 1; }
 .field .err { font-size: 13px; color: var(--accent); display: none; }
 .field.is-error .err { display: block; }
 .field.is-error input { border-color: var(--accent); }
+.unit input[aria-invalid="true"] { border: 2px solid #d64545; }
 .ymd { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
 .ymd .unit { position: relative; }
 .ymd .unit::after { content: attr(data-unit); position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 14px; pointer-events: none; }

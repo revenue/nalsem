@@ -2,14 +2,14 @@
    인원·금액은 주소·localStorage·통계 이벤트에 넣지 않고 어디로도 보내지 않는다.
    통계: 결과 갱신은 N.bump 가 계산기 이름만 보낸다(calc.js "calculate"). 결혼 시트 안내 링크 클릭은 "template_click"(입력값 없음). */
 const v = new URL(import.meta.url).search; // 캐시 문자열(?v=)을 엔진 쪽에도 붙인다
-const W = await import("./wedding-input.js" + v);
+const [W, { reader }] = await Promise.all([import("./wedding-input.js" + v), import("./wedding-read.js" + v)]);
 
 const $ = (id) => document.getElementById(id);
 const out = $("result");
 const N = window.N;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const won = (x) => `${Number(x).toLocaleString("ko-KR")}원`;
-const num = (el) => { if (!el) return null; const s = String(el.value).replace(/[^0-9.]/g, ""); if (s === "") return null; const x = parseFloat(s); return isFinite(x) ? x : null; };
+const rowName = (name, i) => (name ? `항목 ${i + 1}(${name})` : `항목 ${i + 1}`);
 const kv = (rows) => `<div class="kv">${rows.map(([k, val, sub, cls]) => `<div${cls ? ` class="${cls}"` : ""}><span class="k">${k}${sub ? `<small class="kp-why">${sub}</small>` : ""}</span><span class="v">${val}</span></div>`).join("")}</div>`;
 const h3 = (t) => `<h3 class="tx-h">${t}</h3>`;
 const funnel = (calc, text) => `<p class="ap-funnel">${text} → <a href="${W.SHEET.href}" rel="noopener" data-template-link data-placement="result">${W.SHEET.name}(${W.SHEET.price})</a></p>`;
@@ -40,17 +40,15 @@ function wire(form, calcName, run) {
 // ── 식대·축의금 ──────────────────────────────────────────────
 const mf = $("wmf");
 if (mf && out) {
-  const read = () => ({
-    mealPrice: num($("wm-price")), guarantee: num($("wm-guar")), mealRatePct: num($("wm-rate")),
-    groups: [...mf.querySelectorAll(".wd-groups")].flatMap((box) => [...box.querySelectorAll(".wd-g")].map((row) => ({
-      side: box.dataset.side,
-      name: row.querySelector('[data-k="name"]').value.trim(),
-      invited: num(row.querySelector('[data-k="invited"]')),
-      ratePct: num(row.querySelector('[data-k="rate"]')),
-      gift: num(row.querySelector('[data-k="gift"]')),
-    }))),
+  const read = (rd) => ({
+    mealPrice: rd.money($("wm-price"), "1인 식대"), guarantee: rd.people($("wm-guar"), "최소 보증인원"), mealRatePct: rd.rate($("wm-rate"), "식사 비율"),
+    groups: [...mf.querySelectorAll(".wd-groups")].flatMap((box) => [...box.querySelectorAll(".wd-g:not(.wd-head)")].map((row, i) => {
+      const cell = (k) => row.querySelector(`[data-k="${k}"]`);
+      const name = cell("name").value.trim(), who = `${box.dataset.side} ${name || `그룹 ${i + 1}`}`;
+      return { side: box.dataset.side, name, invited: rd.people(cell("invited"), `${who} 초대 인원`), ratePct: rd.rate(cell("rate"), `${who} 참석률`), gift: rd.money(cell("gift"), `${who} 1인 축의금`) };
+    })),
   });
-  const render = (h, r) => {
+  const render = (r, ask) => {
     const g = r.groom, b = r.bride, t = r.total;
     const sign = (x) => (x < 0 ? `<span class="wd-neg">${won(x)}</span>` : won(x));
     const hero = `<div class="result-hero"><div class="k">축의금 − 식대 (양가 합계)</div><div class="v accent">${sign(t.net)}<small>예상 축의금 ${won(t.gift)} − 식대 ${won(r.mealTotal)}</small></div></div>`;
@@ -62,7 +60,7 @@ if (mf && out) {
       ["예상 축의금", `${won(g.gift)} / ${won(b.gift)}`],
       ["축의금 − 식대", `${sign(g.net)} / ${sign(b.net)}`, "", "ap-sum"],
     ]);
-    const warn = [];
+    const warn = [...ask];
     if (r.shortfall > 0) warn.push(`예상 식사 인원이 보증인원보다 ${r.toFill}명 적어요. 아무도 먹지 않는 ${r.toFill}명분 식대 ${won(r.shortfall)}을 그대로 내요.`);
     else if (r.guarantee > 0) warn.push(`예상 식사 인원이 보증인원보다 ${t.eat - r.guarantee}명 많아서 보증 미달 식대는 없어요.`);
     if (t.attend > 0) warn.push(`참석자 한 명이 평균 ${won(r.breakEven)} 넘게 내면 축의금이 식대보다 많아요.`);
@@ -73,10 +71,11 @@ if (mf && out) {
       + `<p class="note">참고용 예상치예요. 실제 금액은 예식장 계약서를 기준으로 하세요.</p>`;
   };
   const { go } = wire(mf, "wedding-meal", () => {
-    const h = read();
+    const rd = reader(), h = read(rd), bad = rd.html();
+    if (bad) { out.innerHTML = bad; return; }
     const r = W.mealCalc(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
-    render(h, r);
+    render(r, rd.small);
   });
   $("wm-example").addEventListener("click", () => {
     const E = W.MEAL_EXAMPLE;
@@ -124,17 +123,16 @@ if (sf && out) {
     E.rows.forEach((r) => addRow(r));
     $("ws-ratio").value = E.defaultRatioPct; $("ws-gg").value = E.guestsGroom; $("ws-gb").value = E.guestsBride;
   };
-  const read = () => ({
-    defaultRatioPct: num($("ws-ratio")), guestsGroom: num($("ws-gg")), guestsBride: num($("ws-gb")),
-    rows: [...box.children].map((n) => ({
-      name: n.querySelector('[data-k="name"]').value.trim(),
-      amount: num(n.querySelector('[data-k="amount"]')),
-      method: n.querySelector('[data-k="method"]').value,
-      ratioPct: num(n.querySelector('[data-k="ratio"]')),
-      payer: n.querySelector('[data-k="payer"]').value,
-    })),
+  const read = (rd) => ({
+    defaultRatioPct: rd.rate($("ws-ratio"), "기본 신랑측 비율"), guestsGroom: rd.people($("ws-gg"), "신랑측 하객"), guestsBride: rd.people($("ws-gb"), "신부측 하객"),
+    rows: [...box.children].map((n, i) => {
+      const cell = (k) => n.querySelector(`[data-k="${k}"]`);
+      const name = cell("name").value.trim(), method = cell("method").value, at = rowName(name, i);
+      // 비율 칸은 '비율'일 때만 보인다. 숨은 칸의 값으로 계산을 막지 않는다.
+      return { at, name, amount: rd.money(cell("amount"), `${at} 금액`), method, ratioPct: method === "비율" ? rd.rate(cell("ratio"), `${at} 신랑측 비율`) : null, payer: cell("payer").value };
+    }),
   });
-  const render = (h, r) => {
+  const render = (h, r, ask) => {
     const s = r.split;
     const pct = (x) => `${+(x * 100).toFixed(1)}%`;
     const settle = s.settleAmount > 0 ? `${s.direction} ${won(s.settleAmount)}` : "정산할 돈 없음";
@@ -147,7 +145,9 @@ if (sf && out) {
       ["신부측이 낸 돈 / 낸 항목의 신부측 몫", `${won(s.bridePaid)} / ${won(s.brideShould)}`],
       ["정산", esc(settle), "", "ap-sum"],
     ]);
-    const warn = [];
+    const warn = [...ask];
+    const empty = h.rows.filter((x) => x.name && !x.amount);
+    if (empty.length) warn.push(`금액이 비어 계산에서 뺀 항목이 있어요: ${empty.map((x) => x.at).join(", ")}`);
     if (r.noGuests) warn.push("하객 비율 항목이 있는데 양가 하객 수가 비어 있어서 반반으로 계산했어요.");
     else if (r.usesGuests) warn.push(`하객 비율은 신랑측 ${pct(r.guestShare)} : 신부측 ${pct(1 - r.guestShare)}로 계산했어요.`);
     const unpaid = r.lines.filter((x) => x.payer === "아직");
@@ -158,10 +158,11 @@ if (sf && out) {
       + `<p class="note">참고용 계산이에요. 양가가 합의한 방식과 실제 영수증을 기준으로 하세요.</p>`;
   };
   const { go, schedule } = wire(sf, "wedding-split", () => {
-    const h = read();
+    const rd = reader(), h = read(rd), bad = rd.html();
+    if (bad) { out.innerHTML = bad; return; }
     const r = W.splitCalc(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
-    render(h, r);
+    render(h, r, rd.small);
   });
   add.addEventListener("click", () => { const n = addRow(); if (n) n.querySelector('[data-k="name"]').focus(); schedule(); });
   box.addEventListener("click", (e) => { const rm = e.target.closest("[data-remove]"); if (rm && box.children.length > 1) { rm.closest(".ws-row").remove(); renumber(); schedule(); } });
@@ -210,21 +211,25 @@ if (pf && out) {
     $("wp-wedding").value = E.wedding; $("wp-budget").value = E.budget ?? "";
   };
   const q = (n, k) => n.querySelector(`[data-k="${k}"]`);
-  const read = () => ({
-    today: TODAY, wedding: $("wp-wedding").value, budget: num($("wp-budget")),
-    rows: [...box.children].map((n) => ({
-      name: q(n, "name").value.trim(), total: num(q(n, "total")),
-      dep: { amount: num(q(n, "dep-amount")), date: q(n, "dep-date").value, paid: q(n, "dep-paid").checked },
-      mid: { amount: num(q(n, "mid-amount")), date: q(n, "mid-date").value, paid: q(n, "mid-paid").checked },
-      bal: { date: q(n, "bal-date").value, paid: q(n, "bal-paid").checked },
-    })),
+  const read = (rd) => ({
+    today: TODAY, wedding: $("wp-wedding").value, budget: rd.money($("wp-budget"), "총 예산"),
+    rows: [...box.children].map((n, i) => {
+      const name = q(n, "name").value.trim(), at = rowName(name, i);
+      return {
+        at, name, total: rd.money(q(n, "total"), `${at} 총액`),
+        dep: { amount: rd.money(q(n, "dep-amount"), `${at} 계약금`), date: q(n, "dep-date").value, paid: q(n, "dep-paid").checked },
+        mid: { amount: rd.money(q(n, "mid-amount"), `${at} 중도금`), date: q(n, "mid-date").value, paid: q(n, "mid-paid").checked },
+        bal: { date: q(n, "bal-date").value, paid: q(n, "bal-paid").checked },
+      };
+    }),
   });
-  // 잔금(자동) 칸: 줄마다 총액 − 계약금 − 중도금
-  const syncBal = () => [...box.children].forEach((n) => {
-    const b = (num(q(n, "total")) || 0) - (num(q(n, "dep-amount")) || 0) - (num(q(n, "mid-amount")) || 0);
-    const o = q(n, "bal-amount"); o.textContent = won(b); o.classList.toggle("wd-neg", b < 0);
+  // 잔금(자동) 칸: 줄마다 총액 − 계약금 − 중도금. 못 읽은 칸이 있는 줄은 금액 대신 확인하라고 적는다.
+  const syncBal = (h) => [...box.children].forEach((n, i) => {
+    const x = h.rows[i], bad = ["total", "dep-amount", "mid-amount"].some((k) => q(n, k).getAttribute("aria-invalid"));
+    const b = (x.total || 0) - (x.dep.amount || 0) - (x.mid.amount || 0);
+    const o = q(n, "bal-amount"); o.textContent = bad ? "금액 확인" : won(b); o.classList.toggle("wd-neg", bad || b < 0);
   });
-  const render = (r) => {
+  const render = (h, r, ask) => {
     r = { ...r, noDateParts: r.noDateParts || [] }; // 브라우저에 옛 wedding-input.js가 잠깐 남아 있어도 멈추지 않게
     const u = r.upcoming[0];
     const hero = u
@@ -245,7 +250,9 @@ if (pf && out) {
       ? `<div class="tbl-wrap"><table class="tbl wd-tbl"><thead><tr><th>달</th><th class="num">낼 돈</th></tr></thead><tbody>${r.before.total ? mrow("지난달까지", r.before, r.before.total) : ""}${r.months.map((m) => (m.total ? mrow(ym(m.month), m, m.cumulative) : "")).join("")}${r.after.total ? mrow("그 뒤", r.after, null) : ""}${r.noDate.total ? mrow("날짜 없음", r.noDate, null) : ""}</tbody></table></div>`
       : "";
     const lines = `<div class="tbl-wrap"><table class="tbl wd-tbl"><thead><tr><th>항목</th><th class="num">남은 돈</th></tr></thead><tbody>${r.lines.map((x) => `<tr><td>${esc(x.name)} ${badge(x.status)}${x.next ? `<small class="kp-why">다음 ${md(x.next)}</small>` : ""}</td><td class="num">${won(x.unpaid)}<small class="kp-why">총액 ${won(x.total)}</small></td></tr>`).join("")}</tbody></table></div>`;
-    const warn = [];
+    const warn = [...ask];
+    const empty = h.rows.filter((x) => !x.total && (x.name || x.dep.amount || x.mid.amount));
+    if (empty.length) warn.push(`총액이 비어 계산에서 뺀 항목이 있어요: ${empty.map((x) => x.at).join(", ")}`);
     if (r.amountIssues.length) warn.push(`계약금 + 중도금이 총액보다 커요: ${r.amountIssues.join(", ")}`);
     if (r.noDateParts.length) warn.push(`날짜가 없어 다음 결제·연체 계산에서 빠진 돈이 있어요: ${r.noDateParts.map((x) => `${x.name} ${x.parts.join("·")} ${won(x.amount)}`).join(", ")}. ${r.wedding ? "회차 날짜를 넣어 주세요." : "예식일을 넣으면 잔금은 예식일로 잡혀요."}`);
     if (r.overdueCount) warn.push(`날짜가 지났는데 '냄' 체크가 안 된 항목이 ${r.overdueCount}개예요. 이미 냈다면 체크하세요.`);
@@ -254,10 +261,12 @@ if (pf && out) {
       + `<p class="note">${md(r.today)} 기준 참고용 계산이에요. 실제 금액과 날짜는 업체 계약서를 기준으로 하세요.</p>`;
   };
   const { go, schedule } = wire(pf, "wedding-payment", () => {
-    syncBal();
-    const r = W.payCalc(read());
+    const rd = reader(), h = read(rd), bad = rd.html();
+    syncBal(h);
+    if (bad) { out.innerHTML = bad; return; }
+    const r = W.payCalc(h);
     if (r.error) { out.innerHTML = `<p class="note">${esc(r.error)}</p>`; return; }
-    render(r);
+    render(h, r, rd.small);
   });
   add.addEventListener("click", () => { const n = addRow(); if (n) q(n, "name").focus(); schedule(); });
   box.addEventListener("click", (e) => { const rm = e.target.closest("[data-remove]"); if (rm && box.children.length > 1) { rm.closest(".wp-row").remove(); renumber(); schedule(); } });

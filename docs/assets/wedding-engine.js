@@ -1,4 +1,4 @@
-// 결혼 준비 결제 일정 + 양가 분담 + 하객·식대 계산 엔진 (순수 계산, 의존성 없음)
+// 결혼 준비 결제 일정 + 양가 분담 + 하객식대 계산 엔진 (순수 계산, 의존성 없음)
 // build-xlsx.mjs의 수식과 같은 순서·끝수 처리를 따른다. verify-xlsx.mjs가 두 결과를 대조한다.
 //
 // 날짜는 모두 엑셀 일련번호(1899-12-30 = 0)로 다룬다. 빈 값은 null.
@@ -56,7 +56,7 @@ const n0 = (v) => (v === null || v === undefined || v === '' ? 0 : v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 // ---------------------------------------------------------------------------
-// 하객·식대
+// 하객식대
 // ---------------------------------------------------------------------------
 /**
  * @param {{guarantee?:number, mealPrice?:number, mealRate?:number|null,
@@ -106,7 +106,7 @@ export function guests(g) {
  *   items: [{ category, name, total, method, ratio, payer,
  *             dep:{amount,date,paid}, mid:{amount,date,paid}, bal:{date,paid} }]
  * }
- * items[0]은 식대 줄이다. 총액은 입력을 무시하고 하객·식대 탭의 식대 총액을 쓴다.
+ * items[0]은 식대 줄이다. 총액은 입력을 무시하고 하객식대 탭의 식대 총액을 쓴다.
  */
 export function compute(input) {
   const st = input.settings;
@@ -250,3 +250,8 @@ export function compute(input) {
     guests: G, items, monthly: { before, months, after, noDate, total: monthTotal, cumulative }, split, dashboard,
   };
 }
+
+// 시험용 엔진 HyperFormula는 따옴표 없는 한글 시트 이름을 못 읽는다(엑셀·Numbers·구글 시트는 읽는다).
+// 배포 파일은 그대로 두고, 엔진에 넣는 사본에만 따옴표를 붙인다. 큰따옴표 안 글자는 건드리지 않는다.
+export const forHyperFormula = (sheets) => Object.fromEntries(Object.entries(sheets).map(([n, g]) => [n, g.map((r) => Array.from(r ?? [], (v) => (typeof v === 'string' && v[0] === '='
+  ? v.replace(/"[^"]*"|([가-힣]+)!/g, (m, name) => (name ? `'${name}'!` : m)) : v)))]));

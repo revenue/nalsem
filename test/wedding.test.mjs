@@ -7,8 +7,9 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { mealCalc, splitCalc, payCalc, payExampleFor, MEAL_EXAMPLE, SPLIT_EXAMPLE, PAY_EXAMPLE } from "../docs/assets/wedding-input.js";
 import { HALLS } from "../src/calculators/wedding.mjs";
+import { money, people, rate, reader } from "../docs/assets/wedding-read.js";
 
-test("식대 예시 = 시트 예시판 하객·식대 탭 (식사 135/121, 식대 16,896,000, 축의금 − 식대 13,194,000)", () => {
+test("식대 예시 = 시트 예시판 하객식대 탭 (식사 135/121, 식대 16,896,000, 축의금 − 식대 13,194,000)", () => {
   const r = mealCalc(MEAL_EXAMPLE);
   assert.equal(r.groom.attend, 150);
   assert.equal(r.bride.attend, 134);
@@ -198,4 +199,36 @@ test("시트 소개 카드: 판매 파일 v2 내용, 판매 버튼 1개, 옛 문
     assert.ok(card.includes("엑셀 파일 2개"), slug);
     assert.ok(!card.includes("식대는 시작일 뿐이에요"), slug);
   }
+});
+
+test("입력 해석: 말하듯 넣은 금액·인원·비율을 바르게 읽고, 뜻이 분명하지 않으면 다른 숫자로 바꾸지 않는다", () => {
+  const same = (fn, rows) => { for (const [t, x] of rows) assert.equal(fn(t), x, t); };
+  const unsure = (fn, list) => { for (const t of list) assert.ok(Number.isNaN(fn(t)), `${t} → ${fn(t)}`); };
+  same(money, [["", null], [" ", null], ["0", 0], ["2940000", 2940000], ["2,940,000원", 2940000], ["294만", 2940000], ["294만 원", 2940000], ["6만6천", 66000], ["1억 2천만", 120000000], ["５０만", 500000], ["1만 5,000원", 15000]]);
+  unsure(money, ["50만~70만", "-50만", "모름", "2.94.0", "1만5"]);
+  same(people, [["", null], ["200", 200], ["200명", 200], ["1,200", 1200], ["２００", 200]]);
+  unsure(people, ["180~200", "-5", "50.5", "이백"]);
+  same(rate, [["", null], ["90", 90], ["90%", 90], ["87.5", 87.5], ["９０", 90], ["0", 0]]);
+  unsure(rate, ["60~70", "-10", "6:4"]);
+});
+
+test("입력 읽기: 못 읽은 칸은 이름과 넣은 글자를 알리고 표시한다. 1,000원 미만은 막지 않고 단위를 묻는다", () => {
+  const el = (value) => ({ value, attrs: {}, setAttribute(k, x) { this.attrs[k] = x; }, removeAttribute(k) { delete this.attrs[k]; } });
+  const ok = el("294만"), bad = el("180~200"), small = el("294"), xss = el("<b>1"), blank = el("");
+  const r = reader();
+  assert.equal(r.money(ok, "총액"), 2940000);
+  assert.equal(r.people(bad, "최소 보증인원"), null);
+  assert.equal(r.money(small, "예물 총액"), 294);
+  assert.equal(r.money(xss, "<i>예단</i> 금액"), null);
+  assert.equal(r.rate(blank, "식사 비율"), null);
+  assert.equal(bad.attrs["aria-invalid"], "true");
+  assert.equal(ok.attrs["aria-invalid"], undefined);
+  assert.equal(blank.attrs["aria-invalid"], undefined);
+  assert.match(r.html(), /최소 보증인원 '180~200'/);
+  assert.doesNotMatch(r.html(), /<i>|<b>1/);
+  assert.equal(r.small.length, 1);
+  assert.match(r.small[0], /예물 총액.*294원.*294만/);
+  assert.equal(reader().html(), "");
+  bad.value = "200"; reader().people(bad, "최소 보증인원");
+  assert.equal(bad.attrs["aria-invalid"], undefined);
 });
