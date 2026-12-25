@@ -111,3 +111,11 @@ test("화면: 일한 날 수에 소수점을 넣으면 점을 지워 25일로 �
     assert.doesNotMatch(html, /실수령액/, `${d}일`);
   }
 });
+
+// 프리랜서 원천징수 3.3% → 2.2%: 소득세법 법률 제22151호(2026-12-22 공포) 제129조①3호·부칙 제16조 원문 대조 (2026-12-25)
+test("2027년 지급분 프리랜서 원천징수 2.2%와 3.3%로 남는 예외를 적는다", () => {
+  const page = (p) => readFileSync(new URL(`../docs/${p}/index.html`, import.meta.url), "utf8");
+  const d = page("daily-worker-tax");
+  for (const s of ["2027년 1월 1일부터 지급하는 돈은 대부분 2.2%", "보험모집·방문판매·음료품 배달과 일부 의료보건 용역은 3.3% 그대로", "부칙 제16조", "lsiSeq=292829"]) assert.ok(d.includes(s), s);
+  assert.ok(page("simple-vat").includes("3.3%(2027년 1월 1일 지급분부터 대부분 2.2%)"));
+});
