@@ -22,6 +22,14 @@ const ICON = {
 };
 export const ARROW = '<span class="ico" aria-hidden="true"><iconify-icon icon="solar:arrow-right-linear"></iconify-icon></span>';
 
+// 스크롤 효과(본부 CLAUDE.md 11장): 읽기 진행 막대가 기본, 글이 긴 쪽(1,570자 이상)만 바탕이 천천히 밝아진다. 입력칸·결과·표는 움직이지 않는다.
+// 약관·문의·404는 넣지 않는다. 결혼 3쪽은 대표 답을 기다리는 중이라 뺐다(답이 오면 이 줄에서 지운다).
+const NO_SCROLL_FX = new Set(["/terms/", "/privacy/", "/refund/", "/contact/", "/404.html", "/wedding-meal/", "/wedding-split/", "/wedding-payment/"]);
+export function scrollFx(path, body) {
+  if (NO_SCROLL_FX.has(path)) return "";
+  const text = body.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").length;
+  return `${text >= 1570 ? '<div class="read-tone" aria-hidden="true"></div>\n' : ""}<div class="read-bar" aria-hidden="true"></div>\n`;
+}
 export const BUILD_DATE = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // KST 기준
 // "가족에게 보내기" 링크에 붙는 고정 표시. docs/assets/calc.js 의 SHARE_QS 와 같아야 한다.
 export const SHARE_QS = "?utm_source=share&utm_medium=family&utm_campaign=seollal2027";
@@ -73,7 +81,7 @@ ${keywords.length ? `<meta name="keywords" content="${esc(keywords.join(", "))}"
 ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
 </head>
 <body>
-<div class="orbs" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+${scrollFx(path, body)}<div class="orbs" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
 <div class="noise" aria-hidden="true"></div>
 <header class="hdr">
   <div class="pill">

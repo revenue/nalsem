@@ -562,3 +562,14 @@ fieldset.tx-group, .tool form, .tool .field { min-width: 0; }
 .ap-promo table { width: 100%; margin: 12px 0; }
 .ap-cap { caption-side: top; text-align: left; padding: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .ap-buy { margin: 16px 0 12px; }
+/* 스크롤 효과: 지원하지 않는 브라우저, 움직임 줄이기, 인쇄에서는 아예 나오지 않는다. transform·opacity만 움직인다. */
+.read-bar, .read-tone { display: none; }
+@supports (animation-timeline: scroll()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .read-bar { display: block; position: fixed; inset: 0 0 auto; height: 4px; z-index: 45; pointer-events: none; background: var(--accent); transform-origin: 0 50%; animation: read-grow linear both; animation-timeline: scroll(root); }
+    .read-tone { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #f5f9fe; animation: read-tone linear both; animation-timeline: scroll(root); animation-range: 30% 80%; }
+    :root[data-theme="dark"] .read-tone { background: #05080e; }
+    @keyframes read-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes read-tone { from { opacity: 0; } to { opacity: 1; } }
+  }
+}
