@@ -23,8 +23,8 @@ const ICON = {
 export const ARROW = '<span class="ico" aria-hidden="true"><iconify-icon icon="solar:arrow-right-linear"></iconify-icon></span>';
 
 // 스크롤 효과(본부 CLAUDE.md 11장): 읽기 진행 막대가 기본, 글이 긴 쪽(1,570자 이상)만 바탕이 천천히 밝아진다. 입력칸·결과·표는 움직이지 않는다.
-// 약관·문의·404는 넣지 않는다. 결혼 3쪽은 대표 답을 기다리는 중이라 뺐다(답이 오면 이 줄에서 지운다).
-const NO_SCROLL_FX = new Set(["/terms/", "/privacy/", "/refund/", "/contact/", "/404.html", "/wedding-meal/", "/wedding-split/", "/wedding-payment/"]);
+// 약관·문의·404는 넣지 않는다.
+const NO_SCROLL_FX = new Set(["/terms/", "/privacy/", "/refund/", "/contact/", "/404.html"]);
 export function scrollFx(path, body) {
   if (NO_SCROLL_FX.has(path)) return "";
   const text = body.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").length;
