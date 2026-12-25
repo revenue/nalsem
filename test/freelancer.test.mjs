@@ -49,7 +49,7 @@ test("입력 오류", () => {
 
 test("페이지: 근거·지급일 기준·예외·대가 문구·연결", () => {
   const page = (p) => readFileSync(p, "utf8"), h = page("docs/freelancer-tax/index.html");
-  for (const s of ["978,000원", "967,000원", "부칙 제16조", "lsiSeq=292829", "시행령 제149조의3", "2026년 12월 31일까지", "세무 자문이 아니에요"]) assert.ok(h.includes(s), s);
+  for (const s of ["978,000원", "967,000원", "부칙 제16조", "lsiSeq=292829", "시행령 제149조의3", "2027년 1월 1일에 세율이 바뀌어요", "세무 자문이 아니에요"]) assert.ok(h.includes(s), s);
   assert.ok(h.indexOf("쿠팡 파트너스 활동의 일환") > 0 && h.indexOf("쿠팡 파트너스 활동의 일환") < h.indexOf("link.coupang.com"), "대가 문구가 링크보다 앞");
   assert.ok(!/절세|무료 상담|신고 대행/.test(h.replace(/<table class="tbl kp-pick">[\s\S]*?<\/table>/, "")), "상담·대행 표현 없음");
   for (const p of ["docs/index.html", "docs/daily-worker-tax/index.html", "docs/simple-vat/index.html"]) assert.ok(page(p).includes('href="/freelancer-tax/"'), p);

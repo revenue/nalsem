@@ -27,7 +27,7 @@ const FORM = `<form id="frf" autocomplete="off" novalidate>
   <fieldset class="tx-group"><legend>받는 돈</legend>
     ${seg("fr-mode", "무엇을 알고 있나요?", [["gross", "세전 금액"], ["net", "통장에 받을 금액"]], "통장에 받을 금액을 고르면 계약서에 적을 세전 금액을 거꾸로 계산해요.")}
     <div class="field"><label for="fr-amount">금액</label><div class="ymd" style="grid-template-columns:1fr"><div class="unit" data-unit="원"><input id="fr-amount" type="text" inputmode="numeric" autocomplete="off" value="${EXAMPLE.amount.toLocaleString("ko-KR")}"></div></div><p class="help">한 번에 받는 금액이에요. 250만처럼 적어도 돼요.</p></div>
-    ${seg("fr-paid", "돈을 주는 날", [["2027", "2027년 1월 1일부터"], ["2026", "2026년 12월 31일까지"]], "일한 날이나 계약한 날이 아니라 돈을 지급하는 날로 정해져요.")}
+    ${seg("fr-paid", "돈을 주는 날", [["2027", "2027년부터"], ["2026", "2026년까지"]], "2027년 1월 1일에 세율이 바뀌어요. 일한 날이나 계약한 날이 아니라 돈을 지급하는 날로 정해져요.")}
     ${seg("fr-job", "하는 일", [["normal", "그 밖의 대부분"], ["keep", "3.3%로 남는 일"]], "보험모집, 방문판매, 음료품 배달, 대통령령으로 정하는 의료보건 용역은 2027년에도 3.3%예요.")}
   </fieldset>
   <div class="actions"><button class="btn btn-primary" type="submit">계산${ARROW}</button></div>
