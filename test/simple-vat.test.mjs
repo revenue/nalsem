@@ -317,9 +317,12 @@ t("페이지: 고지 문구·구조화 데이터·사이트맵·홈 연결, 제�
   const links = h.match(/<a [^>]*href="https:\/\/link\.coupang\.com[^>]*>/g) || [];
   assert.ok(links.length >= 8 && links.every((a) => a.includes('rel="sponsored nofollow noopener"')), "쿠팡 링크 sponsored");
   assert.ok(h.includes('value="switch"') && h.includes('id="sv-stock"') && h.includes("2026년 7월에 간이과세자로 바뀌었다면?"), "7월 전환자 선택지·재고납부세액 칸·설명 카드");
+  // 2027년 카드 공제: 법률 제22149호(2026-12-22 공포) 제46조①3호 원문 대조 (2026-12-25)
+  for (const s of ["법률 제22149호", "2027년 12월 31일까지", "lsiSeq=292755", "2028년부터는 1%·연 500만 원"]) assert.ok(h.includes(s), "카드 공제 연장: " + s);
+  assert.ok(!h.includes("공포는 아직") && !h.includes("수정안"), "공포 전 문구가 남지 않음");
   assert.ok(readFileSync("docs/sitemap.xml", "utf8").includes("https://nalsem.suik.me/simple-vat/"), "사이트맵");
   assert.ok(readFileSync("docs/llms.txt", "utf8").includes("https://nalsem.suik.me/simple-vat/"), "llms.txt");
-  assert.ok(h.includes("매출이 0원</b>이어도") && h.includes("20일 안") && h.includes("국회 재정경제기획위원회가 2026년 11월 30일 의결") && !h.includes("1.2%로 하는 안"), "무실적·늦은 등록·2027년 카드 공제 안내");
+  assert.ok(h.includes("매출이 0원</b>이어도") && h.includes("20일 안") && h.includes("1년 연장됐습니다") && !h.includes("2026년 12월 31일까지 발급분"), "무실적·늦은 등록·2027년 카드 공제 안내");
   const home = readFileSync("docs/index.html", "utf8");
   assert.ok(home.includes('id="biz"') && home.includes('href="/simple-vat/"'), "홈 사업자 세금 분류");
 });

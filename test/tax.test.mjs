@@ -474,15 +474,17 @@ t("부양가족 화면: '기본공제 받을 사람' 칸·비교 줄·예시 값
   assert.ok(cardP.includes(m[1]), "12월 카드 FAQ에도 같은 링크");
 });
 
-// 부양가족 소득요건 기준 연도·확인일 안내(2026-12-22, G-1222-06)
+// 부양가족 소득요건 기준 연도·확인일 안내(2026-12-22, G-1222-06 → 2026-12-25 공포문 확인)
 t("부양가족 쪽: 소득요건 기준 연도 한 줄 — 2026년 귀속은 100만/500만, 300만/750만은 2027년 소득분부터", () => {
   const h = readFileSync("docs/dual-income-dependents/index.html", "utf8");
-  assert.ok(h.includes("마지막 확인 2026-12-22"), "확인일");
+  assert.ok(h.includes("마지막 확인 2026-12-25"), "확인일");
   assert.ok(h.includes("300만 원(근로소득만 있으면 총급여 750만 원) 상향은 2027년 소득분(2028년 1~2월 정산)부터"), "적용 시기");
+  assert.ok(h.includes("법률 제22151호") && h.includes("부칙 제20조") && h.includes("lsiSeq=292829"), "공포 근거와 원문 링크");
+  assert.ok(!h.includes("정부안 부칙") && !h.includes("아직 확인하지 못했습니다"), "공포 전 문구가 남지 않음");
   assert.ok(h.includes("연 소득 100만 원 이하 (근로소득만 있으면 총급여 500만 원 이하)"), "입력 칸은 2026년 귀속 기준 그대로");
   const js = readFileSync("docs/assets/tax.js", "utf8");
   assert.ok(js.includes("const YEAR = 2026") && js.includes("연 소득금액 100만 원(근로소득만 있으면 총급여 500만 원) 초과"), "엔진은 2026년 귀속 기준");
-  for (const slug of ["dual-income", "dual-income-card", "dual-income-medical"]) assert.ok(!readFileSync(`docs/${slug}/index.html`, "utf8").includes("마지막 확인 2026-12-22. 2026년 12월 2일 국회"), `${slug}에는 넣지 않음`);
+  for (const slug of ["dual-income", "dual-income-card", "dual-income-medical"]) assert.ok(!readFileSync(`docs/${slug}/index.html`, "utf8").includes("법률 제22151호"), `${slug}에는 넣지 않음`);
 });
 
 // ── 방문자처럼 써 본 점검에서 나온 결함 (2026-12-23) ──
