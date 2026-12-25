@@ -69,3 +69,8 @@ test("연차 계산기 화면: 오늘 이후로 추천하고 지난 연도 주�
   const ui = readFileSync("docs/assets/leave-plan-ui.js", "utf8");
   for (const s of ["LP.plan(y, n, T)", "LP.ladder(y, 4, T)", "LP.longest(y, k, T)", "qy >= now"]) assert.ok(ui.includes(s), s);
 });
+test("홈: 사이트맵의 모든 계산기 쪽으로 가는 링크가 있다 (사주 진로 쪽은 다른 17쪽에서 연결)", () => {
+  const h = readFileSync("docs/index.html", "utf8");
+  const missing = calculators.map((c) => c.slug).filter((s) => !h.includes(`href="/${s}/"`));
+  assert.deepEqual(missing.filter((s) => s !== "saju-2027-career"), []);
+});

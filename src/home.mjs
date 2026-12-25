@@ -9,7 +9,7 @@ export function home(all) {
   const lk = (slug, label) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${label || c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
   const linked = ["age", "man-age", "birthyear-zodiac", "zodiac-gap", "adult", "school", "samjae", "indian-name", "joseon-name"];
   const tables = ["age-table", "age-terms", "zodiac-age", "birthyear-age", "student-age", "today"];
-  const dateRows = ["d-day", "solar-to-lunar", "lunar-to-solar", "lunar-yearly", "today-lunar", "anniversary", "date-add", "date-diff", "suneung", "holidays", "holiday-leave", "son-eomneun-nal", "baby-100", "folk-holidays-2027", "school-break"];
+  const dateRows = ["d-day", "seollal-2027", "new-year-greeting", "calendar-2027", "solar-to-lunar", "lunar-to-solar", "lunar-yearly", "today-lunar", "anniversary", "date-add", "date-diff", "suneung", "holidays", "holiday-leave", "son-eomneun-nal", "baby-100", "folk-holidays-2027", "24-solar-terms", "school-break", "exam-planner"];
 
   return `<section class="hero wrap">
   <div class="hero-grid">
