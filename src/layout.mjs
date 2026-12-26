@@ -45,8 +45,8 @@ export function shell({ title, description, path, body, script = "", nav = "", j
   return `<!doctype html>
 <html lang="ko">
 <head>
-${GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());(function(){var st=function(u){try{var x=new URL(u);return x.origin+x.pathname;}catch(e){return "";}};var r=document.referrer;if(r&&/(^|\.)suik\.me$/.test(new URL(r).hostname))r=st(r);gtag("config","${GA_ID}",{content_group:"${nav || (path === "/" ? "home" : "info")}",page_location:st(location.href)${og ? `+(location.search.indexOf("${SHARE_QS}")===0?"${SHARE_QS}":"")` : ""},page_referrer:r});})();</script>` : ""}
+${/* 자동 시험(navigator.webdriver)은 방문으로 세지 않는다: 2026-12-26 하루 86명 중 약 80명이 우리 시험이었다 */ GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+<script>if(navigator.webdriver)window["ga-disable-${GA_ID}"]=true;window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());(function(){var st=function(u){try{var x=new URL(u);return x.origin+x.pathname;}catch(e){return "";}};var r=document.referrer;if(r&&/(^|\.)suik\.me$/.test(new URL(r).hostname))r=st(r);gtag("config","${GA_ID}",{content_group:"${nav || (path === "/" ? "home" : "info")}",page_location:st(location.href)${og ? `+(location.search.indexOf("${SHARE_QS}")===0?"${SHARE_QS}":"")` : ""},page_referrer:r});})();</script>` : ""}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(fullTitle)}</title>
