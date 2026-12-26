@@ -387,7 +387,7 @@ t("페이지: 생활 계산기 제휴 묶음 대가 문구 위치", () => {
 });
 
 // ── 연봉 조합 표(src/calculators/tax.mjs TABLES, 2026-12-16): 본문 문장과 표가 엔진과 맞는지 ──
-const { depRow, medRow } = await import("../src/calculators/tax.mjs");
+const { depRow, medRow, pairLabel } = await import("../src/calculators/tax.mjs");
 t("연봉 조합 표: 같은 세율 구간이면 차이 1만 원 미만, 차이 크면 높은 쪽", () => {
   const kid = { rel: "child", birthYear: 2016 }, mom = { rel: "parent", birthYear: 1955 };
   assert.equal(depRow([50, 50], kid).to, "누구든 같음"); assert.equal(depRow([60, 40], kid).to, "누구든 같음");
@@ -395,6 +395,13 @@ t("연봉 조합 표: 같은 세율 구간이면 차이 1만 원 미만, 차이 
   assert.equal(depRow([40, 30], kid).to, "연봉 높은 쪽");
   assert.equal(medRow([70, 30], 3_000_000).payer, "배우자 본인");
   assert.equal(medRow([70, 30], 8_000_000).payer, "연봉 높은 쪽");
+});
+t("연봉 조합 표: 총급여를 만 원 단위로 적는다(40 → 4,000만, 100 → 1억)", () => {
+  assert.equal(pairLabel([40, 30]), "4,000만 / 3,000만"); assert.equal(pairLabel([100, 50]), "1억 / 5,000만");
+  for (const slug of ["dual-income-dependents", "dual-income-medical"]) {
+    const h = readFileSync(new URL(`../docs/${slug}/index.html`, import.meta.url), "utf8");
+    assert.ok(h.includes("<td>4,000만 / 3,000만</td>") && !h.includes("40만 / 30만"), slug);
+  }
 });
 
 // 링크 예시 값 미리 채우기(2026-12-22): 허용한 키·숫자만, 값은 카드 예시와 같고, 쿼리는 서버·통계로 가지 않는다.

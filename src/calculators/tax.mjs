@@ -236,7 +236,9 @@ vm.createContext(TX);
 vm.runInContext(readFileSync(new URL("../../docs/assets/tax.js", import.meta.url), "utf8"), TX, { filename: "tax.js" });
 export const PAIRS = [[40, 30], [50, 50], [60, 40], [70, 30], [80, 40], [100, 50]];
 const manw = (won) => Math.round(won / 10_000);
-const pairLabel = ([a, b]) => `${a.toLocaleString("ko-KR")}만 / ${b.toLocaleString("ko-KR")}만`;
+// PAIRS는 100만 원 단위다. 만 원으로 바꿔 적는다(40 → 4,000만, 100 → 1억).
+const manLabel = (m) => (m % 100 ? `${(m * 100).toLocaleString("ko-KR")}만` : `${m / 100}억`);
+export const pairLabel = ([a, b]) => `${manLabel(a)} / ${manLabel(b)}`;
 export function depRow(pair, dep) {
   const r = TX.TAX.optimize({ spouses: [{ salary: pair[0] * 1e6 }, { salary: pair[1] * 1e6 }], deps: [dep] });
   const gain = manw(r.diffVsWorst);
