@@ -72,6 +72,13 @@ const css = readFileSync(join(ROOT, "assets/site.css"), "utf8");
 if (!/\nbody \{[^}]*overflow-wrap: break-word/.test(css)) problems.push("site.css: body overflow-wrap 규칙 없음");
 if (!/\.tx-ul \{[^}]*grid-template-columns: minmax\(0, 1fr\)/.test(css)) problems.push("site.css: .tx-ul 폭 제한 없음");
 
+// 계산 코드가 늦게 와도 [계산]이 쪽을 새로고침하지 않게 하는 코드: 본문보다 앞에 있어야 한다
+for (const f of files) { const h = readFileSync(f, "utf8"), i = h.indexOf('(function(){var n=0,t;addEventListener("submit"'); if (i < 0 || i > h.indexOf("<main")) problems.push(`${pathOf(f)}: 이른 제출 막기 코드 없음`); }
+
+// 인쇄: visibility로만 숨기면 빈 종이가 나오고, 인쇄 뒤 타이머로 모양을 되돌리면 휴대폰에서 엉뚱한 모양이 인쇄된다
+if (/visibility:hidden/.test(readFileSync(join(ROOT, "calendar-2027/index.html"), "utf8"))) problems.push("calendar-2027: 인쇄에서 visibility로 숨김(빈 종이가 나옴)");
+for (const a of ["calendar-ui.js", "work-contract-ui.js"]) if (/window\.print\(\);\s*setTimeout/.test(readFileSync(join(ROOT, "assets", a), "utf8"))) problems.push(`${a}: 인쇄 뒤 타이머로 모양을 되돌림`);
+
 // 날셈이 만든 토스 앱 카드: 정한 페이지에만, 정한 링크 그대로 (src/apps.mjs)
 const { TOSS_APPS, APP_SLOTS } = await import("../src/apps.mjs");
 for (const f of files) {

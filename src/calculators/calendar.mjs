@@ -60,17 +60,22 @@ const CSS = `<style>
 .cal-print-h{display:none}
 @media print{
   @page{size:A4 portrait;margin:10mm}
-  body *{visibility:hidden}
-  #result,#result *{visibility:visible}
-  #result{position:absolute;left:0;top:0;width:100%;margin:0;padding:0;border:0;box-shadow:none;background:#fff}
+  :root{color-scheme:light!important;--bg:#fff!important;--text:#111!important;--muted:#555!important}
+  html,body{background:#fff!important;color:#111}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  /* 달력을 담은 상자만 남기고 나머지는 자리까지 없앤다(visibility로 숨기면 빈 종이가 여러 장 나온다) */
+  body>:not(main),main :not(:has(#result),#result,#result *){display:none!important}
+  main,main :has(#result){display:block!important;position:static!important;transform:none!important;opacity:1!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
+  main::before,main::after,main :has(#result)::before,main :has(#result)::after,#result::before,#result::after{display:none!important}
+  #result{display:block;margin:0;padding:0 0.4mm;border:0;border-radius:0;box-shadow:none;background:#fff}
   #result .cal-sum,#result .cal-legend{display:none!important}
   .cal-print-h{display:block;margin:0 0 4mm;font-size:16pt;color:#000}
   .cal-grid{grid-template-columns:repeat(3,1fr);gap:3mm}
   .cal-m{border:0.3mm solid #999;padding:2mm;border-radius:2mm}
-  .cal-t td{height:9mm;font-size:9pt}.cal-t td .l{font-size:6pt}
+  .cal-t td{height:7.6mm;padding:0.6mm 0 0;font-size:9pt}.cal-t td .l{font-size:6pt}.cal-t .today{outline:0}
   .cal-hl{display:none}
   .cal-one .cal-print-h{display:none}
-  .cal-one .cal-grid{grid-template-columns:1fr;gap:0}.cal-one .cal-m{break-after:page;border:0}
+  .cal-one .cal-grid{grid-template-columns:1fr;gap:0}.cal-one .cal-m{break-after:page;border:0}.cal-one .cal-m:last-child{break-after:auto}
   .cal-one .cal-t td{height:30mm;font-size:16pt;text-align:left;padding:2mm;border:0.2mm solid #bbb}.cal-one .cal-t td .l{font-size:8pt}
   .cal-one .cal-m h3{font-size:22pt}.cal-one .cal-hl{display:block;font-size:9pt}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}

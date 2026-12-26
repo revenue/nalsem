@@ -56,7 +56,9 @@ if (form && out) {
     N.track("contract_print", { calculator: "work-contract" });
     const old = document.title; document.title = "단시간근로자 근로계약서"; document.documentElement.classList.add("wc-printing");
     window.print();
-    setTimeout(() => { document.title = old; document.documentElement.classList.remove("wc-printing"); }, 500);
+    // 휴대폰은 window.print()가 바로 돌아와 타이머로 풀면 쪽 전체가 인쇄된다. 인쇄 창을 닫고 쪽을 다시 만질 때 푼다.
+    const back = () => { document.title = old; document.documentElement.classList.remove("wc-printing"); ["pointerdown", "keydown"].forEach((t) => window.removeEventListener(t, back, true)); };
+    ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, back, true));
   });
   $("wc-same").addEventListener("click", () => { const f = rows.find((r) => r.querySelector("[data-on]").checked); if (!f) return; rows.forEach((r) => { if (r === f || !r.querySelector("[data-on]").checked) return; ["s", "e", "b"].forEach((k) => { r.querySelector(`[data-${k}]`).value = f.querySelector(`[data-${k}]`).value; }); }); render(true); });
   let touched = false;

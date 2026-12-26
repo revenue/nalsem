@@ -24,6 +24,10 @@ export const ARROW = '<span class="ico" aria-hidden="true"><iconify-icon icon="s
 
 // 스크롤 효과(본부 CLAUDE.md 11장): 읽기 진행 막대가 기본, 글이 긴 쪽(1,570자 이상)만 바탕이 천천히 밝아진다. 입력칸·결과·표는 움직이지 않는다.
 // 약관·문의·404는 넣지 않는다.
+// 계산 코드가 다 받아지기 전에 [계산]을 누르면 브라우저가 폼을 그냥 제출해 새로고침되고 입력이 사라진다.
+// 쪽의 코드가 처리하지 않은 제출은 막고, 처리될 때까지 0.2초마다 최대 20초 다시 제출한다. DOMContentLoaded를 기다리지 않는 이유: Firefox는 모듈이 다 오기 전에 이 신호를 보낸다.
+// 검색창(method=dialog)은 건드리지 않는다.
+const EARLY_SUBMIT = `<script>(function(){var n=0,t;addEventListener("submit",function(e){var f=e.target;if(f.getAttribute("method")==="dialog")return;clearTimeout(t);if(e.defaultPrevented)return;e.preventDefault();if(e.isTrusted)n=0;if(n++<100)t=setTimeout(function(){if(f.isConnected)f.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));},200);});})();</script>`;
 const NO_SCROLL_FX = new Set(["/terms/", "/privacy/", "/refund/", "/contact/", "/404.html"]);
 export function scrollFx(path, body) {
   if (NO_SCROLL_FX.has(path)) return "";
@@ -76,6 +80,7 @@ ${keywords.length ? `<meta name="keywords" content="${esc(keywords.join(", "))}"
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2298882938781262" crossorigin="anonymous"></script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css?v=${V}">
+${EARLY_SUBMIT}
 <script>try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
 <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
 ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}

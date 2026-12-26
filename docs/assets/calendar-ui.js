@@ -80,8 +80,9 @@
     out.classList.toggle("cal-one", !!one);
     N.track("calendar_print", { layout: one ? "monthly" : "year" });
     window.print();
-    setTimeout(() => out.classList.remove("cal-one"), 500);
   }
+  // 휴대폰은 window.print()가 바로 돌아와 타이머로 지우면 인쇄 전에 풀린다. 인쇄 창을 닫고 쪽을 다시 만질 때 지운다.
+  ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, () => out.classList.remove("cal-one"), true));
 
   yi.addEventListener("input", render);
   [lunarOn, sonOn, monOn].forEach((c) => c.addEventListener("change", render));
