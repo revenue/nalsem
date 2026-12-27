@@ -1,112 +1,89 @@
-import { ymd, CATS } from "./layout.mjs";
+import { ymd } from "./layout.mjs";
+import { MENU, OLD_ANCHORS, itemsOf } from "./menu.mjs";
+import { svg } from "./icons.mjs";
+import { minimumWage, MIN_2027 } from "../docs/assets/minimum-wage-calc.js";
+
+const won = (n) => n.toLocaleString("ko-KR");
 
 export function home(all) {
-  const by = (cat) => all.filter((c) => c.cat === cat);
   const find = (s) => all.find((c) => c.slug === s);
-  const tile = (slug, cls = "", live = "") => { const c = find(slug); return `<a class="tile bz rv ${cls}" href="/${c.slug}/"><div class="t">${c.title}</div><p class="sub">${c.short}</p>${live ? `<div class="live" id="${live}">&nbsp;</div>` : ""}</a>`; };
+  const tile = (slug, cls = "", live = "") => { const c = find(slug); return `<a class="tile bz rv ${cls}" href="/${c.slug}/"><div class="t">${c.title}</div><p class="sub">${c.short}</p>${live ? `<div class="live" id="${live}"></div>` : ""}</a>`; };
   const row = (slug, live = "") => { const c = find(slug); return `<a class="rv" href="/${c.slug}/"><div><div class="t">${c.title}</div><p class="sub">${c.short}</p></div>${live ? `<span class="live" id="${live}"></span>` : ""}</a>`; };
   // 생년월일과 연동되는 카드: 제목 + 결과 한 줄. 링크는 ?d= 를 달고 이동
-  const lk = (slug, label) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${label || c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
-  const linked = ["age", "man-age", "birthyear-zodiac", "zodiac-gap", "adult", "school", "samjae", "indian-name", "joseon-name"];
-  const tables = ["age-table", "age-terms", "zodiac-age", "birthyear-age", "student-age", "today"];
-  const dateRows = ["d-day", "seollal-2027", "new-year-greeting", "calendar-2027", "solar-to-lunar", "lunar-to-solar", "lunar-yearly", "today-lunar", "anniversary", "date-add", "date-diff", "suneung", "holidays", "holiday-leave", "son-eomneun-nal", "baby-100", "folk-holidays-2027", "24-solar-terms", "school-break", "exam-planner"];
+  const lk = (slug) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
+  const LIVE = { "solar-to-lunar": "l-lunar", suneung: "l-suneung", holidays: "l-hol", "seollal-2027": "l-seol" };
+  const [ageLinked, ageTables] = MENU.find((m) => m.id === "age").groups;
+  const wage = minimumWage({ mode: "wage", wage: MIN_2027, weeklyHours: 40, shopDays: 5 }).monthly;
 
-  return `<section class="hero wrap">
-  <div class="hero-grid">
-    <div>
-      <span class="eyebrow rise"><iconify-icon icon="solar:calendar-linear"></iconify-icon> 생활계산기 ${all.length}종</span>
-      <h1 class="rise d1">나이도 날짜도 음력도<br>한 번에 <em>셈하기</em></h1>
-      <p class="lede rise d2">만나이부터 디데이, 양력 음력 변환까지. 생년월일 하나로 오늘 필요한 숫자를 바로 봅니다.</p>
-      <form class="quick rise d3" id="quick" autocomplete="off">
-        ${ymd("qb", "생년월일", "입력하면 아래 나이·띠·사람 항목 전부가 함께 계산됩니다")}
-        <div class="result" id="quick-result" hidden></div>
-      </form>
-    </div>
-    <div class="today-panel bz bz-in rise d3" aria-label="오늘">
-      <p class="lbl">오늘</p>
-      <p class="big" id="t-solar"></p>
-      <div class="row"><span>음력</span><b id="t-lunar"></b></div>
-      <div class="row"><span>간지</span><b id="t-ganji"></b></div>
-      <div class="row"><span>올해</span><b id="t-doy"></b></div>
-      <div class="row"><span>다음 공휴일</span><b id="t-hol"></b></div>
-      <div class="row"><span>손없는 날</span><b id="t-son"></b></div>
-    </div>
+  // 묶음마다 다른 배치. 이름·순서·들어갈 계산기는 전부 src/menu.mjs 에서 온다.
+  const tiles = (m, cls) => `<div class="tiles">
+    ${itemsOf(m).map((s, i) => tile(s, cls[i] || "", LIVE[s])).join("\n    ")}
+  </div>`;
+  const BODY = {
+    age: () => `<div class="birth bz bz-in rv">
+    <form id="quick" autocomplete="off">
+      ${ymd("qb", "생년월일", "한 번 넣으면 아래 항목이 함께 계산됩니다")}
+      <div class="result" id="quick-result" hidden></div>
+    </form>
   </div>
-</section>
-
-<section class="section wrap" id="age">
-  <div class="section-head rv"><h2>${CATS.age.name}</h2><span class="count">${by("age").length}개</span></div>
-
-  <h3 class="sub-head rv">내 생년월일로 보기 <span class="who" id="who"></span></h3>
+  <h3 class="sub-head rv">${ageLinked.name} <span class="who" id="who"></span></h3>
   <div class="lks">
-    ${linked.map((s) => lk(s)).join("\n    ")}
+    ${ageLinked.items.filter((s) => s !== "zodiac-match").map(lk).join("\n    ")}
     <div class="lk bz rv lk-form" data-slug="zodiac-match">
       <div class="k"><a href="/zodiac-match/">띠궁합<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></a></div>
       <div class="ymd" style="grid-template-columns:1fr"><div class="unit" data-unit="년"><input id="zm-y" type="text" inputmode="numeric" maxlength="4" placeholder="상대 출생연도" autocomplete="off" aria-label="상대 출생연도"></div></div>
       <div class="v" data-v="zodiac-match">상대 출생연도를 입력하면 표시</div><div class="s" data-s="zodiac-match"></div>
     </div>
   </div>
-
-  <h3 class="sub-head rv">표로 보기</h3>
+  <h3 class="sub-head rv">${ageTables.name}</h3>
   <div class="rows rows-3">
-    ${tables.map((s) => row(s)).join("\n    ")}
+    ${ageTables.items.map((s) => row(s)).join("\n    ")}
+  </div>`,
+    date: (m) => `<div class="cols">
+    ${m.groups.map((g) => `<div><h3 class="sub-head rv">${g.name}</h3><div class="rows rows-1">${g.items.map((s) => row(s, LIVE[s])).join("")}</div></div>`).join("\n    ")}
+  </div>`,
+    season: (m) => tiles(m, ["wide soft", "", "", "wide", "half", "half"]),
+    tax: (m) => tiles(m, ["half accent", "half", "quarter", "quarter", "quarter", "quarter"]),
+    life: (m) => `<div class="rows rows-3">
+    ${itemsOf(m).map((s) => row(s)).join("\n    ")}
+  </div>`,
+    wedding: (m) => tiles(m, []),
+  };
+  const rows = (m) => `<div class="rows">
+    ${itemsOf(m).map((s) => row(s)).join("\n    ")}
+  </div>`;
+  const section = (m) => `<section class="section wrap" id="${m.id}">
+  ${Object.entries(OLD_ANCHORS).filter(([, to]) => to === m.id).map(([old]) => `<span class="old-anchor" id="${old}"></span>`).join("")}<div class="section-head rv"><div><h2>${m.name}</h2><p>${m.desc}</p></div><span class="count">${itemsOf(m).length}개</span></div>
+  ${(BODY[m.id] || rows)(m)}
+</section>`;
+
+  return `<section class="hero wrap">
+  <div class="hero-grid">
+    <div class="hero-text">
+      <h1 class="rise">나이, 날짜, 월급, 세금.<br>필요한 숫자를 <em>바로 셈합니다</em></h1>
+      <p class="lede rise d1">생활계산기 ${all.length}개를 한곳에 모았습니다. 가입 없이 무료이고, 계산에 넣은 값은 서버로 보내지 않습니다.</p>
+      <a class="hero-find rise d2" id="hero-find" href="#all" role="button" aria-haspopup="dialog">${svg("magnifier")}<span>무엇을 계산할까요?</span><b>찾기</b></a>
+      <p class="hero-links rise d2"><span>바로 가기</span><a href="/man-age/">만나이</a><a href="/d-day/">디데이</a><a href="/solar-to-lunar/">음력 변환</a><a href="/juhyu-pay/">주휴수당</a><a href="/dual-income/">맞벌이 연말정산</a></p>
+    </div>
+    <div class="hero-show rise d2">
+      <a class="cal" href="/today/" aria-label="오늘 날짜 정보">
+        <span class="cal-ring" aria-hidden="true"></span>
+        <span class="cal-ym" id="c-ym">오늘</span>
+        <span class="cal-d" id="c-d">날셈</span>
+        <span class="cal-w" id="c-w"></span>
+        <span class="cal-l" id="c-l">음력과 간지까지 한눈에</span>
+      </a>
+      <a class="ask ask-1" href="/holidays/"><span>다음 공휴일은?</span><b id="a-hol">며칠 남았는지 보기</b><small id="a-hol-d"></small></a>
+      <a class="ask ask-2" href="/man-age/" id="a-age-link"><span id="a-age-q">1990년 5월 3일생, 만 나이는?</span><b id="a-age">만나이 보기</b></a>
+      <a class="ask ask-3" href="/minimum-wage/"><span>2027년 최저시급 ${won(MIN_2027)}원, 월급으로?</span><b>${won(wage)}원</b><small>주 40시간, 주휴수당 포함</small></a>
+    </div>
   </div>
+  <nav class="hero-cats rise d3" id="all" aria-label="계산기 묶음">
+    ${MENU.map((m) => `<a href="#${m.id}">${svg(m.icon)}<span>${m.name}</span><small>${itemsOf(m).length}개</small></a>`).join("\n    ")}
+  </nav>
 </section>
 
-<section class="section wrap" id="tax">
-  <div class="section-head rv"><h2>${CATS.tax.name}</h2><span class="count">${by("tax").length}개</span></div>
-  <p class="lede rv tx-home-lede">맞벌이 부부가 부양가족·의료비·12월 카드를 누구에게 몰면 둘이 합쳐 세금을 덜 내는지, 모든 경우를 계산합니다. 2026년 귀속 세법 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
-  <div class="rows">
-    ${["dual-income", "dual-income-dependents", "dual-income-medical", "dual-income-card"].map((s) => row(s)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="biz">
-  <div class="section-head rv"><h2>${CATS.biz.name}</h2><span class="count">${by("biz").length}개</span></div>
-  <p class="lede rv tx-home-lede">부업·소상공인 간이과세자가 1월 부가세를 내야 하는지, 내야 하면 얼마인지 계산합니다. 2026년 귀속 기준이고, 입력값은 브라우저 밖으로 나가지 않습니다.</p>
-  <div class="rows">
-    ${by("biz").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="benefit">
-  <div class="section-head rv"><h2>${CATS.benefit.name}</h2><span class="count">${by("benefit").length}개</span></div>
-  <div class="rows">
-    ${by("benefit").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="bill">
-  <div class="section-head rv"><h2>${CATS.bill.name}</h2><span class="count">${by("bill").length}개</span></div>
-  <div class="rows">
-    ${by("bill").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="pay">
-  <div class="section-head rv"><h2>${CATS.pay.name}</h2><span class="count">${by("pay").length}개</span></div>
-  <div class="rows">
-    ${by("pay").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="wedding">
-  <div class="section-head rv"><h2>${CATS.wedding.name}</h2><span class="count">${by("wedding").length}개</span></div>
-  <div class="rows">
-    ${by("wedding").map((c) => row(c.slug)).join("\n    ")}
-  </div>
-</section>
-
-<section class="section wrap" id="date">
-  <div class="section-head rv"><h2>${CATS.date.name}</h2><span class="count">${by("date").length}개</span></div>
-  <div class="rows">
-    ${row("d-day")}
-    ${row("solar-to-lunar", "l-lunar")}
-    ${row("suneung", "l-suneung")}
-    ${row("holidays", "l-hol")}
-    ${dateRows.filter((s) => !["d-day", "solar-to-lunar", "suneung", "holidays"].includes(s)).map((s) => row(s)).join("\n    ")}
-  </div>
-</section>
+${MENU.map(section).join("\n\n")}
 `;
 }
 
@@ -114,14 +91,16 @@ home.script = (all) => `
 const t = N.today(), y = N.Y(t);
 const L = N.toLunar(t);
 const $ = (id) => document.getElementById(id);
-$("t-solar").textContent = N.fmt(t);
-$("t-lunar").textContent = L ? \`\${L.year}년 \${L.leap ? "윤" : ""}\${L.month}월 \${L.day}일\` : "범위 밖";
-$("t-ganji").textContent = L ? \`\${L.gapja.year} \${L.gapja.month} \${L.gapja.day}\` : "";
-const doy = N.dayOfYear(t), total = N.isLeap(y) ? 366 : 365;
-$("t-doy").textContent = \`\${doy}일째, \${total - doy}일 남음\`;
+$("c-ym").textContent = \`\${y}년 \${N.M(t)}월\`;
+$("c-d").textContent = N.D(t);
+$("c-w").textContent = N.WEEK[N.W(t)] + "요일";
+$("c-l").textContent = L ? \`음력 \${L.leap ? "윤" : ""}\${L.month}월 \${L.day}일 · \${L.gapja.day}\` : "";
 const next = N.holidays(y).concat(N.holidays(y + 1)).find((h) => h.date > t);
-$("t-hol").textContent = next ? \`\${N.fmtShort(next.date)} \${next.name}\` : "";
-$("t-son").textContent = L ? (N.isSonEomneun(L.day) ? "오늘이 손없는 날" : "아님") : "";
+if (next) { $("a-hol").textContent = \`\${N.diffDays(t, next.date)}일 뒤\`; $("a-hol-d").textContent = \`\${N.fmtShort(next.date)} \${next.name}\`; }
+const seol = N.diffDays(t, N.mk(2027, 2, 7));
+$("l-seol").textContent = seol > 0 ? \`설날까지 \${seol}일\` : "";
+const heroAge = (b) => { const d = b || N.mk(1990, 5, 3); $("a-age-q").textContent = b ? "내 만 나이는?" : "1990년 5월 3일생, 만 나이는?"; $("a-age").textContent = \`만 \${N.ages(d, t).man}세\`; $("a-age-link").href = "/man-age/?d=" + N.iso(d); };
+heroAge(null);
 $("l-lunar").textContent = L ? \`오늘 음력 \${L.month}.\${L.day}\` : "";
 const sd = N.diffDays(t, N.nextSuneung(t).date);
 $("l-suneung").textContent = sd >= 0 ? \`D-\${sd}\` : "";
@@ -129,7 +108,7 @@ $("l-hol").textContent = next ? \`다음 \${N.fmtShort(next.date)}\` : "";
 
 // 생년월일 연동: 아래 카드 전부 갱신
 const q = $("qb"), get = N.ymdInputs(q), out = $("quick-result"), zm = $("zm-y");
-const V = (s, v, sub) => { const a = document.querySelector('[data-v="' + s + '"]'), b = document.querySelector('[data-s="' + s + '"]'); a.textContent = v; b.textContent = sub || ""; a.parentElement.classList.toggle("on", !!v && !/입력하면/.test(v)); };
+const V = (s, v, sub) => { const a = document.querySelector('[data-v="' + s + '"]'), b = document.querySelector('[data-s="' + s + '"]'); a.textContent = v; b.textContent = sub || ""; a.parentElement.classList.toggle("on", !!v && !/입력/.test(v)); };
 const at = (b, n) => { const yy = N.Y(b) + n; return (N.M(b) === 2 && N.D(b) === 29 && !N.isLeap(yy)) ? N.mk(yy, 3, 1) : N.mk(yy, N.M(b), N.D(b)); };
 const dd = (d) => { const n = N.diffDays(t, d); return n === 0 ? "오늘" : n > 0 ? "D-" + n : "지남"; };
 let cur = null;
@@ -143,6 +122,7 @@ function match() {
 }
 function run() {
   const b = get();
+  heroAge(b && b <= t ? b : null);
   if (!b) { cur = null; out.hidden = true; $("who").textContent = ""; document.querySelectorAll(".lk[data-v], .lk .v").forEach(() => {}); ["age","man-age","birthyear-zodiac","zodiac-gap","adult","school","samjae","indian-name","joseon-name"].forEach((s) => V(s, "생년월일을 입력하면 표시")); document.querySelectorAll("a.lk").forEach((a) => a.href = "/" + a.dataset.slug + "/"); match(); return; }
   if (b > t) { N.showErr(q, "오늘 이전 날짜를 입력해 주세요"); out.hidden = true; return; }
   N.showErr(q, ""); cur = b;

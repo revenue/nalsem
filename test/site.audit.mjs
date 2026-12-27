@@ -2,6 +2,8 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 
+import { MENU, CATS, itemsOf } from "../src/menu.mjs";
+
 const ROOT = "docs";
 const HOST = readFileSync(join(ROOT, "CNAME"), "utf8").trim();
 const BASE = `https://${HOST}`;
@@ -23,7 +25,8 @@ const REQUIRED = [
   ["네이버 서치어드바이저 태그", (h) => h.includes('<meta name="naver-site-verification" content="6c395cdbed509811f0fd70e84bfcc38ae9202bf8">')],
   ["공통 CSS", (h) => /\/assets\/site\.css\?v=/.test(h)],
   ["공통 JS", (h) => h.includes("/assets/site.js?v=") && h.includes("/assets/calc.js?v=")],
-  ["상단 메뉴", (h) => h.includes('href="/#age"') && h.includes('href="/#date"') && h.includes('href="/#tax"')],
+  ["상단 메뉴(src/menu.mjs와 같은 이름·순서)", (h) => [...(h.match(/<nav class="nav"[\s\S]*?<\/nav>/) || [""])[0].matchAll(/href="\/#(\w+)"[^>]*>([^<]+)</g)].map((m) => m[1] + m[2]).join() === MENU.map((m) => m.id + m.name).join()],
+  ["전체 메뉴 단추", (h) => h.includes('id="open-menu"') && h.includes('id="menu-body"')],
   ["검색 버튼", (h) => h.includes('id="open-search"')],
   ["테마 토글", (h) => h.includes('id="toggle-theme"')],
   ["푸터 링크 5종", (h) => ["/about/", "/terms/", "/privacy/", "/refund/", "/contact/"].every((l) => h.includes(`href="${l}"`))],
@@ -54,6 +57,15 @@ for (const f of files) {
 }
 // 고아 쪽: 사이트맵에만 있고 다른 쪽에서 오는 링크가 없으면 검색 로봇이 링크를 따라 닿지 못한다
 for (const f of files) { const p = pathOf(f); if (!f.endsWith("404.html") && p !== "/" && !linkedFrom.has(p)) problems.push(`고아 쪽(들어오는 내부 링크 0개): ${p}`); }
+// 메뉴와 콘텐츠: 홈 구역이 메뉴와 같은 순서·이름이고, 구역마다 그 묶음의 계산기가 빠짐없이 그 안에만 있다. 각 쪽의 경로도 같은 묶음을 가리킨다.
+{
+  const h = readFileSync(join(ROOT, "index.html"), "utf8");
+  const secs = [...h.matchAll(/<section class="section wrap" id="(\w+)">([\s\S]*?)<\/section>/g)].map((m) => ({ id: m[1], name: (m[2].match(/<h2>(.*?)<\/h2>/) || [])[1], slugs: [...new Set([...m[2].matchAll(/href="\/([\w-]+)\/"/g)].map((x) => x[1]))].sort().join() }));
+  if (secs.map((s) => s.id + s.name + s.slugs).join("|") !== MENU.map((m) => m.id + m.name + itemsOf(m).sort().join()).join("|")) problems.push("홈 구역이 메뉴와 다름");
+  const quick = [...(h.match(/<nav class="hero-cats[\s\S]*?<\/nav>/) || [""])[0].matchAll(/href="#(\w+)"/g)].map((m) => m[1]).join();
+  if (quick !== MENU.map((m) => m.id).join()) problems.push("히어로 묶음이 메뉴와 다름");
+  for (const m of MENU) for (const s of itemsOf(m)) { const p = readFileSync(join(ROOT, s, "index.html"), "utf8"); if (!p.includes(`<a href="/#${m.id}">${CATS[m.id].name}</a></nav>`) || !p.includes(`href="/#${m.id}" aria-current="true"`)) problems.push(`/${s}/: 경로나 메뉴 표시가 ${m.name}이 아님`); }
+}
 // 내부 링크 → 실제 파일
 for (const l of internal) {
   const t = l.endsWith("/") ? join(ROOT, l, "index.html") : join(ROOT, l);

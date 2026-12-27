@@ -28,10 +28,33 @@
     if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); open(); }
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  // 홈 히어로의 찾기 단추
+  const find = document.getElementById("hero-find");
+  // role=button 인 링크: 코드가 꺼져 있으면 묶음 목록으로 가고, 켜져 있으면 창을 연다. 스페이스 키도 누르기로 받는다.
+  const asButton = (el, fn) => { if (!el) return; el.addEventListener("click", (e) => { e.preventDefault(); fn(); }); el.addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); fn(); } }); };
+  asButton(find, open);
+
+  // 전체 메뉴: 상단 메뉴·홈 구역과 같은 순서(src/menu.mjs)로 모든 계산기를 보여 준다
+  const menu = document.getElementById("menu"), body = document.getElementById("menu-body");
+  asButton(document.getElementById("open-menu"), () => {
+    if (menu.open) return;
+    const cats = [], here = location.pathname, wide = matchMedia("(min-width: 768px)").matches;
+    for (const c of window.NALSEM_INDEX || []) { let g = cats.find((x) => x.id === c.g); if (!g) cats.push(g = { id: c.g, name: c.cat, list: [] }); g.list.push(c); }
+    body.innerHTML = cats.map((g) => {
+      const ul = `<ul>${g.list.map((c) => `<li><a href="/${c.slug}/"${here === `/${c.slug}/` ? ' aria-current="page"' : ""}>${c.title}</a></li>`).join("")}</ul>`;
+      return wide ? `<section><h2><a href="/#${g.id}">${g.name}</a></h2>${ul}</section>` : `<details${g.list.some((c) => here === `/${c.slug}/`) ? " open" : ""}><summary>${g.name}<small>${g.list.length}개</small></summary>${ul}</details>`;
+    }).join("");
+    menu.showModal(); menu.scrollTop = 0; N.track("menu_open");
+  });
+  document.getElementById("close-menu").addEventListener("click", () => menu.close());
+  menu.addEventListener("click", (e) => { if (e.target === menu || e.target.closest("a")) menu.close(); });
+
   let idx = 0, items = [];
   function render(q) {
-    q = q.trim().toLowerCase();
-    items = (window.NALSEM_INDEX || []).filter((c) => !q || c.title.toLowerCase().includes(q) || c.keys.some((k) => k.includes(q))).slice(0, 12);
+    // 띄어쓰기를 달리 써도 찾게 빈칸을 빼고 견준다. 제목에 있는 것이 먼저, 검색어·묶음 이름이 다음.
+    const flat = (t) => t.toLowerCase().replace(/[\s·]/g, ""); q = flat(q);
+    const all = window.NALSEM_INDEX || [], hit = (c) => flat(c.title).includes(q) ? 2 : c.keys.some((k) => flat(k).includes(q)) || flat(c.cat).includes(q) ? 1 : 0;
+    items = (q ? [...all.filter((c) => hit(c) === 2), ...all.filter((c) => hit(c) === 1)] : all).slice(0, 12);
     idx = 0;
     list.innerHTML = items.length ? items.map((c, i) => `<a href="/${c.slug}/" ${i === 0 ? 'aria-selected="true"' : ""}>${c.title}<small>${c.cat}</small></a>`).join("") : `<p class="search-empty">일치하는 계산기가 없습니다</p>`;
   }
@@ -64,8 +87,8 @@
   // 내부 링크 이동: 어느 영역에서 어느 계산기로 갔는지 (검색 결과 포함)
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="/"]'); if (!a) return;
-    const to = a.getAttribute("href").split(/[?#]/)[0].replace(/^\/|\/$/g, "") || "home";
-    const area = a.closest("#search-list") ? "search" : a.closest(".lks") ? "home_linked" : a.closest(".rows") ? "home_list" : a.closest(".tiles,.duo") ? "home_tile" : a.closest(".related") ? "related" : a.closest(".hdr") ? "header" : a.closest(".ftr") ? "footer" : a.closest(".crumb") ? "breadcrumb" : "body";
+    const to = a.getAttribute("href").split(/[?#]/)[0].replace(/^\/|\/$/g, "") || a.getAttribute("href").replace(/^\/#/, "group_").replace(/^\/$/, "home");
+    const area = a.closest("#search-list") ? "search" : a.closest("#menu") ? "menu" : a.closest(".hero") ? "hero" : a.closest(".lks") ? "home_linked" : a.closest(".rows") ? "home_list" : a.closest(".tiles,.duo") ? "home_tile" : a.closest(".related") ? "related" : a.closest(".hdr") ? "header" : a.closest(".ftr") ? "footer" : a.closest(".crumb") ? "breadcrumb" : "body";
     const p = { content_type: "calculator", item_id: to, area, from: location.pathname.replace(/^\/|\/$/g, "") || "home" };
     if (area === "search") { const q = (document.getElementById("search-input").value || "").trim().slice(0, 30); if (q) p.search_term = q; }
     N.track("select_content", p);

@@ -23,15 +23,15 @@ const modDate = (paths) => {
 const calcDate = (c) => modDate([`src/calculators/${c.src}`, ...(APP_SLOTS[c.slug] ? ["src/apps.mjs"] : []), ...[...(c.assets || []), ...(c.modules || [])].map((a) => `docs/assets/${a}`)]);
 for (const c of calculators) c.updated = calcDate(c);
 const PAGES_DATE = modDate(["src/pages.mjs"]);
-const HOME_DATE = [...calculators.map((c) => c.updated), modDate(["src/home.mjs"])].sort().at(-1);
+const HOME_DATE = [...calculators.map((c) => c.updated), modDate(["src/home.mjs", "src/menu.mjs"])].sort().at(-1);
 const all = calculators;
-const index = all.map((c) => ({ slug: c.slug, title: c.title, cat: CATS[c.cat].name, keys: (c.keys || []).map((k) => k.toLowerCase()) }));
+const index = all.map((c) => ({ slug: c.slug, title: c.title, cat: CATS[c.cat].name, g: c.cat, keys: (c.keys || []).map((k) => k.toLowerCase()) }));
 const indexScript = `window.NALSEM_INDEX=${JSON.stringify(index)};`;
 
 // 홈
 mkdirSync(OUT, { recursive: true });
 const ORG = { "@type": "Organization", name: SITE.name, url: SITE.url, logo: `${SITE.url}/assets/og.png`, sameAs: ["https://github.com/revenue/nalsem"] };
-writeFileSync(join(OUT, "index.html"), shell({ title: SITE.name, description: `${SITE.tagline}. 만나이·세는나이, 디데이, 양력 음력 변환, 날짜 계산, 띠와 삼재, 공휴일, 맞벌이 연말정산 몰아주기까지 ${all.length}가지 생활 계산을 한곳에서.`, path: "/", body: home(all), script: indexScript + home.script(all), keywords: ["생활계산기", "만나이 계산기", "디데이 계산기", "양력 음력 변환", "공휴일", "띠", "맞벌이 연말정산"],
+writeFileSync(join(OUT, "index.html"), shell({ title: SITE.name, description: `${SITE.tagline}. 만나이·세는나이, 디데이, 양력 음력 변환, 날짜 계산, 띠와 삼재, 공휴일, 주휴수당과 최저임금, 맞벌이 연말정산 몰아주기까지 ${all.length}가지 생활 계산을 한곳에서.`, path: "/", body: home(all), script: indexScript + home.script(all), keywords: ["생활계산기", "만나이 계산기", "디데이 계산기", "양력 음력 변환", "공휴일", "띠", "맞벌이 연말정산"],
   jsonld: [
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.url, inLanguage: "ko", description: SITE.tagline, publisher: ORG },
     { "@context": "https://schema.org", "@type": "ItemList", name: `${SITE.name} 계산기 목록`, numberOfItems: all.length, itemListElement: all.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.title, url: `${SITE.url}/${c.slug}/` })) },

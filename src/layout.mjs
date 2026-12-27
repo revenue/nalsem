@@ -1,5 +1,8 @@
 // 페이지 셸. 모든 페이지가 같은 헤더·검색·푸터를 공유한다.
 import { appCard } from "./apps.mjs";
+import { svg } from "./icons.mjs";
+import { MENU, CATS } from "./menu.mjs";
+export { CATS };
 export const V = Date.now().toString(36); // 자산 캐시 무효화
 // GA4 측정 ID (G-XXXXXXXXXX). 비어 있으면 GA 스크립트를 넣지 않는다.
 export const GA_ID = process.env.GA_ID ?? "G-7V7PNG5749";
@@ -17,7 +20,8 @@ export const BIZ = {
 
 // 아이콘: Iconify Solar 세트만 사용
 const ICON = {
-  search: '<iconify-icon icon="solar:magnifier-linear"></iconify-icon>',
+  search: svg("magnifier"),
+  menu: '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
   theme: '<iconify-icon icon="solar:sun-linear" id="theme-icon"></iconify-icon>',
 };
 export const ARROW = '<span class="ico" aria-hidden="true"><iconify-icon icon="solar:arrow-right-linear"></iconify-icon></span>';
@@ -91,14 +95,13 @@ ${scrollFx(path, body)}<div class="orbs" aria-hidden="true"><div class="orb orb-
 <header class="hdr">
   <div class="pill">
     <a class="brand" href="/" aria-label="${SITE.name} 홈"><span class="brand-mark" aria-hidden="true">날</span>${SITE.name}</a>
-    <nav class="nav" aria-label="카테고리">
-      <a href="/#age" ${nav === "age" ? 'aria-current="page"' : ""}>나이·띠</a>
-      <a href="/#date" ${nav === "date" ? 'aria-current="page"' : ""}>날짜·음력</a>
-      <a href="/#tax" ${nav === "tax" ? 'aria-current="page"' : ""}>연말정산</a>
+    <nav class="nav" aria-label="주 메뉴">
+      ${MENU.map((m) => `<a href="/#${m.id}"${nav === m.id ? ' aria-current="true"' : ""}>${m.name}</a>`).join("\n      ")}
     </nav>
     <div class="hdr-right">
       <button class="icon-btn" id="open-search" type="button" aria-label="계산기 검색 (/)">${ICON.search}</button>
       <button class="icon-btn" id="toggle-theme" type="button" aria-label="라이트/다크 전환">${ICON.theme}</button>
+      <a class="icon-btn menu-btn" id="open-menu" href="/#all" role="button" aria-haspopup="dialog" aria-label="전체 메뉴">${ICON.menu}<span>메뉴</span></a>
     </div>
   </div>
 </header>
@@ -108,6 +111,7 @@ ${scrollFx(path, body)}<div class="orbs" aria-hidden="true"><div class="orb orb-
     <div class="search-list" id="search-list"></div>
   </form>
 </dialog>
+<dialog class="menu-dlg" id="menu" aria-label="전체 메뉴"><div class="menu-top"><b>전체 메뉴</b><button class="icon-btn" id="close-menu" type="button" aria-label="메뉴 닫기"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><div class="menu-body" id="menu-body"></div></dialog>
 <main>
 ${body}
 </main>
@@ -198,13 +202,3 @@ export function calcPage(c, all) {
 </article>`;
 }
 
-export const CATS = {
-  age: { name: "나이·띠·사람", id: "age" },
-  date: { name: "날짜·음력", id: "date" },
-  tax: { name: "연말정산", id: "tax" },
-  biz: { name: "사업자 세금", id: "biz" },
-  benefit: { name: "생활 지원금", id: "benefit" },
-  bill: { name: "전기요금·생활비", id: "bill" },
-  pay: { name: "급여·인건비", id: "pay" },
-  wedding: { name: "결혼 준비", id: "wedding" },
-};
