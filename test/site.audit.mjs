@@ -88,6 +88,13 @@ if (!/\.tx-ul \{[^}]*grid-template-columns: minmax\(0, 1fr\)/.test(css)) problem
 // 계산 코드가 늦게 와도 [계산]이 쪽을 새로고침하지 않게 하는 코드: 본문보다 앞에 있어야 한다
 for (const f of files) { const h = readFileSync(f, "utf8"), i = h.indexOf('(function(){var n=0,t;addEventListener("submit"'); if (i < 0 || i > h.indexOf("<main")) problems.push(`${pathOf(f)}: 이른 제출 막기 코드 없음`); }
 
+// "입력값은 서버로 보내지 않는다"는 말이 참이게: 값을 실은 쪽 이동은 # 뒤로만 한다. 예외는 고정된 예시 값과 공유 표시(utm)
+{
+  const calc = readFileSync(join(ROOT, "assets/calc.js"), "utf8"), set = calc.slice(calc.indexOf("function setQS"), calc.indexOf("async function copyText"));
+  if (!set.includes('"#" + h') || /p\.set\(/.test(set)) problems.push("calc.js: setQS가 입력값을 ? 뒤에 싣는다");
+  for (const f of files) { const h = readFileSync(f, "utf8"); if (/\/\?["']?\s*\+|\/[\w-]+\/\?[^"'`\s]*\$\{|\/\?\w+=["']\s*\+/.test(h)) problems.push(`${pathOf(f)}: 입력값을 ? 뒤에 싣는 링크`); }
+}
+
 // 인쇄: visibility로만 숨기면 빈 종이가 나오고, 인쇄 뒤 타이머로 모양을 되돌리면 휴대폰에서 엉뚱한 모양이 인쇄된다
 if (/visibility:hidden/.test(readFileSync(join(ROOT, "calendar-2027/index.html"), "utf8"))) problems.push("calendar-2027: 인쇄에서 visibility로 숨김(빈 종이가 나옴)");
 for (const a of ["calendar-ui.js", "work-contract-ui.js"]) if (/window\.print\(\);\s*setTimeout/.test(readFileSync(join(ROOT, "assets", a), "utf8"))) problems.push(`${a}: 인쇄 뒤 타이머로 모양을 되돌림`);

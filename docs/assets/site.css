@@ -268,7 +268,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px v
 /* 계산기 페이지: 좌 도구(7) / 우 설명(5) */
 .page { padding-top: 112px; padding-bottom: 96px; }
 @media (min-width: 1024px) { .page { padding-top: 136px; padding-bottom: 140px; } }
-.crumb { display: flex; gap: 8px; align-items: center; color: var(--faint); font-size: 14px; margin-bottom: 18px; }
+.crumb { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin-bottom: 18px; }
 .crumb a:hover { color: var(--text); }
 .page h1 { font-size: clamp(30px, 4.2vw, 46px); font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
 .page .lede { margin-top: 14px; color: var(--muted); font-size: 17px; max-width: 65ch; line-height: 1.7; }
@@ -324,7 +324,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 .card h3 { font-size: 15px; font-weight: 700; margin: 14px 0 4px; }
 .card p { color: var(--muted); font-size: 15px; line-height: 1.7; }
 .card p + p { margin-top: 8px; }
-.card .src { margin-top: 12px; font-size: 13px; color: var(--faint); }
+.card .src { margin-top: 12px; font-size: 13px; color: var(--muted); }
 .card .src a { text-decoration: underline; text-underline-offset: 3px; }
 .related { display: grid; gap: 2px; }
 .related a { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; margin: 0 -12px; border-radius: 14px; font-size: 15px; transition: var(--t); }
@@ -376,7 +376,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 .duo { display: grid; gap: 12px; }
 @media (min-width: 768px) { .duo { grid-template-columns: 1fr 1fr; } }
 
-.ftr { padding: 40px 0 56px; color: var(--faint); font-size: 13px; line-height: 1.7; }
+.ftr { padding: 40px 0 56px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .ftr .wrap { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 32px; }
 .ftr a { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -390,7 +390,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rise { animation: fadeInUp .8s var(--ease) both; }
 .rise.d1 { animation-delay: .08s; } .rise.d2 { animation-delay: .16s; } .rise.d3 { animation-delay: .24s; }
 .result.bump { animation: bump .5s var(--ease); }
-@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; } .rv.in, .rise, .result.bump, .orb { animation: none; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .rv { opacity: 1; } .rv.in, .rise, .result.bump, .orb { animation: none; } * { transition: none !important; } }
 
 /* 홈: 생년월일 연동 카드 (균일 3열, 제목 + 결과 한 줄 + 보조) */
 .sub-head { font-size: 15px; font-weight: 600; color: var(--muted); margin: 8px 0 14px; display: flex; gap: 10px; align-items: baseline; }
@@ -407,11 +407,13 @@ a.lk:hover .k iconify-icon { transform: translateX(3px); color: var(--accent); }
 .lk .v { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; color: var(--muted); }
 .lk.on .v { color: var(--text); }
 .lk .s { font-size: 13px; color: var(--muted); min-height: 1.3em; }
+.lk-form .k a { display: inline-flex; align-items: center; min-height: 44px; }
 .lk-form .ymd { margin: 4px 0 6px; }
 .lk-form input { height: 44px; font-size: 16px; }
 .rows-3 a { padding: 14px 4px; }
 @media (min-width: 1024px) { .rows.rows-3 { grid-template-columns: repeat(3, 1fr); column-gap: 40px; } .rows-3 a:nth-child(3) { border-top: 0; } }
-@media (min-width: 640px) { .lk-form { grid-column: 1 / -1; grid-template-columns: 160px 220px 1fr; grid-template-areas: "k in v" "k in s"; align-items: center; column-gap: 20px; row-gap: 2px; min-height: 0; } .lk-form .k { grid-area: k; } .lk-form .ymd { grid-area: in; margin: 0; } .lk-form .v { grid-area: v; } .lk-form .s { grid-area: s; } }
+@media (min-width: 640px) { .lk-form { grid-column: 1 / -1; grid-template-columns: 160px 220px 1fr; grid-template-areas: "k in v" "k in s"; align-items: center; column-gap: 20px; row-gap: 2px; min-height: 0; } .lk-form .k { grid-area: k; } .lk-form .k a { display: inline-flex; align-items: center; min-height: 44px; }
+.lk-form .ymd { grid-area: in; margin: 0; } .lk-form .v { grid-area: v; } .lk-form .s { grid-area: s; } }
 
 /* 푸터 링크 · 정보 문서 페이지 */
 .ftr-nav { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; }

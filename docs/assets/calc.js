@@ -237,8 +237,14 @@
   });
   function calcEvent(extra) { if (!touched) return; const now = Date.now(); if (now - lastCalc < 5000) return; lastCalc = now; track("calculate", Object.assign({ calculator: calcName() }, extra || {})); }
   function bump(el) { el.hidden = false; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); calcEvent(); }
-  function qs(k) { return new URLSearchParams(location.search).get(k); }
-  function setQS(obj) { const p = new URLSearchParams(location.search); Object.entries(obj).forEach(([k, v]) => v == null || v === "" ? p.delete(k) : p.set(k, v)); history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "")); }
+  // 입력값은 주소의 # 뒤에만 싣는다. # 뒤는 브라우저가 서버로 보내지 않는다. (2026-12-28 전에는 ? 뒤에 실어 서버 접속 기록에 남았다)
+  // 예전에 공유된 ?d= 주소도 읽는다. 읽은 값은 다시 쓸 때 # 뒤로 옮기고, utm 같은 다른 쿼리는 그대로 둔다.
+  function qs(k) { const h = new URLSearchParams(location.hash.slice(1)); return h.has(k) ? h.get(k) : new URLSearchParams(location.search).get(k); }
+  function setQS(obj) {
+    const p = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    Object.entries(obj).forEach(([k, v]) => { p.delete(k); if (v == null || v === "") h.delete(k); else h.set(k, v); });
+    history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "") + (h.toString() ? "#" + h : ""));
+  }
   async function copyText(s) {
     try { await navigator.clipboard.writeText(s); return true; } catch (e) {}
     // 클립보드 API가 없거나 막힌 브라우저(일부 앱 안 브라우저)

@@ -25,7 +25,7 @@ for (const c of calculators) c.updated = calcDate(c);
 const PAGES_DATE = modDate(["src/pages.mjs"]);
 const HOME_DATE = [...calculators.map((c) => c.updated), modDate(["src/home.mjs", "src/menu.mjs"])].sort().at(-1);
 const all = calculators;
-const index = all.map((c) => ({ slug: c.slug, title: c.title, cat: CATS[c.cat].name, g: c.cat, keys: (c.keys || []).map((k) => k.toLowerCase()) }));
+const index = all.map((c) => ({ slug: c.slug, title: c.title, cat: CATS[c.cat].name, g: c.cat, keys: [...(c.keys || []), ...c.search].map((k) => k.toLowerCase()) }));
 const indexScript = `window.NALSEM_INDEX=${JSON.stringify(index)};`;
 
 // 홈

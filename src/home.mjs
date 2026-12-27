@@ -9,7 +9,7 @@ export function home(all) {
   const find = (s) => all.find((c) => c.slug === s);
   const tile = (slug, cls = "", live = "") => { const c = find(slug); return `<a class="tile bz rv ${cls}" href="/${c.slug}/"><div class="t">${c.title}</div><p class="sub">${c.short}</p>${live ? `<div class="live" id="${live}"></div>` : ""}</a>`; };
   const row = (slug, live = "") => { const c = find(slug); return `<a class="rv" href="/${c.slug}/"><div><div class="t">${c.title}</div><p class="sub">${c.short}</p></div>${live ? `<span class="live" id="${live}"></span>` : ""}</a>`; };
-  // 생년월일과 연동되는 카드: 제목 + 결과 한 줄. 링크는 ?d= 를 달고 이동
+  // 생년월일과 연동되는 카드: 제목 + 결과 한 줄. 링크는 #d= 를 달고 이동(# 뒤는 서버로 가지 않는다)
   const lk = (slug) => { const c = find(slug); return `<a class="lk bz rv" href="/${c.slug}/" data-slug="${c.slug}"><div class="k">${c.title}<iconify-icon icon="solar:arrow-right-linear"></iconify-icon></div><div class="v" data-v="${c.slug}">생년월일을 입력하면 표시</div><div class="s" data-s="${c.slug}"></div></a>`; };
   const LIVE = { "solar-to-lunar": "l-lunar", suneung: "l-suneung", holidays: "l-hol", "seollal-2027": "l-seol" };
   const [ageLinked, ageTables] = MENU.find((m) => m.id === "age").groups;
@@ -66,10 +66,11 @@ export function home(all) {
       <p class="hero-links rise d2"><span>바로 가기</span><a href="/man-age/">만나이</a><a href="/d-day/">디데이</a><a href="/solar-to-lunar/">음력 변환</a><a href="/juhyu-pay/">주휴수당</a><a href="/dual-income/">맞벌이 연말정산</a></p>
     </div>
     <div class="hero-show rise d2">
-      <a class="cal" href="/today/" aria-label="오늘 날짜 정보">
+      <a class="cal" href="/today/">
+        <span class="sr-only">오늘 날짜 정보:</span>
         <span class="cal-ring" aria-hidden="true"></span>
         <span class="cal-ym" id="c-ym">오늘</span>
-        <span class="cal-d" id="c-d">날셈</span>
+        <span class="cal-d" id="c-d">셈</span>
         <span class="cal-w" id="c-w"></span>
         <span class="cal-l" id="c-l">음력과 간지까지 한눈에</span>
       </a>
@@ -99,7 +100,7 @@ const next = N.holidays(y).concat(N.holidays(y + 1)).find((h) => h.date > t);
 if (next) { $("a-hol").textContent = \`\${N.diffDays(t, next.date)}일 뒤\`; $("a-hol-d").textContent = \`\${N.fmtShort(next.date)} \${next.name}\`; }
 const seol = N.diffDays(t, N.mk(2027, 2, 7));
 $("l-seol").textContent = seol > 0 ? \`설날까지 \${seol}일\` : "";
-const heroAge = (b) => { const d = b || N.mk(1990, 5, 3); $("a-age-q").textContent = b ? "내 만 나이는?" : "1990년 5월 3일생, 만 나이는?"; $("a-age").textContent = \`만 \${N.ages(d, t).man}세\`; $("a-age-link").href = "/man-age/?d=" + N.iso(d); };
+const heroAge = (b) => { const d = b || N.mk(1990, 5, 3); $("a-age-q").textContent = b ? "내 만 나이는?" : "1990년 5월 3일생, 만 나이는?"; $("a-age").textContent = \`만 \${N.ages(d, t).man}세\`; $("a-age-link").href = "/man-age/#d=" + N.iso(d); };
 heroAge(null);
 $("l-lunar").textContent = L ? \`오늘 음력 \${L.month}.\${L.day}\` : "";
 const sd = N.diffDays(t, N.nextSuneung(t).date);
@@ -118,13 +119,13 @@ function match() {
   const ja = N.jijiIndexOf(N.Y(cur)), jb = N.jijiIndexOf(yb), m = N.zodiacMatch(ja, jb), gb = N.ganjiOf(yb);
   N.calcEvent({ calculator: "home_zodiac_match" });
   V("zodiac-match", m.label + " · " + m.grade, N.ganjiOf(N.Y(cur)).animal + "띠와 " + gb.animal + "띠(" + yb + "년생), " + Math.abs(N.Y(cur) - yb) + "살 차이");
-  document.querySelector('[data-slug="zodiac-match"] a').href = "/zodiac-match/?a=" + N.Y(cur) + "&b=" + yb;
+  document.querySelector('[data-slug="zodiac-match"] a').href = "/zodiac-match/#a=" + N.Y(cur) + "&b=" + yb;
 }
 function run() {
-  const b = get();
-  heroAge(b && b <= t ? b : null);
-  if (!b) { cur = null; out.hidden = true; $("who").textContent = ""; document.querySelectorAll(".lk[data-v], .lk .v").forEach(() => {}); ["age","man-age","birthyear-zodiac","zodiac-gap","adult","school","samjae","indian-name","joseon-name"].forEach((s) => V(s, "생년월일을 입력하면 표시")); document.querySelectorAll("a.lk").forEach((a) => a.href = "/" + a.dataset.slug + "/"); match(); return; }
-  if (b > t) { N.showErr(q, "오늘 이전 날짜를 입력해 주세요"); out.hidden = true; return; }
+  let b = get();
+  const future = b && b > t; if (future) b = null;
+  heroAge(b);
+  if (!b) { cur = null; out.hidden = true; $("who").textContent = ""; document.querySelectorAll(".lk[data-v], .lk .v").forEach(() => {}); ["age","man-age","birthyear-zodiac","zodiac-gap","adult","school","samjae","indian-name","joseon-name"].forEach((s) => V(s, "생년월일을 입력하면 표시")); document.querySelectorAll("a.lk").forEach((a) => a.href = "/" + a.dataset.slug + "/"); match(); if (future) N.showErr(q, "오늘 이전 날짜를 입력해 주세요"); return; }
   N.showErr(q, ""); cur = b;
   const by = N.Y(b), a = N.ages(b, t), nb = N.nextBirthday(b, t), g = N.ganjiOf(by), s = N.samjae(N.jijiIndexOf(by), y), sc = N.school(by), I = N.INDIAN, J = N.JOSEON;
   $("who").textContent = N.fmt(b, false) + "생";
@@ -138,8 +139,8 @@ function run() {
   V("samjae", s.active ? \`올해 \${s.phase}\` : "올해 삼재 아님", s.active ? s.years.join(" · ") : \`다음 삼재 \${s.nextStart}년부터\`);
   V("indian-name", \`\${I.y[by % 10]} \${I.m[N.M(b) - 1]}\${I.d[N.D(b) - 1]}\`, "연도 끝자리 · 월 · 일 조합");
   V("joseon-name", \`김\${J.m[N.M(b) - 1]}\${J.d[N.D(b) - 1]}\`, "성은 페이지에서 바꿀 수 있습니다");
-  document.querySelectorAll("a.lk").forEach((el) => { const sl = el.dataset.slug; el.href = "/" + sl + "/?" + (["birthyear-zodiac", "zodiac-gap", "samjae", "school"].includes(sl) ? "y=" + by : sl === "zodiac-gap" ? "a=" + by : "d=" + N.iso(b)) + (sl === "zodiac-gap" ? "" : ""); });
-  document.querySelector('a.lk[data-slug="zodiac-gap"]').href = "/zodiac-gap/?a=" + by;
+  document.querySelectorAll("a.lk").forEach((el) => { const sl = el.dataset.slug; el.href = "/" + sl + "/#" + (["birthyear-zodiac", "zodiac-gap", "samjae", "school"].includes(sl) ? "y=" + by : sl === "zodiac-gap" ? "a=" + by : "d=" + N.iso(b)) + (sl === "zodiac-gap" ? "" : ""); });
+  document.querySelector('a.lk[data-slug="zodiac-gap"]').href = "/zodiac-gap/#a=" + by;
   try { localStorage.setItem("birth", N.iso(b)); } catch (e) {}
   match();
 }
