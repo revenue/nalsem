@@ -12,10 +12,18 @@
   if (ql !== null && form.querySelector(`[data-l="${ql}"]`)) state.l = +ql;
   const T = N.today();
 
-  function steps(y) {
-    const row = LP.ladder(y, 5).find((r) => /설/.test(r.first.name));
-    return row ? row.steps : [];
+  // 연차 0~5일을 모두 썼을 때 가장 긴 기간들. 길이가 같으면 연차 쓸 날이 아직 지나지 않은 것을 앞에 둔다.
+  function plans(y, seol) {
+    const ok = (w) => w.leaveDays.every((d) => d >= T);
+    return [0, 1, 2, 3, 4, 5].map((l) => {
+      const ways = LP.stretch(y, seol, l), left = ways.filter(ok);
+      return left.length ? left : ways;
+    });
   }
+  // 날짜 하나가 두 줄로 갈라지지 않게 묶는다
+  const nb = (s) => `<span class="sl-n">${s}</span>`;
+  const day = (t) => nb(N.fmtShort(t)), short = (t) => nb(`${N.M(t)}/${N.D(t)}`);
+  const range = (w) => `${nb(N.fmtShort(w.start) + " ~")} ${day(w.end)}`;
 
   function strip(w) {
     const hol = new Map(N.holidays(N.Y(w.start)).concat(N.holidays(N.Y(w.end) + 1)).map((h) => [h.date.getTime(), h.name]));
@@ -34,19 +42,18 @@
   function render(bump) {
     form.querySelectorAll("[data-y]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.y === state.y)));
     form.querySelectorAll("[data-l]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.l === state.l)));
-    const s = steps(state.y);
-    if (!s.length) { out.hidden = true; return; }
-    const base = s[0], best = s.filter((w) => w.leave <= state.l).pop();
     const seol = N.toSolar(state.y, 1, 1), dd = N.diffDays(T, seol);
-    const next = s.find((w) => w.leave > state.l);
-    const note = best.leave < state.l
-      ? `<p class="note">연차 ${state.l}일을 다 써도 ${best.leave}일 쓸 때(${best.total}일)보다 앞뒤가 쉬는 날로 이어지지 않습니다. 남는 연차는 연휴 끝에 하루씩 붙이면 그만큼 늘어납니다.</p>`
+    const s = plans(state.y, seol), base = s[0][0], [best, ...alts] = s[state.l];
+    // 늘린 연차보다 쉬는 날이 더 많이 늘어나는(주말까지 이어지는) 첫 단계
+    const next = s.map((w) => w[0]).find((w) => w.leave > state.l && w.total - best.total > w.leave - best.leave);
+    const note = alts.length
+      ? `<p class="note">다른 날짜에 써도 똑같이 ${best.total}일을 쉽니다.${alts.map((w) => `<span class="sl-alt"><b>${range(w)}</b> 연차 ${w.leaveDays.map(short).join(", ")}</span>`).join("")}</p>`
       : "";
     out.innerHTML = `<div class="result-hero"><div class="k">${state.y} 설 연휴 · 연차 ${best.leave}일</div><div class="v accent">${best.total}<small>일 쉼</small></div></div>`
-      + `<div class="stats cols-3"><div class="stat"><div class="k">쉬는 기간</div><div class="v" style="font-size:16px">${N.fmtShort(best.start)} ~ ${N.fmtShort(best.end)}</div></div><div class="stat"><div class="k">연차 없이</div><div class="v">${base.total}<small>일</small></div></div><div class="stat"><div class="k">설날까지</div><div class="v" style="font-size:16px">${dd > 0 ? "D-" + dd : dd === 0 ? "오늘" : "지남"}</div></div></div>`
-      + (best.leaveDays.length ? `<p>연차 쓰는 날: <b>${best.leaveDays.map(N.fmtShort).join(", ")}</b></p>` : `<p>연차 없이 <b>${N.fmtShort(base.start)} ~ ${N.fmtShort(base.end)}</b> 쉽니다.</p>`)
+      + `<div class="stats cols-3"><div class="stat"><div class="k">쉬는 기간</div><div class="v" style="font-size:16px">${range(best)}</div></div><div class="stat"><div class="k">연차 없이</div><div class="v">${base.total}<small>일</small></div></div><div class="stat"><div class="k">설날까지</div><div class="v" style="font-size:16px">${dd > 0 ? "D-" + dd : dd === 0 ? "오늘" : "지남"}</div></div></div>`
+      + (best.leaveDays.length ? `<p>연차 쓰는 날: <b>${best.leaveDays.map(day).join(", ")}</b></p>` : `<p>연차 없이 <b>${range(base)}</b> 쉽니다.</p>`)
       + strip(best) + note
-      + (next ? `<p class="note">연차를 ${next.leave}일 쓰면 ${N.fmtShort(next.start)} ~ ${N.fmtShort(next.end)}, ${next.total}일까지 쉴 수 있습니다.</p>` : "");
+      + (next ? `<p class="note">연차를 ${next.leave}일로 늘리면 주말까지 이어져 ${range(next)}, ${next.total}일을 쉽니다.</p>` : "");
     out.hidden = false;
     if (bump) N.bump(out);
     N.setQS({ y: state.y === DEF_Y ? null : state.y, l: state.l === 3 ? null : state.l });

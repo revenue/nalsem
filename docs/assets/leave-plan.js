@@ -102,10 +102,37 @@
     return best;
   }
 
+  // date가 든 연휴에 연차를 꼭 n일 이어 붙여 가장 길게 쉬는 기간들(길이가 같은 것 모두). 끝이 평일 연차여도 된다.
+  // 앞에 a일, 뒤에 n-a일을 붙이고 쉬는 날이 이어지는 데까지 늘린다. 순서: 연차를 덜 나눠 쓰는 쪽, 연휴에 가까운 쪽, 연휴 뒤에 쓰는 쪽.
+  function stretch(year, date, n) {
+    const ds = days(year), at = ds.findIndex((d) => d.iso === N.iso(date));
+    if (at < 0) return [];
+    const reach = (step, k) => {
+      let i = at;
+      while (ds[i + step] && (ds[i + step].off || k > 0)) { i += step; if (!ds[i].off) k--; }
+      return k > 0 ? -1 : i;
+    };
+    const s0 = reach(-1, 0), e0 = reach(1, 0), out = [];
+    for (let a = 0; a <= n; a++) {
+      const s = reach(-1, a), e = reach(1, n - a);
+      if (s < 0 || e < 0) continue;
+      const idx = [];
+      for (let i = s; i <= e; i++) if (!ds[i].off) idx.push(i);
+      out.push({
+        w: { start: ds[s].date, end: ds[e].date, total: e - s + 1, leave: n, leaveDays: idx.map((i) => ds[i].date) },
+        blocks: idx.filter((i, j) => i !== idx[j - 1] + 1).length,
+        far: idx.reduce((sum, i) => sum + (i < s0 ? s0 - i : i - e0), 0),
+      });
+    }
+    const top = Math.max(...out.map((x) => x.w.total));
+    return out.filter((x) => x.w.total === top)
+      .sort((x, y) => x.blocks - y.blocks || x.far - y.far || y.w.start - x.w.start).map((x) => x.w);
+  }
+
   function yearStats(year) {
     const ds = days(year).filter((d) => N.Y(d.date) === year);
     return { offDays: ds.filter((d) => d.off).length, weekdayHolidays: ds.filter((d) => d.hol && d.w > 0 && d.w < 6).length };
   }
 
-  global.LP = { windows, ladder, plan, longest, yearStats };
+  global.LP = { windows, ladder, plan, longest, stretch, yearStats };
 })(typeof window !== "undefined" ? window : globalThis);
