@@ -60,7 +60,7 @@ const FORM = `${CSS}<form id="sl" autocomplete="off" novalidate>
 </form>`;
 
 const years = [YEAR, YEAR + 1, YEAR + 2, YEAR + 3];
-const yearRows = years.map((y) => { const s = seolLeave(y).map((w) => w[0]); return [`${y}년`, dayCell(seolBase(y).seol), `${rangeCell(s[0])} ${nb(`(${s[0].total}일)`)}`, `${s[MAXL].total}일`]; });
+const yearRows = years.map((y) => { const s = seolLeave(y).map((w) => w[0]); const d = seolBase(y).seol; return [`${y}`, `${nb(`${N.M(d)}/${N.D(d)}`)} ${nb(`(${N.WEEK[N.W(d)]})`)}`, `${rangeCell(s[0])} ${nb(`(${s[0].total}일)`)}`, `${s[MAXL].total}일`]; });
 
 const INFO = [
   card(`${YEAR} 설 연휴는 며칠인가요?`, P(`${YEAR}년 설날은 <b>${md(B.seol)}</b>입니다. 연휴는 <b>${range(base)}</b>로 <b>${base.total}일</b>입니다.`) + P(`설날이 일요일과 겹쳐 연휴 다음 평일인 ${md(sub.date)}이 대체공휴일입니다. 섣달그믐(설 전날)은 ${md(N.addDays(B.seol, -1))}, 정월대보름은 ${md(B.boreum)}입니다.`), '<a href="https://www.law.go.kr/법령/관공서의공휴일에관한규정" target="_blank" rel="noopener">관공서의 공휴일에 관한 규정</a>, 한국천문연구원 음양력 자료'),
