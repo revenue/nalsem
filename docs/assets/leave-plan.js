@@ -104,7 +104,8 @@
 
   // date가 든 연휴에 연차를 꼭 n일 이어 붙여 가장 길게 쉬는 기간들(길이가 같은 것 모두). 끝이 평일 연차여도 된다.
   // 앞에 a일, 뒤에 n-a일을 붙이고 쉬는 날이 이어지는 데까지 늘린다. 순서: 연차를 덜 나눠 쓰는 쪽, 연휴에 가까운 쪽, 연휴 뒤에 쓰는 쪽.
-  function stretch(year, date, n) {
+  // from(오늘)을 주면 연차 쓸 날이 이미 지난 기간은 뺀다.
+  function stretch(year, date, n, from) {
     const ds = days(year), at = ds.findIndex((d) => d.iso === N.iso(date));
     if (at < 0) return [];
     const reach = (step, k) => {
@@ -118,6 +119,7 @@
       if (s < 0 || e < 0) continue;
       const idx = [];
       for (let i = s; i <= e; i++) if (!ds[i].off) idx.push(i);
+      if (from && idx.some((i) => ds[i].date < from)) continue;
       out.push({
         w: { start: ds[s].date, end: ds[e].date, total: e - s + 1, leave: n, leaveDays: idx.map((i) => ds[i].date) },
         blocks: idx.filter((i, j) => i !== idx[j - 1] + 1).length,

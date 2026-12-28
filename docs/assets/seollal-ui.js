@@ -12,12 +12,11 @@
   if (ql !== null && form.querySelector(`[data-l="${ql}"]`)) state.l = +ql;
   const T = N.today();
 
-  // 연차 0~5일을 모두 썼을 때 가장 긴 기간들. 길이가 같으면 연차 쓸 날이 아직 지나지 않은 것을 앞에 둔다.
+  // 연차 0~5일을 모두 썼을 때 가장 긴 기간들. 연차 쓸 날이 지난 기간은 빼고, 남은 것이 없으면(연휴가 지났으면) 한 해 전체로 보여 준다.
   function plans(y, seol) {
-    const ok = (w) => w.leaveDays.every((d) => d >= T);
     return [0, 1, 2, 3, 4, 5].map((l) => {
-      const ways = LP.stretch(y, seol, l), left = ways.filter(ok);
-      return left.length ? left : ways;
+      const left = LP.stretch(y, seol, l, T);
+      return left.length ? left : LP.stretch(y, seol, l);
     });
   }
   // 날짜 하나가 두 줄로 갈라지지 않게 묶는다

@@ -80,6 +80,11 @@ test("화면: 이미 지난 날에 연차를 쓰라고 하지 않는다(길이�
   const h = screen(2027, 5, "2027-02-03");
   assert.match(h, /연차 쓰는 날: <b>2월 4일\(목\), 2월 5일\(금\), 2월 10일/);
   assert.doesNotMatch(h, /1월 30일/);
+  // 2028: 1/24·25가 지났으면 남은 1/31·2/1로 1/26~2/1 7일. 1일 화면의 안내도 지난 날을 권하지 않는다
+  const late = screen(2028, 2, "2028-01-27");
+  assert.match(late, /accent">7<small>/);
+  assert.match(late, /연차 쓰는 날: <b>1월 31일\(월\), 2월 1일\(화\)<\/b>/);
+  for (let l = 1; l <= 5; l++) assert.doesNotMatch(screen(2028, l, "2028-01-27").replace(/<div class="sl-strip".*?<div class="sl-legend">/s, ""), /1월 2[1-5]일|1\/2[0-5]|1월 (19|20)일/, `2028 ${l}일`);
   assert.match(screen(2027, 1, "2027-02-08"), /연차 쓰는 날: <b>2월 10일\(수\)<\/b>/);
 });
 
