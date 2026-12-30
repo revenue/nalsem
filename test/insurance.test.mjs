@@ -80,6 +80,8 @@ test("2027년 가입 기준: 짧게·3개월 미만 일해도 월 보수 80만 �
   assert.equal(insure({ ...short, pay: 799000 }).employee.employment, 0);
   assert.equal(insure({ ...short, pay: 900000, nonTax: 200000 }).employee.employment, 0); // 보수 70만 원
   assert.equal(insure({ ...short, pay: 900000, emp: "current" }).employee.employment, 0);
+  assert.equal(insure({ ...EXAMPLE, months3: false, pay: 750000 }).employee.employment, 0); // 3개월 미만, 80만 원 미만
+  assert.equal(insure({ ...EXAMPLE, months3: true, pay: 750000 }).employee.employment, 7500);
 });
 
 test("산재 0.7%는 사업주만 21,000원", () => {

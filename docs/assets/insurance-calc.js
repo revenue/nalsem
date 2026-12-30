@@ -25,7 +25,7 @@ export function insure(h) {
   if (acc < 0 || acc > 20) return { error: "산재보험 요율은 0~20% 사이로 넣어 주세요." };
   const base = pay - nonTax;
   const elig = eligibility({ weeklyHours: h.over15 ? 40 : 10, monthsEmployed: h.months3 ? 3 : 0 });
-  if (h.emp === "proposal" && base >= EMP_MIN_PAY) elig.employment = true;
+  if (h.emp === "proposal") elig.employment = !!h.months3 || base >= EMP_MIN_PAY; // 3개월 이상 계속 근로는 금액과 관계없이 대상(고용보험법 제10조②2호)
   const empRate = h.emp === "proposal" ? R.employmentProposal : R.employmentCurrent;
   const ins = socialInsurance(base, elig, { employmentRate: empRate, accidentRate: acc / 100 });
   const floored = Math.floor(base / 1000) * 1000;

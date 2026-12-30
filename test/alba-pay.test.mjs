@@ -58,6 +58,13 @@ test("주 14h(4일 × 3.5h) 3개월 이상: 주휴 0, 연금·건강 제외, 고
   assert.equal(r.row.severanceAccrual, 0);
   // 3개월 미만이면 고용도 제외
   assert.equal(calc({ ...EXAMPLE, days: 4, hours: 3.5, night: 0, tenure: "new" }).row.employee.employment, 0);
+  // 2027년 기준: 3개월 미만이어도 월 80만 원 이상이면 고용보험 (시급 15,000 × 4.5h × 12일 = 810,000)
+  const short = { ...EXAMPLE, wage: 15000, days: 3, hours: 4.5, night: 0, tenure: "new" };
+  const s = calc(short).row;
+  assert.equal(s.gross, 810000);
+  assert.equal(s.employee.employment, 8100);
+  assert.equal(s.employer.employment, 10120); // 1.25% = 10,125
+  assert.equal(calc({ ...short, employment: "current" }).row.employee.employment, 0);
 });
 
 test("결근 1주 + 휴일근무 10h(5인 이상): 주휴 4주, 휴일 가산 10h × 50%, 결근일 임금 빠짐", () => {

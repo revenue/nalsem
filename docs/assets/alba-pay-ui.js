@@ -71,14 +71,14 @@ function init() {
 
     const warn = [];
     if (r.underMin) warn.push(`시급이 2027년 최저임금 10,700원보다 낮아요. 최저임금보다 적게 주면 법 위반이에요.`);
-    if (r.under15) warn.push(`${h.contractHours === null ? "" : "계약이 "}주 ${hr(r.weeklyHours * 60)}시간이라 주 15시간 미만이에요. 주휴수당·퇴직금이 없고 국민연금·건강보험도 보통 들지 않아요. 고용보험은 3개월 이상 일하면 들어가고, 산재보험은 시간과 관계없이 들어가요.`);
+    if (r.under15) warn.push(`${h.contractHours === null ? "" : "계약이 "}주 ${hr(r.weeklyHours * 60)}시간이라 주 15시간 미만이에요. 주휴수당·퇴직금이 없고 국민연금·건강보험도 보통 들지 않아요. 고용보험은 3개월 이상 일하거나 ${h.employment === "current" ? "2027년부터 " : ""}월 80만 원 이상 받으면 들어가고, 산재보험은 시간과 관계없이 들어가요.`);
     if (h.scale === "5인 미만") {
       const five = A.calc(h, "5인 이상");
       const diff = five.row ? five.row.ownerCost - x.ownerCost : 0;
       warn.push(`5인 미만 사업장은 연장·야간·휴일 50% 가산을 주지 않아도 돼요. 일한 시간의 시급은 다 줘요.${diff > 0 ? ` 같은 근무가 5인 이상이면 사장님 월 비용이 ${won(diff)} 더 들어요.` : ""}`);
     }
     if (h.employment === "proposal") warn.push("고용보험은 2027년 1월부터의 1.0%로 계산했어요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.");
-    else warn.push("고용보험을 2026년 12월까지의 0.9%로 계산했어요. 2027년 1월 급여부터는 1.0%를 고르세요.");
+    else warn.push("고용보험을 2026년 12월까지의 0.9%로 계산했어요. 나머지 보험은 2027년 요율이에요. 2027년 1월 급여부터는 1.0%를 고르세요.");
     if (r.accidentBlank) warn.push("산재보험은 빠져 있어요. 업종 요율 × 지급총액만큼 더 들어요. 요율은 근로복지공단에서 확인하세요.");
     if (h.lastDay) {
       const [ly, lm, ld] = h.lastDay.split("-").map(Number);

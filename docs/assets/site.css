@@ -261,7 +261,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px v
 .chip:active { transform: scale(.98); }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .seg { display: inline-flex; padding: 4px; background: var(--surface-2); border-radius: var(--r-pill); box-shadow: 0 0 0 1px var(--ring); }
-.seg button { height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: var(--t); }
+.seg button { min-height: 38px; padding: 4px 16px; line-height: 1.35; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: var(--t); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--inner-hi), 0 4px 16px -6px rgba(0, 0, 0, .5); }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 

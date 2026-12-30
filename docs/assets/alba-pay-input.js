@@ -5,6 +5,7 @@
 import { monthlyPayroll, edate, dayNumber, RATES_2027 } from "./alba-pay-engine.js";
 
 export const MIN_WAGE = RATES_2027.minimumWage.value;
+export const EMP_MIN_PAY = 800000;
 export const EMPLOYMENT = { current: RATES_2027.employmentCurrent.value, proposal: RATES_2027.employmentProposal.value };
 export const LIMIT_HINT = { maxDays: 6, maxHours: 12, maxNight: 8, holidayPerDay: 8, maxContract: 8 };
 
@@ -100,13 +101,15 @@ export function calc(h, scaleOverride) {
   const [y, m] = h.month.split("-").map(Number);
   const hireDate = h.tenure === "new" ? `${y}-${pad(m)}-01` : edate(`${y}-${pad(m)}-01`, -3);
   const weeklyHours = h.days * (h.contractHours ?? h.hours); // 주휴·4대보험·단시간 판단은 계약시간 기준
-  const out = monthlyPayroll({
+  const run = (overrides) => monthlyPayroll({
     month: h.month,
     settings: { scale, shopDays: h.shopDays || 5, employmentRate: EMPLOYMENT[h.employment] ?? EMPLOYMENT.proposal, accidentRate: (h.accidentPct || 0) / 100 },
-    employees: [{ name: "A", wage: h.wage, weeklyHours, hireDate, dailyHours: h.contractHours ?? null, fullTimer: !!h.fullTimer, lastDay: h.lastDay || null }],
+    employees: [{ name: "A", wage: h.wage, weeklyHours, hireDate, dailyHours: h.contractHours ?? null, fullTimer: !!h.fullTimer, lastDay: h.lastDay || null, overrides }],
     records: toRecords(h),
-  });
-  const r = out.rows[0];
+  }).rows[0];
+  let r = run({});
+  // 2027-01-01부터 월 보수 80만 원 이상이면 근로시간·기간과 관계없이 고용보험 대상 (고용노동부 보도자료 2026-12-29)
+  if (h.employment !== "current" && !r.eligibility.employment && r.gross >= EMP_MIN_PAY) r = run({ employment: "가입" });
   return {
     row: r,
     weeklyHours,

@@ -38,7 +38,7 @@ const FORM = `<form id="dwf" autocomplete="off" novalidate>
   </fieldset>
   <fieldset class="tx-group"><legend>고용보험</legend>
     ${seg("dw-ins", "고용보험 공제", [["yes", "뗀다"], ["no", "안 뗀다"]], "일용직도 하루만 일해도 고용보험 대상이에요. 만 65세 이후에 새로 고용됐다면 실업급여 보험료는 내지 않아요.")}
-    ${seg("dw-emp", "고용보험 근로자 요율", [["proposal", "1.0% (2027년 1월부터)"], ["current", "0.9% (2026년 12월까지)"]], "2027년 1월 1일부터 1.0%예요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.")}
+    ${seg("dw-emp", "고용보험 근로자 요율", [["proposal", "1.0% (2027년)"], ["current", "0.9% (2026년)"]], "2027년 1월 1일부터 1.0%예요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.")}
   </fieldset>
   <div class="actions"><button class="btn btn-primary" type="submit">계산${ARROW}</button></div>
   <p class="note tx-privacy">입력한 금액은 이 브라우저 안에서만 계산해요. 어디에도 보내거나 저장하지 않아요.</p>
@@ -87,7 +87,7 @@ const INFO = [
     "<b>일용근로소득 지급명세서</b>는 지급한 달의 다음 달 말일까지 내요.",
     "고용보험 <b>근로내용 확인신고서</b>는 다음 달 15일까지 내요. 국세청 항목까지 적어 내면 지급명세서를 따로 내지 않아도 돼요.",
   ]), `${SRC.art164}, ${SRC.emp7}`),
-  card(`사장님이라면: ${TEMPLATE.name}`, P(`직원마다 출퇴근 시간을 넣으면 주휴수당, 연장·야간·휴일 가산, 4대보험, 사장님 월 인건비까지 한 번에 계산해요. 구글시트에서도 열려요. 가격은 ${TEMPLATE.price}이에요.`)
+  card(`사장님이라면: ${TEMPLATE.name}`, P(`직원마다 출퇴근 시간을 넣으면 주휴수당, 연장·야간·휴일 가산, 4대보험, 사장님 월 인건비까지 한 번에 계산해요. 2027년 1월 급여부터는 설정 시트의 고용보험 요율에서 1.0%를 고르세요. 구글시트에서도 열려요. 가격은 ${TEMPLATE.price}이에요.`)
     + P(`<a href="${TEMPLATE.href}" rel="noopener" data-template-link data-placement="promo">판매 페이지에서 자세히 보기 ${ARROW}</a>`)
     + P(`근무기록으로 한 달 인건비를 보려면 <a href="/alba-pay/">알바 인건비 계산기</a>, 주휴수당만 보려면 <a href="/juhyu-pay/">주휴수당 계산기</a>에서 볼 수 있어요.`)),
   gearCard(),

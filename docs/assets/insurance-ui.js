@@ -45,7 +45,8 @@ function init() {
   function render(h, r) {
     const warn = [];
     if (!r.elig.pension) warn.push("1주 15시간 미만이라 국민연금·건강보험은 넣지 않았어요.");
-    if (!r.elig.employment) warn.push(h.emp === "proposal" ? "1주 15시간 미만이고 3개월 미만인데 월 보수도 80만 원보다 적어 고용보험은 넣지 않았어요. 3개월이 넘거나 월 80만 원 이상이면 들어가요." : "1주 15시간 미만이고 3개월 미만이라 고용보험도 넣지 않았어요. 2026년 12월까지의 기준이에요.");
+    if (!r.elig.employment) warn.push(h.emp === "proposal" ? "일한 기간이 3개월 미만이고 월 보수가 80만 원보다 적어 고용보험은 넣지 않았어요. 3개월 이상이거나 월 80만 원 이상이면 들어가요." : "1주 15시간 미만이고 3개월 미만이라 고용보험도 넣지 않았어요. 2026년 12월까지의 기준이에요.");
+    if (h.emp === "current") warn.push("고용보험만 2026년 요율(0.9%)이에요. 국민연금·건강보험·장기요양은 2027년 요율이라 2026년 12월 월급명세서와 금액이 달라요.");
     if (r.pensionCapped) warn.push("월급이 659만 원을 넘어 국민연금은 상한 659만 원으로 계산했어요.");
     if (r.pensionFloored) warn.push("월급이 41만 원보다 적어 국민연금은 하한 41만 원으로 계산했어요.");
     if (!h.accidentPct) warn.push("산재보험은 업종 요율을 넣지 않아 0원으로 뒀어요. 사업주만 내요.");
