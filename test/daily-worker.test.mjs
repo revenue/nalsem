@@ -7,17 +7,17 @@ import { dailyWorker, zeroTaxLimit, EXAMPLE, DEDUCTION, EFFECTIVE_RATE } from ".
 
 const one = (h) => dailyWorker({ days: 1, payMode: "daily", emp: "current", ...h });
 
-test("예시(일당 250,000원 × 5일, 날마다 지급): 하루 소득세 2,700·지방세 270·고용보험 2,250 → 1,223,900원", () => {
+test("예시(일당 250,000원 × 5일, 날마다 지급): 하루 소득세 2,700·지방세 270·고용보험 2,500 → 1,222,650원", () => {
   const r = dailyWorker(EXAMPLE);
   assert.equal(DEDUCTION, 150000);
   assert.ok(Math.abs(EFFECTIVE_RATE - 0.027) < 1e-12);
   assert.equal(r.gross, 1250000);
   assert.equal(r.incomeTax, 13500); // (250,000 − 150,000) × 2.7% = 2,700 × 5
   assert.equal(r.localTax, 1350);
-  assert.equal(r.employment, 11250); // 250,000 × 0.9% = 2,250 × 5
-  assert.equal(r.deductions, 26100);
-  assert.equal(r.net, 1223900);
-  assert.equal(r.netPerDay, 244780);
+  assert.equal(r.employment, 12500); // 250,000 × 1.0% = 2,500 × 5
+  assert.equal(r.deductions, 27350);
+  assert.equal(r.net, 1222650);
+  assert.equal(r.netPerDay, 244530);
   assert.equal(r.payments, 5);
 });
 
@@ -61,7 +61,7 @@ test("10원 미만 버림은 지급 건마다: 일당 183,300원 3일", () => {
   assert.equal(lump.localTax, 260); // 269 → 260
 });
 
-test("고용보험: 정부안 1.0%, 공제 안 함", () => {
+test("고용보험: 2027년 1.0%, 공제 안 함", () => {
   assert.equal(one({ dailyWage: 250000, emp: "proposal" }).employment, 2500);
   const r = one({ dailyWage: 250000, insured: false });
   assert.equal(r.employment, 0);
@@ -84,7 +84,7 @@ test("입력 오류", () => {
 test("페이지: 폼·예시 금액·판매 링크·출처가 들어 있고 금액이 통계로 나가지 않음", () => {
   const h = readFileSync(new URL("../docs/daily-worker-tax/index.html", import.meta.url), "utf8");
   assert.ok(h.includes('id="dwf"') && h.includes("daily-worker-ui.js"));
-  assert.ok(h.includes("1,223,900원"), "예시 5일 실수령액");
+  assert.ok(h.includes("1,222,650원"), "예시 5일 실수령액");
   assert.ok(h.includes("187,000원"), "소득세 0원 한도");
   assert.ok(h.includes('data-placement="promo"') && h.includes("suikster0.gumroad.com/l/horyty"));
   assert.ok(h.includes("소득세법 제47조"));

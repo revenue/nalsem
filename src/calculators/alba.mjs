@@ -9,6 +9,7 @@ import { gearCard } from "./pay-gear.mjs";
 
 export const TEMPLATE = { href: "https://suikster0.gumroad.com/l/horyty", price: "9,900원", name: "2027 급여대장 엑셀" };
 const CHECKED = "2026-11-22";
+const RATE_CHECKED = "2026-12-30";
 
 const card = (h2, body, src = "") => `<div class="card bz"><h2>${h2}</h2>${body}${src ? `<p class="src">출처: ${src}</p>` : ""}</div>`;
 const P = (s) => `<p>${s}</p>`;
@@ -27,7 +28,7 @@ const SRC = {
   pension: a("https://www.mohw.go.kr/menu.es?mid=a10714060000", "보건복지부 연금개혁 Q&amp;A"),
   health: a("https://www.korea.kr/news/policyNewsView.do?newsId=148971715", "정책브리핑 2026-09-11(건강보험)"),
   ltc: a("https://www.korea.kr/news/policyNewsView.do?newsId=148974757", "정책브리핑 2026-11-02(장기요양)"),
-  employ: a("https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19866", "고용노동부 보도자료 2026-09-01(고용보험 정부안)"),
+  employ: a("https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=20490", "고용노동부 보도자료 2026-12-29(고용보험)"),
   insure: a("https://www.4insure.or.kr/ptl/totalinfo/tab01/page05.html", "4대사회보험정보연계센터 적용 제외 안내"),
 };
 
@@ -58,8 +59,8 @@ const FORM = `<form id="apf" autocomplete="off" novalidate>
     </div>
   </fieldset>
   <fieldset class="tx-group"><legend>4대보험</legend>
-    ${seg("ap-emp", "고용보험 근로자 요율", [["current", "0.9% (현행)"], ["proposal", "1.0% (정부안)"]], "2027년 요율은 아직 확정되지 않았어요. 정부안은 1.0%예요.")}
-    ${field("ap-acc", "산재보험 요율 (사업주만)", unitInput("ap-acc", "%", { ph: "예: 0.9" }), "업종마다 달라요. 2027년 업종별 요율은 12월 말에 고시돼요. 비우면 산재보험을 빼고 계산해요. 참고로 2026년 전체 평균은 1.47%였어요.")}
+    ${seg("ap-emp", "고용보험 근로자 요율", [["proposal", "1.0% (2027년 1월부터)"], ["current", "0.9% (2026년 12월까지)"]], "2027년 1월 1일부터 1.0%예요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.")}
+    ${field("ap-acc", "산재보험 요율 (사업주만)", unitInput("ap-acc", "%", { ph: "예: 0.9" }), "업종마다 달라요. 2027년 업종별 요율은 근로복지공단에서 확인하세요. 비우면 산재보험을 빼고 계산해요. 참고로 2026년 전체 평균은 1.47%였어요.")}
   </fieldset>
   <details class="tx-fold"><summary>더 정확하게 (선택)</summary><div class="tx-fold-body">
     ${select("ap-shop", "사업장 근무 체계", [[5, "주 5일제 (보통)"], [6, "주 6일제"]], 5, "주휴시간 = 주 근무시간 ÷ 5. 직원 대부분이 주 6일 일하는 사업장이면 ÷ 6이에요.")}
@@ -78,8 +79,8 @@ const RATE_TABLE = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>보�
   <tr><td>국민연금</td><td>5.0%</td><td>5.0%</td><td>확정</td></tr>
   <tr><td>건강보험</td><td>3.595%</td><td>3.595%</td><td>확정(동결)</td></tr>
   <tr><td>장기요양</td><td colspan="2">건강보험료 × 13.90%</td><td>확정</td></tr>
-  <tr><td>고용보험</td><td>0.9% (정부안 1.0%)</td><td>0.9% (정부안 1.0%) + 0.25%</td><td><b>미확정</b></td></tr>
-  <tr><td>산재보험</td><td>없음</td><td>업종별</td><td><b>미확정</b>(12월 말 고시)</td></tr>
+  <tr><td>고용보험</td><td>1.0%</td><td>1.0% + 0.25%</td><td>국무회의 의결(공포 확인 전)</td></tr>
+  <tr><td>산재보험</td><td>없음</td><td>업종별</td><td>공단에서 확인</td></tr>
 </tbody></table></div>`;
 
 const INFO = [
@@ -98,17 +99,17 @@ const INFO = [
   ]), `${SRC.art56}, ${SRC.part6}, ${SRC.split}`),
   card("2027년 4대보험 요율", RATE_TABLE + UL([
     "사업주는 고용보험에 0.25%를 더 내요(고용안정·직업능력개발, 150인 미만).",
-    "고용보험 1.0%는 정부안이에요. 시행령 공포를 아직 확인하지 못했어요. 확정되면 이 페이지를 고칠게요.",
+    "고용보험은 2027년 1월 1일부터 0.9%에서 1.0%로 올라요. 2026년 12월 29일 국무회의에서 의결됐고, 12월 30일까지 공포는 확인하지 못했어요.",
     "각 보험료는 10원 미만을 버려요. 공단 고지액과 몇십 원 다를 수 있어요.",
-  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc}, ${SRC.employ} (${CHECKED} 확인)`),
+  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc}, ${SRC.employ} (${RATE_CHECKED} 확인)`),
   card("주 15시간 미만 알바는요?", UL([
     "국민연금·건강보험은 보통 들지 않아요(월 60시간 미만).",
     "고용보험은 시간이 짧아도 <b>3개월 이상</b> 계속 일하면 들어가요.",
-    "2027년 1월 1일부터 고용보험 가입 기준이 근로시간에서 <b>보수</b>로 바뀌어요(확정). 금액 기준은 월 80만 원으로 입법예고됐고 시행령 공포를 아직 확인하지 못했어요. 확정되면 3개월 미만이어도 월 보수가 기준 이상이면 들어가요. 이 계산기는 아직 지금 기준(주 15시간)으로 계산해요.",
+    "2027년 1월 1일부터 고용보험 가입 기준이 근로시간에서 <b>보수</b>로 바뀌어요(확정). 2026-12-29 국무회의에서 의결된 기준은 <b>월 보수 80만 원 이상</b>이에요. 일한 시간이 짧고 3개월 미만이어도 한 곳에서 80만 원 이상 받으면 들어가요. 이 계산기는 주 15시간과 3개월로만 판단하니, 3개월 미만인데 월 80만 원 이상이면 고용보험을 따로 더해 주세요.",
     "산재보험은 <b>일한 시간과 관계없이</b> 들어가요.",
     "주휴수당과 퇴직금 대상이 아니에요.",
   ]), `${SRC.insure}, ${a("https://www.law.go.kr/법령/고용보험법/제10조", "고용보험법 제10조(2027-01-01 시행분)")}`),
-  card(`예시: 주 5일 하루 6시간, 그중 야간 2시간`, P(`5인 이상 매장에서 시급 10,700원 알바가 2027년 1월에 월~금 하루 6시간(18시~24시) 일하고 매주 개근했다고 해 볼게요. 고용보험은 현행 0.9%, 산재는 뺐어요.`)
+  card(`예시: 주 5일 하루 6시간, 그중 야간 2시간`, P(`5인 이상 매장에서 시급 10,700원 알바가 2027년 1월에 월~금 하루 6시간(18시~24시) 일하고 매주 개근했다고 해 볼게요. 고용보험은 1.0%, 산재는 뺐어요.`)
     + UL([
       `기본급: ${exr.workedMin / 60}시간 × 10,700원 = <b>${won(exr.basePay)}</b>`,
       `주휴수당: 6시간 × ${ex.weeks}주 = <b>${won(exr.weeklyHolidayPay)}</b> (1월은 일요일이 ${ex.weeks}번이에요)`,
@@ -126,11 +127,11 @@ const INFO = [
   ])),
   card("이 페이지에 대해", UL([
     "<b>참고용 계산이에요. 노무 자문이 아니에요.</b> 실제 지급은 근로계약서와 근무기록으로 다시 확인하세요.",
-    "<b>미확정 값</b>: 고용보험 1.0%(정부안), 산재보험 업종별 요율(12월 말 고시)은 아직 정해지지 않았어요.",
+    "<b>확인이 남은 값</b>: 고용보험 1.0%는 국무회의 의결까지 확인했고 공포는 아직이에요. 산재보험 업종별 요율은 직접 넣어야 해요.",
     `최저임금 10,700원은 확정이에요(${SRC.minwage}). 기준 확인일은 ${CHECKED}예요.`,
-    `계산은 날셈의 2027 급여 엔진으로 해요. 판매 중인 ${TEMPLATE.name}은 일요일 전에 그만둔 주에도 주휴수당을 넣고 계약시간을 넘긴 가산을 주 단위로만 계산해서, 이런 달은 이 계산기와 금액이 다를 수 있어요. 고용노동부 상담 예시 등 21개 사례로 검사했어요.`,
+    `계산은 날셈의 2027 급여 엔진으로 해요. 고용노동부 상담 예시 등 21개 사례로 검사했어요.`,
   ])),
-  `<div class="card bz ap-promo" id="payroll-template"><h2>${TEMPLATE.name}</h2>${P(`직원 10명까지 근무기록을 넣으면 주휴·가산·4대보험과 사장님 월 인건비를 한 번에 계산하는 엑셀 파일이에요. 구글시트에서도 열려요. 가격은 ${TEMPLATE.price}이에요.`)}${P(`<a href="${TEMPLATE.href}" rel="noopener" data-template-link data-placement="promo">판매 페이지에서 자세히 보기 ${ARROW}</a>`)}${P("Gumroad에서 팔아요. 결제는 달러로 처리돼서 해외결제가 되는 카드가 필요할 수 있어요.")}</div>`,,
+  `<div class="card bz ap-promo" id="payroll-template"><h2>${TEMPLATE.name}</h2>${P(`직원 10명까지 근무기록을 넣으면 주휴·가산·4대보험과 사장님 월 인건비를 한 번에 계산하는 엑셀 파일이에요. 구글시트에서도 열려요. 2027년 1월 급여부터는 설정 시트의 고용보험 요율에서 1.0%를 고르세요. 가격은 ${TEMPLATE.price}이에요.`)}${P(`<a href="${TEMPLATE.href}" rel="noopener" data-template-link data-placement="promo">판매 페이지에서 자세히 보기 ${ARROW}</a>`)}${P("Gumroad에서 팔아요. 결제는 달러로 처리돼서 해외결제가 되는 카드가 필요할 수 있어요.")}</div>`,,
   gearCard()
 ].join("");
 

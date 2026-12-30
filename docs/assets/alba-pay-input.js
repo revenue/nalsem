@@ -102,7 +102,7 @@ export function calc(h, scaleOverride) {
   const weeklyHours = h.days * (h.contractHours ?? h.hours); // 주휴·4대보험·단시간 판단은 계약시간 기준
   const out = monthlyPayroll({
     month: h.month,
-    settings: { scale, shopDays: h.shopDays || 5, employmentRate: EMPLOYMENT[h.employment] ?? EMPLOYMENT.current, accidentRate: (h.accidentPct || 0) / 100 },
+    settings: { scale, shopDays: h.shopDays || 5, employmentRate: EMPLOYMENT[h.employment] ?? EMPLOYMENT.proposal, accidentRate: (h.accidentPct || 0) / 100 },
     employees: [{ name: "A", wage: h.wage, weeklyHours, hireDate, dailyHours: h.contractHours ?? null, fullTimer: !!h.fullTimer, lastDay: h.lastDay || null }],
     records: toRecords(h),
   });
@@ -123,5 +123,5 @@ export function calc(h, scaleOverride) {
 /** 예시 입력 (페이지 "예시로 채우기"와 설명 카드, 테스트가 같은 값을 쓴다) */
 export const EXAMPLE = Object.freeze({
   scale: "5인 이상", wage: 10700, days: 5, hours: 6, night: 2, holidayHours: 0, absentWeeks: 0,
-  employment: "current", accidentPct: null, month: "2027-01", shopDays: 5, tenure: "3plus",
+  employment: "proposal", accidentPct: null, month: "2027-01", shopDays: 5, tenure: "3plus",
 });

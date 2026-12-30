@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { calc, toRecords, check, EXAMPLE, sundaysOf } from "../docs/assets/alba-pay-input.js";
 
-test("페이지 예시: 5인 이상, 2027-01, 주 5일 × 6시간(야간 2시간), 개근, 고용 0.9%, 산재 없음", () => {
+test("페이지 예시: 5인 이상, 2027-01, 주 5일 × 6시간(야간 2시간), 개근, 고용 1.0%, 산재 없음", () => {
   const r = calc(EXAMPLE), x = r.row;
   // 1월 평일 21일 × 6h = 126h, 일요일 5번(3·10·17·24·31)
   assert.equal(r.weeks, 5);
@@ -16,19 +16,19 @@ test("페이지 예시: 5인 이상, 2027-01, 주 5일 × 6시간(야간 2시간
   assert.equal(x.nightPremium, 21 * 2 * 10700 / 2); // 224,700
   assert.equal(x.overtimePremium + x.holidayPremium, 0);
   assert.equal(x.gross, 1893900);
-  // 연금 1,893,000 × 5% / 건강 68,085.7 → 68,080 / 장기요양 68,080 × 13.90% = 9,463 → 9,460 / 고용 0.9% 17,045 → 17,040
-  assert.deepEqual({ ...x.employee }, { pension: 94650, health: 68080, ltc: 9460, employment: 17040, total: 189230 });
-  // 사업주 고용 1.15% = 21,779.85 → 21,770
-  assert.deepEqual({ ...x.employer }, { pension: 94650, health: 68080, ltc: 9460, employment: 21770, accident: 0, total: 193960 });
-  assert.equal(x.ownerCost, 2087860);
-  assert.equal(x.netPay, 1893900 - 189230);
+  // 연금 1,893,000 × 5% / 건강 68,085.7 → 68,080 / 장기요양 68,080 × 13.90% = 9,463 → 9,460 / 고용 1.0% 18,939 → 18,930
+  assert.deepEqual({ ...x.employee }, { pension: 94650, health: 68080, ltc: 9460, employment: 18930, total: 191120 });
+  // 사업주 고용 1.25% = 23,673.75 → 23,670
+  assert.deepEqual({ ...x.employer }, { pension: 94650, health: 68080, ltc: 9460, employment: 23670, accident: 0, total: 195860 });
+  assert.equal(x.ownerCost, 2089760);
+  assert.equal(x.netPay, 1893900 - 191120);
 });
 
-test("같은 근무 5인 미만: 야간 가산 없음 → 지급총액 1,669,200원, 사장님 월 비용 1,840,180원", () => {
+test("같은 근무 5인 미만: 야간 가산 없음 → 지급총액 1,669,200원, 사장님 월 비용 1,841,850원", () => {
   const x = calc(EXAMPLE, "5인 미만").row;
   assert.equal(x.nightPremium, 0);
   assert.equal(x.gross, 1348200 + 321000);
-  assert.equal(x.ownerCost, 1840180);
+  assert.equal(x.ownerCost, 1841850);
 });
 
 test("주 40h(5일 × 8h) 2027-02: 지급총액 2,054,400원", () => {
@@ -151,12 +151,13 @@ test("엔진 사본이 본부 원본과 같은지 (본부 저장소가 옆에 �
   assert.equal(readFileSync(new URL("../docs/assets/alba-pay-engine.js", import.meta.url), "utf8"), readFileSync(hq, "utf8"));
 });
 
-test("판매 중인 급여대장 v1과 '같은 엔진'이라고 쓰지 않는다 (2026-12-23: 그만둔 주 주휴·일 단위 초과 가산이 다름, v2.1로 바꾼 뒤 지우기)", async () => {
+test("판매 엑셀은 12-25에 v2.1로 바꿔 옛 차이 안내를 지웠고, 1월 급여는 설정에서 1.0%를 고르라고 알린다 (엑셀 기본값은 아직 0.9%)", async () => {
   const { readFileSync } = await import("node:fs");
   for (const p of ["alba-pay", "insurance", "juhyu-pay", "severance"]) {
     const html = readFileSync(new URL(`../docs/${p}/index.html`, import.meta.url), "utf8");
     assert.ok(!/급여대장 엑셀과 같은 엔진/.test(html), p);
   }
   const alba = readFileSync(new URL("../docs/alba-pay/index.html", import.meta.url), "utf8");
-  assert.match(alba, /일요일 전에 그만둔 주에도 주휴수당을 넣고/);
+  assert.doesNotMatch(alba, /일요일 전에 그만둔 주에도 주휴수당을 넣고/);
+  assert.match(alba, /설정 시트의 고용보험 요율에서 1\.0%를 고르세요/);
 });

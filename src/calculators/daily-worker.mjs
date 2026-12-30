@@ -38,7 +38,7 @@ const FORM = `<form id="dwf" autocomplete="off" novalidate>
   </fieldset>
   <fieldset class="tx-group"><legend>고용보험</legend>
     ${seg("dw-ins", "고용보험 공제", [["yes", "뗀다"], ["no", "안 뗀다"]], "일용직도 하루만 일해도 고용보험 대상이에요. 만 65세 이후에 새로 고용됐다면 실업급여 보험료는 내지 않아요.")}
-    ${seg("dw-emp", "고용보험 근로자 요율", [["current", "0.9% (현행)"], ["proposal", "1.0% (2027 정부안)"]], "2027년 요율은 아직 확정되지 않았어요. 정부안은 1.0%예요.")}
+    ${seg("dw-emp", "고용보험 근로자 요율", [["proposal", "1.0% (2027년 1월부터)"], ["current", "0.9% (2026년 12월까지)"]], "2027년 1월 1일부터 1.0%예요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.")}
   </fieldset>
   <div class="actions"><button class="btn btn-primary" type="submit">계산${ARROW}</button></div>
   <p class="note tx-privacy">입력한 금액은 이 브라우저 안에서만 계산해요. 어디에도 보내거나 저장하지 않아요.</p>
@@ -46,11 +46,11 @@ const FORM = `<form id="dwf" autocomplete="off" novalidate>
 
 const ex = dailyWorker(EXAMPLE);
 const exDay = dailyWorker({ ...EXAMPLE, days: 1 });
-const lowDaily = dailyWorker({ dailyWage: 170000, days: 5, payMode: "daily", emp: "current" });
-const lowLump = dailyWorker({ dailyWage: 170000, days: 5, payMode: "lump", emp: "current" });
+const lowDaily = dailyWorker({ dailyWage: 170000, days: 5, payMode: "daily", emp: "proposal" });
+const lowLump = dailyWorker({ dailyWage: 170000, days: 5, payMode: "lump", emp: "proposal" });
 const WAGES = [150000, LIMIT, 200000, 250000, 300000, 400000];
-const WAGE_TABLE = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>일당</th><th>소득세</th><th>지방소득세</th><th>고용보험 0.9%</th><th>하루 실수령</th></tr></thead><tbody>
-  ${WAGES.map((w) => { const r = dailyWorker({ dailyWage: w, days: 1, payMode: "daily", emp: "current" }); return `<tr><td>${won(w)}</td><td>${won(r.incomeTax)}</td><td>${won(r.localTax)}</td><td>${won(r.employment)}</td><td>${won(r.net)}</td></tr>`; }).join("")}
+const WAGE_TABLE = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>일당</th><th>소득세</th><th>지방소득세</th><th>고용보험 1.0%</th><th>하루 실수령</th></tr></thead><tbody>
+  ${WAGES.map((w) => { const r = dailyWorker({ dailyWage: w, days: 1, payMode: "daily", emp: "proposal" }); return `<tr><td>${won(w)}</td><td>${won(r.incomeTax)}</td><td>${won(r.localTax)}</td><td>${won(r.employment)}</td><td>${won(r.net)}</td></tr>`; }).join("")}
 </tbody></table></div>`;
 
 const INFO = [
@@ -61,7 +61,7 @@ const INFO = [
     "세액은 10원 미만을 버려요.",
   ]), `${SRC.art47}, ${SRC.art129}, ${SRC.art59}`),
   card("일당별 세금과 실수령액", WAGE_TABLE + UL([
-    "일한 날마다 돈을 받을 때의 하루치예요. 고용보험은 현행 0.9%로 계산했어요.",
+    "일한 날마다 돈을 받을 때의 하루치예요. 고용보험은 2027년 1월부터의 1.0%로 계산했어요.",
     "국민연금과 건강보험은 넣지 않았어요.",
   ])),
   card(`일당 ${won(LIMIT)}까지는 세금 0원`, UL([
@@ -94,7 +94,7 @@ const INFO = [
   card("이 페이지에 대해", UL([
     "<b>참고용 계산이에요. 세무·노무 자문이 아니에요.</b>",
     "한 사업장에서 받은 일당만 계산해요. 비과세 수당, 국민연금·건강보험, 건설업 퇴직공제는 다루지 않아요.",
-    "고용보험 2027년 요율은 시행령이 공포되면 고칠게요.",
+    "고용보험 1.0%는 2026년 12월 29일 국무회의에서 의결된 값이에요(시행일 2027년 1월 1일). 12월 30일까지 공포는 확인하지 못했어요.",
   ])),
 ].join("");
 
@@ -102,7 +102,7 @@ export const dailyWorkerCalc = [
   {
     slug: "daily-worker-tax", cat: "pay", title: "2027 일용직 세금 계산기", short: "일당 실수령액, 소득세 2.7%와 고용보험",
     lede: `일당과 일한 날 수를 넣으면 일용직 소득세·지방소득세·고용보험을 떼고 받는 실수령액을 계산해요. 하루 ${won(DEDUCTION)} 공제, 세금 ${won(SMALL)} 미만 면제, 날마다 받을 때와 모아서 받을 때의 차이까지 반영해요. 참고용이고 세무 자문이 아니에요.`,
-    description: `2027 일용직 세금 계산기. 일당과 일한 날 수로 일용근로소득 원천징수 세액(일당 − 15만 원의 2.7%)과 지방소득세, 고용보험(0.9%·정부안 1.0%), 실수령액을 계산합니다. 일당 ${won(LIMIT)}까지 소득세 0원(소액 부징수), 일당별 세금 표, 일용직과 3.3% 차이, 지급명세서 기한 안내.`,
+    description: `2027 일용직 세금 계산기. 일당과 일한 날 수로 일용근로소득 원천징수 세액(일당 − 15만 원의 2.7%)과 지방소득세, 고용보험(1.0%), 실수령액을 계산합니다. 일당 ${won(LIMIT)}까지 소득세 0원(소액 부징수), 일당별 세금 표, 일용직과 3.3% 차이, 지급명세서 기한 안내.`,
     keys: ["일용직 세금 계산기", "일용직 소득세 계산", "일당 실수령액", "일용근로소득 원천징수", "일용직 세금", "일당 세금 계산", "일용직 고용보험", "소액부징수", "일용직 3.3"],
     form: FORM, modules: ["daily-worker-ui.js"], related: ["freelancer-tax", "alba-pay", "insurance", "juhyu-pay"],
     info: INFO,

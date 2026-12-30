@@ -54,20 +54,20 @@ export const RATES_2027 = Object.freeze({
     source: '정책브리핑 2026-11-02 (0.9994%, 건강보험료 대비 13.90%)',
   },
   healthPremiumMaxTotal: {
-    value: 9183480, unit: '원', confirmed: false, label: '건강보험 월 보험료 상한(노사 합계)',
-    source: '2026 값. 2027 고시 전',
+    value: 9431580, unit: '원', confirmed: true, label: '건강보험 월 보험료 상한(노사 합계)',
+    source: '보건복지부고시 제2026-280호 제2조 (2026-12-28 발령, 2027년 1월분부터). 2026년분은 9,183,480원',
   },
   healthPremiumMinTotal: {
-    value: 20160, unit: '원', confirmed: false, label: '건강보험 월 보험료 하한(노사 합계)',
-    source: '2026 값. 2027 고시 전(하한 개편안 검토 중)',
+    value: 20160, unit: '원', confirmed: true, label: '건강보험 월 보험료 하한(노사 합계)',
+    source: '보건복지부고시 제2026-280호 제3조 (2027년 1월분부터, 2026년과 같음)',
   },
   employmentCurrent: {
-    value: 0.009, unit: '%', confirmed: false, label: '고용보험 실업급여 근로자·사업주 각각 (현행)',
-    source: '현행 1.8% (노사 각 0.9%)',
+    value: 0.009, unit: '%', confirmed: false, label: '고용보험 실업급여 근로자·사업주 각각 (2026년 12월까지)',
+    source: '2026년 12월까지 1.8% (노사 각 0.9%)',
   },
   employmentProposal: {
-    value: 0.01, unit: '%', confirmed: false, label: '고용보험 실업급여 근로자·사업주 각각 (정부안)',
-    source: '고용노동부 보도자료 2026-09-01, 시행령 입법예고 2026-09-22. 공포 확인 전',
+    value: 0.01, unit: '%', confirmed: false, label: '고용보험 실업급여 근로자·사업주 각각 (2027년 1월부터)',
+    source: '고용노동부 보도자료 2026-12-29 (국무회의 의결, 시행일 2027-01-01). 공포 확인 전(2026-12-30)',
   },
   employmentStability: {
     value: 0.0025, unit: '%', confirmed: true, label: '고용안정·직업능력개발(사업주, 150인 미만)',

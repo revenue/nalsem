@@ -5,11 +5,13 @@ import { socialInsurance, eligibility, RATES_2027, LIMITS } from "./alba-pay-eng
 
 export const R = Object.fromEntries(Object.entries(RATES_2027).map(([k, v]) => [k, v.value]));
 export const THRESHOLD = LIMITS.weeklyThresholdHours; // 15
-export const EXAMPLE = { pay: 3000000, nonTax: 0, over15: true, months3: true, emp: "current", accidentPct: 0 };
+/** 2027-01-01부터 고용보험 가입 기준 월 보수 (고용노동부 보도자료 2026-12-29, 국무회의 의결) */
+export const EMP_MIN_PAY = 800000;
+export const EXAMPLE = { pay: 3000000, nonTax: 0, over15: true, months3: true, emp: "proposal", accidentPct: 0 };
 
 /**
  * h: { pay: 월 급여(세전), nonTax: 비과세(식대 등), over15: 1주 15시간 이상, months3: 3개월 이상 근무,
- *      emp: 'current'(0.9%)|'proposal'(1.0%), accidentPct: 산재 요율(%) }
+ *      emp: 'proposal'(1.0%, 2027년 1월부터)|'current'(0.9%, 2026년 12월까지), accidentPct: 산재 요율(%) }
  * 반환: { error } 또는 { base, elig, employee, employer, pensionBase, ownerCost, afterInsurance, pensionCapped, pensionFloored, empRate }
  * - base: 보험료를 매기는 보수 = 월 급여 − 비과세
  * - afterInsurance: 월 급여 − 근로자 4대보험 (소득세·지방소득세는 빼지 않음)
@@ -23,6 +25,7 @@ export function insure(h) {
   if (acc < 0 || acc > 20) return { error: "산재보험 요율은 0~20% 사이로 넣어 주세요." };
   const base = pay - nonTax;
   const elig = eligibility({ weeklyHours: h.over15 ? 40 : 10, monthsEmployed: h.months3 ? 3 : 0 });
+  if (h.emp === "proposal" && base >= EMP_MIN_PAY) elig.employment = true;
   const empRate = h.emp === "proposal" ? R.employmentProposal : R.employmentCurrent;
   const ins = socialInsurance(base, elig, { employmentRate: empRate, accidentRate: acc / 100 });
   const floored = Math.floor(base / 1000) * 1000;
