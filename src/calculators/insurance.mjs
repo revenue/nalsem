@@ -1,7 +1,7 @@
 // 급여·인건비: 2027 4대보험 계산기 (월급 → 근로자·사업주 4대보험료).
 // 계산은 docs/assets/insurance-calc.js 가 급여 엔진(alba-pay-engine.js, 급여대장 엑셀과 같은 엔진)의 socialInsurance 를 불러서 한다.
 // 화면은 docs/assets/insurance-ui.js. 요율 출처: 본부 저장소 ventures/payroll-template/rules-2027.md 0·4장 (2026-11-22 확인,
-// 고용보험 2027 요율은 2026-12-29 국무회의 의결, 2026-12-30 현재 공포 미확인). 예시 숫자는 빌드 때 엔진으로 계산한다. 입력값은 주소·통계·저장소에 넣지 않는다.
+// 고용보험 2027 요율은 대통령령 제37053호 2026-12-31 공포, 같은 날 원문 확인). 예시 숫자는 빌드 때 엔진으로 계산한다. 입력값은 주소·통계·저장소에 넣지 않는다.
 import { ARROW } from "../layout.mjs";
 import { insure, EXAMPLE, R } from "../../docs/assets/insurance-calc.js";
 import { socialInsurance, eligibility, rateValues } from "../../docs/assets/alba-pay-engine.js";
@@ -19,7 +19,7 @@ const SRC = {
   pension: a("https://www.mohw.go.kr/menu.es?mid=a10714060000", "보건복지부 연금개혁 Q&amp;A"),
   health: a("https://www.korea.kr/news/policyNewsView.do?newsId=148971715", "정책브리핑 2026-09-11(건강보험)"),
   ltc: a("https://www.korea.kr/news/policyNewsView.do?newsId=148974757", "정책브리핑 2026-11-02(장기요양)"),
-  employ: a("https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=20490", "고용노동부 보도자료 2026-12-29(고용보험)"),
+  employ: `${a("https://www.law.go.kr/LSW/lsRvsDocListP.do?lsId=009842&amp;lsRvsGubun=all&amp;chrClsCd=010202", "보험료징수법 시행령 대통령령 제37053호(요율)")}·${a("https://www.law.go.kr/LSW/lsRvsDocListP.do?lsId=002249&amp;lsRvsGubun=all&amp;chrClsCd=010202", "고용보험법 시행령 제37052호(가입 기준)")} 2026-12-31 공포·확인`,
   insure: a("https://www.4insure.or.kr/ptl/totalinfo/tab01/page05.html", "4대사회보험정보연계센터 적용 제외 안내"),
   healthLimit: a("https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000290764", "보건복지부고시 제2026-280호(건강보험료 상·하한)"),
   ltcRound: a("https://www.4insure.or.kr/pbiz/ntcn/selectInstNtcMttrDetail.do?pstSn=2056025", "4대사회보험정보연계센터 공지 2026-11-12(장기요양 계산 방식)"),
@@ -35,7 +35,7 @@ const FORM = `<form id="isf" autocomplete="off" novalidate>
       ${field("is-pay", "월 급여 (세전)", unitInput("is-pay", "원", { value: "3,000,000" }), "기본급과 수당을 모두 더한 한 달 지급액이에요.")}
       ${field("is-nontax", "그중 비과세", unitInput("is-nontax", "원", { value: "0", ph: "200,000" }), "식대(월 20만 원까지), 자가운전보조금 등은 보험료에서 빠져요.")}
     </div>
-    ${seg("is-emp", "고용보험 근로자 요율", [["proposal", "1.0% (2027년)"], ["current", "0.9% (2026년)"]], "2027년 1월 1일부터 1.0%예요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.")}
+    ${seg("is-emp", "고용보험 근로자 요율", [["proposal", "1.0% (2027년)"], ["current", "0.9% (2026년)"]], "2027년 1월 1일부터 1.0%예요. 2026-12-31에 공포됐어요.")}
   </fieldset>
   <details class="tx-fold"><summary>알바·단시간 직원, 산재보험 (선택)</summary><div class="tx-fold-body">
     ${seg("is-hours", "1주 근무시간", [["over15", "15시간 이상"], ["under15", "15시간 미만"]], "15시간 미만(월 60시간 미만)이면 국민연금·건강보험에 들지 않아요.")}
@@ -70,11 +70,11 @@ const EX_TABLE = (r) => `<div class="tbl-wrap"><table class="tbl"><thead><tr><th
 const INFO = [
   card("2027년 4대보험 요율", RATE_TABLE + UL([
     "국민연금은 2027년부터 <b>9.5%에서 10.0%</b>로 올라요. 근로자와 사업주가 5.0%씩 내요.",
-    "국민연금·건강보험·장기요양은 확정이에요. 고용보험은 국무회의 의결까지 끝났고 공포 확인만 남았어요.",
+    "국민연금·건강보험·장기요양·고용보험 모두 확정이에요.",
     "고용보험 사업주 1.25%는 근로자와 같은 1.0%에 고용안정·직업능력개발 0.25%(150인 미만)를 더한 값이에요.",
     "건강보험은 2026년과 같아요(동결). 산재보험은 업종마다 달라 근로복지공단에서 확인하세요.",
-    "고용보험은 2027년 1월 1일부터 근로자 0.9%에서 1.0%로 올라요. 2026년 12월 29일 국무회의에서 의결됐고, 12월 30일까지 공포는 확인하지 못했어요.",
-  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc}, ${SRC.employ} (${CHECKED} 확인)`),
+    "고용보험은 2027년 1월 1일부터 근로자 0.9%에서 1.0%로 올라요. 2026년 12월 31일에 공포됐어요.",
+  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc} (${CHECKED} 확인), ${SRC.employ}`),
   card(`예시: 월급 ${won(EXAMPLE.pay)}`, EX_TABLE(ex) + UL([
     `근로자는 월급에서 <b>${won(ex.employee.total)}</b>을 떼고, 사업주는 <b>${won(ex.employer.total)}</b>을 더 내요.`,
     `고용보험이 0.9%였던 2026년 12월 요율로 골라 계산하면 근로자 몫은 ${won(exOld.employee.total)}, 사업주 몫은 ${won(exOld.employer.total)}이에요(다른 보험은 2027년 요율).`,
@@ -91,7 +91,7 @@ const INFO = [
   card("알바·단시간 직원은요?", UL([
     "1주 15시간 미만(월 60시간 미만)이면 국민연금·건강보험은 보통 들지 않아요.",
     "고용보험은 시간이 짧아도 <b>3개월 이상</b> 계속 일하면 들어가요.",
-    "2027년 1월 1일부터 고용보험 가입 기준이 근로시간에서 <b>보수</b>로 바뀌어요(확정). 2026-12-29 국무회의에서 의결된 기준은 <b>월 보수 80만 원 이상</b>이에요. 일한 시간이 짧고 3개월 미만이어도 한 곳에서 80만 원 이상 받으면 들어가요. 이 계산기도 2027년 요율(1.0%)을 고르면 이 기준을 함께 봐요.",
+    "2027년 1월 1일부터 고용보험 가입 기준이 근로시간에서 <b>보수</b>로 바뀌어요(확정). 2026-12-31에 공포된 기준은 <b>월 보수 80만 원 이상</b>이에요. 일한 시간이 짧고 3개월 미만이어도 한 곳에서 80만 원 이상 받으면 들어가요. 이 계산기도 2027년 요율(1.0%)을 고르면 이 기준을 함께 봐요.",
     "산재보험은 <b>일한 시간과 관계없이</b> 사업주가 내요.",
     `시급·근무시간으로 알바 한 달 인건비를 보려면 <a href="/alba-pay/">알바 인건비 계산기</a>, 주휴수당만 보려면 <a href="/juhyu-pay/">주휴수당 계산기</a>를 쓰세요.`,
   ]), `${SRC.insure}, ${a("https://www.law.go.kr/법령/고용보험법/제10조", "고용보험법 제10조(2027-01-01 시행분)")}`),
@@ -108,7 +108,7 @@ const INFO = [
 
 // ── 2026년 12월 → 2027년 1월 비교 페이지 (2026-12-16, 방문자 늘리기: 1월 1일 제도 변경 검색어) ──
 // 2026년 값: 국민연금 근로자·사업주 각 4.75%(9.5%), 장기요양 소득 대비 0.9448%(건강보험료의 13.14%). 건강보험 3.595%·국민연금 기준소득월액 41만~659만 원은 같다.
-// 출처는 SRC.pension·SRC.ltc(2026년 값이 같이 적혀 있음). 고용보험 1.0%는 2026-12-29 국무회의 의결(고용노동부 보도자료), 공포는 2026-12-30 현재 미확인. 건강보험 상한은 2026년 9,183,480원, 2027년 9,431,580원.
+// 출처는 SRC.pension·SRC.ltc(2026년 값이 같이 적혀 있음). 고용보험 1.0%는 대통령령 제37053호(2026-12-31 공포). 건강보험 상한은 2026년 9,183,480원, 2027년 9,431,580원.
 const CHANGE_CHECKED = "2026-12-30";
 export const RATES_2026 = rateValues({ pensionEmployee: 0.0475, pensionEmployer: 0.0475, ltcIncomeRate: 0.009448, healthPremiumMaxTotal: 9183480 });
 const FULL = eligibility({ weeklyHours: 40, monthsEmployed: 3 });
@@ -133,8 +133,8 @@ const CHANGE_INFO = [
     "<b>국민연금</b>은 연금개혁으로 2026년 9.5%에서 2027년 10.0%가 되고, 2033년 13%까지 해마다 0.5%포인트씩 올라요. 근로자와 사업주가 절반씩 내요.",
     "<b>장기요양</b>은 소득 대비 0.9448%에서 0.9994%로 올라요. 건강보험료에 곱하는 비율로는 13.14%에서 13.90%예요.",
     "<b>건강보험</b>은 2027년에도 7.19%(근로자 3.595%)로 동결이에요.",
-    `<b>고용보험</b>은 근로자 0.9%에서 1.0%로 올라요. 2026년 12월 29일 국무회의에서 의결됐고 시행일은 2027년 1월 1일이에요. ${CHANGE_CHECKED}까지 공포는 확인하지 못했어요.`,
-  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc}, ${SRC.employ} (${CHANGE_CHECKED} 확인)`),
+    `<b>고용보험</b>은 근로자 0.9%에서 1.0%로 올라요. 2026년 12월 31일에 공포됐고 시행일은 2027년 1월 1일이에요.`,
+  ]), `${SRC.pension}, ${SRC.health}, ${SRC.ltc} (${CHANGE_CHECKED} 확인), ${SRC.employ}`),
   card("월급별로 얼마나 더 떼나 (근로자 몫)", CHANGE_TABLE + UL([
     `월급 300만 원이면 4대보험이 한 달 <b>${won(ch300.diff)}</b>, 1년이면 약 ${won(Math.round(ch300.diff * 12 / 100) * 100)} 더 빠져요. 대부분 국민연금 인상분이에요.`,
     `월급 659만 원이 넘으면 국민연금은 상한(659만 원 기준)에서 멈춰요. 그래서 700만 원이어도 국민연금 증가분은 659만 원과 같아요(합계 +${won(ch700.diff)}).`,

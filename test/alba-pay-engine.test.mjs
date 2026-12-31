@@ -192,10 +192,11 @@ test('T19 주 40h 1년 근무 후 퇴사, 3개월 임금 2,236,300×3, 92일 →
 });
 
 test('요율표: 미확정 값은 confirmed:false', () => {
-  for (const k of ['employmentCurrent', 'employmentProposal', 'industrialAccident']) {
+  for (const k of ['employmentCurrent', 'industrialAccident']) {
     assert.equal(RATES_2027[k].confirmed, false, k);
   }
   assert.equal(RATES_2027.minimumWage.confirmed, true);
+  assert.equal(RATES_2027.employmentProposal.confirmed, true); // 대통령령 제37053호 2026-12-31 공포
   // 보건복지부고시 제2026-280호(2026-12-28), 2027년 1월분부터
   assert.equal(RATES_2027.healthPremiumMaxTotal.value, 9431580);
   assert.equal(RATES_2027.healthPremiumMinTotal.value, 20160);

@@ -66,8 +66,8 @@ export const RATES_2027 = Object.freeze({
     source: '2026년 12월까지 1.8% (노사 각 0.9%)',
   },
   employmentProposal: {
-    value: 0.01, unit: '%', confirmed: false, label: '고용보험 실업급여 근로자·사업주 각각 (2027년 1월부터)',
-    source: '고용노동부 보도자료 2026-12-29 (국무회의 의결, 시행일 2027-01-01). 공포 확인 전(2026-12-30)',
+    value: 0.01, unit: '%', confirmed: true, label: '고용보험 실업급여 근로자·사업주 각각 (2027년 1월부터)',
+    source: '보험료징수법 시행령 제12조제1항제2호, 대통령령 제37053호 (2026-12-31 공포, 2027-01-01 시행)',
   },
   employmentStability: {
     value: 0.0025, unit: '%', confirmed: true, label: '고용안정·직업능력개발(사업주, 150인 미만)',

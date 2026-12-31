@@ -108,7 +108,7 @@ export function calc(h, scaleOverride) {
     records: toRecords(h),
   }).rows[0];
   let r = run({});
-  // 2027-01-01부터 월 보수 80만 원 이상이면 근로시간·기간과 관계없이 고용보험 대상 (고용노동부 보도자료 2026-12-29)
+  // 2027-01-01부터 월 보수 80만 원 이상이면 근로시간·기간과 관계없이 고용보험 대상 (고용보험법 시행령 제3조제1항, 대통령령 제37052호)
   if (h.employment !== "current" && !r.eligibility.employment && r.gross >= EMP_MIN_PAY) r = run({ employment: "가입" });
   return {
     row: r,

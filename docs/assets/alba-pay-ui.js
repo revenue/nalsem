@@ -77,8 +77,10 @@ function init() {
       const diff = five.row ? five.row.ownerCost - x.ownerCost : 0;
       warn.push(`5인 미만 사업장은 연장·야간·휴일 50% 가산을 주지 않아도 돼요. 일한 시간의 시급은 다 줘요.${diff > 0 ? ` 같은 근무가 5인 이상이면 사장님 월 비용이 ${won(diff)} 더 들어요.` : ""}`);
     }
-    if (h.employment === "proposal") warn.push("고용보험은 2027년 1월부터의 1.0%로 계산했어요. 2026-12-29 국무회의에서 의결됐고, 공포는 아직 확인하지 못했어요.");
+    if (h.employment === "proposal") warn.push("고용보험은 2027년 1월부터의 1.0%로 계산했어요.");
     else warn.push("고용보험을 2026년 12월까지의 0.9%로 계산했어요. 나머지 보험은 2027년 요율이에요. 2027년 1월 급여부터는 1.0%를 고르세요.");
+    // 법은 "보수 80만 원 미만"만 정하고, 짧게 일한 달의 실제 지급액으로 보는지 계약한 월 보수로 보는지는 적지 않았다 → 계산은 두고 알린다
+    if (h.employment !== "current" && h.tenure === "new" && el.employment && x.gross < A.EMP_MIN_PAY) warn.push("일한 기간이 3개월 미만이고 이 달 지급총액이 80만 원보다 적어요. 계약한 월 보수도 80만 원 미만이면 고용보험에 들지 않을 수 있어요. 여기서는 넣어서 계산했으니 근로복지공단에 확인하세요.");
     if (r.accidentBlank) warn.push("산재보험은 빠져 있어요. 업종 요율 × 지급총액만큼 더 들어요. 요율은 근로복지공단에서 확인하세요.");
     if (h.lastDay) {
       const [ly, lm, ld] = h.lastDay.split("-").map(Number);

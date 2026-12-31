@@ -5,7 +5,7 @@ import { socialInsurance, eligibility, RATES_2027, LIMITS } from "./alba-pay-eng
 
 export const R = Object.fromEntries(Object.entries(RATES_2027).map(([k, v]) => [k, v.value]));
 export const THRESHOLD = LIMITS.weeklyThresholdHours; // 15
-/** 2027-01-01부터 고용보험 가입 기준 월 보수 (고용노동부 보도자료 2026-12-29, 국무회의 의결) */
+/** 2027-01-01부터 고용보험 가입 기준 월 보수 (고용보험법 시행령 제3조제1항, 대통령령 제37052호, 2026-12-31 공포) */
 export const EMP_MIN_PAY = 800000;
 export const EXAMPLE = { pay: 3000000, nonTax: 0, over15: true, months3: true, emp: "proposal", accidentPct: 0 };
 

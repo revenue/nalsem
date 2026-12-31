@@ -122,3 +122,13 @@ test("건강보험 상·하한: 2027년 고시 값(제2026-280호, 근로자 10,
   const h = readFileSync(new URL("../docs/insurance/index.html", import.meta.url), "utf8");
   assert.match(h, /보험료 상·하한\(근로자 몫 월 10,080원~4,715,790원\)은 2027년 1월분부터 적용되는 고시 값이에요/);
 });
+
+test("고용보험 공포 반영: 공포 전 문구가 남지 않고 근거 번호가 있음 (2026-12-31)", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const k of ["insurance", "insurance-2027-change", "alba-pay", "daily-worker-tax"]) {
+    const h = readFileSync(new URL(`../docs/${k}/index.html`, import.meta.url), "utf8");
+    assert.ok(!/국무회의|공포는 아직|공포 확인|공포는 확인하지/.test(h), k);
+    assert.ok(h.includes("공포"), k);
+    if (k !== "daily-worker-tax") assert.ok(h.includes("제37053호") && h.includes("제37052호"), k);
+  }
+});
