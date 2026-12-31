@@ -64,6 +64,9 @@
   // 한전 신청 사이트 운영시간(첫 화면의 12-21~12-31 안내와 운영시간 밖 알림에서 확인). 한국 시간. holidays 는 그 안내의 "주말 및 공휴일 미운영"에 따라 쉬는 날. 상시 운영으로 바뀌면 null
   const HOURS = { open: 9, close: 18, last: DEADLINE, holidays: { "2026-12-25": "성탄절" }, checked: "2026-12-24" };
   const pad = (v) => String(v).padStart(2, "0");
+  // 마감 뒤 한전 지원사업 화면(/support/ 첫 화면·사업안내·신청방법·대상 제품·자주묻는질문)을 열면 뜨는 알림과 확인 시각. 다시 열리면 null
+  const CLOSED = { at: "12월 31일 21시 27분", alert: "사업종료로 접수가 마감되었습니다." };
+  const closedNote = CLOSED ? `한전 지원사업 화면은 "${CLOSED.alert}"라는 알림을 띄운 뒤 한전 에너지마켓플레이스 첫 화면으로 넘어갑니다(${YEAR}년 ${CLOSED.at} 확인).` : null;
   // 운영시간 밖이면 안내 문장, 열려 있을 시간이거나 신청이 끝난 상태(status 가 open 이 아님)면 null
   function hoursText(now, budget = BUDGET, h = HOURS) {
     if (!h || status(now, budget) !== "open") return null;
@@ -101,11 +104,13 @@
       small: ended ? `${DEADLINE} 마감` : shut ? `${m}월 ${d}일 ${HOURS.close}:00 운영 종료` : `${budget.checked} 확인`,
       lines: [
         ended ? `${YEAR}년분 신청 기간은 ${YEAR}년 12월 31일에 끝났습니다. ${YEAR}년분 지원금은 이제 새로 신청할 수 없습니다.`
-          : shut ? `한전이 안내한 신청 사이트 운영 기간은 ${m}월 ${d}일 ${HOURS.close}:00에 끝났습니다(${HOURS.checked}에 본 안내 기준). 온라인으로만 신청받는 사업이라 ${YEAR}년분은 이제 새로 신청하기 어렵습니다. 그 뒤에 다시 연다는 안내는 확인하지 못했습니다.`
+          : shut ? `한전이 안내한 신청 사이트 운영 기간은 ${m}월 ${d}일 ${HOURS.close}:00에 끝났습니다. 온라인으로만 신청받는 사업이라 ${YEAR}년분은 이제 새로 신청하기 어렵습니다.`
           : `한전 첫 화면의 잔여 예산이 0원입니다(${budget.checked}${budget.time ? " " + budget.time : ""} 확인). ${YEAR}년분은 새로 신청해도 지원금을 받기 어렵습니다.`,
+        ...(closedNote && st !== "soldout" ? [closedNote] : []),
         `${NEXT.year}년 공고는 아직 확인된 발표가 없습니다(${NEXT.checked} 확인). 2025년에는 2월 17일, 2026년에는 2월 9일에 신청이 시작됐지만 ${NEXT.year}년에도 같다는 보장은 없습니다.`,
         `지금 산 제품이 다음 공고의 대상이 될지도 알 수 없습니다. ${YEAR}년분은 ${YEAR}년 1월 1일 이후에 산 제품만 대상이었습니다.`,
-        "이미 신청했다면 한전 홈페이지의 신청내역에서 진행 단계를 확인하세요. 보완 요청 문자를 받으면 2주 안에 보완해야 합니다. 문의는 1551-1212입니다.",
+        closedNote && st !== "soldout" ? "이미 신청했다면 진행 상황은 1551-1212에 문의하세요. 지원사업 화면이 닫혀 있어 신청내역이 열리지 않을 수 있습니다. 보완 요청 문자를 받으면 2주 안에 보완해야 합니다."
+          : "이미 신청했다면 한전 홈페이지의 신청내역에서 진행 단계를 확인하세요. 보완 요청 문자를 받으면 2주 안에 보완해야 합니다. 문의는 1551-1212입니다.",
       ],
       calc: `아래 계산기는 ${YEAR}년 기준으로 얼마였을지 보는 참고용입니다.`,
       buy: "지원금 없이 제값을 내고 사는 경우의 제품입니다.",
@@ -230,5 +235,5 @@
     return (has("천") ? Number(m[1] || 1) * 1000 : 0) + (has("백") ? Number(m[2] || 1) * 100 : 0) + (has("십") ? Number(m[3] || 1) * 10 : 0) + Number(m[4] || 0);
   }
 
-  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, HOURS, hoursText, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr, parse };
+  g.KEPCO = { YEAR, LIMIT, DEADLINE, BUDGET, OUTAGE, outageText, NOTICE, noticeText, NEXT, status, staleText, HOURS, hoursText, closedNote, closedText, eok, SRC, TYPES, ITEMS, EXCLUDED, type, item, eligible, calc, daysLeft, dot, man, wonStr, parse };
 })(typeof window !== "undefined" ? window : globalThis);

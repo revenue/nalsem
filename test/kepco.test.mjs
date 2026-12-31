@@ -247,9 +247,23 @@ t("12-31 18:00~자정: 온라인 신청 사이트가 닫혔으므로 돌려받�
   assert.equal(K.status(kst("2026-12-30T20:00:00"), LEFT), "open");
   const c = K.closedText("shut"), all = [c.title, ...c.lines, c.calc].join(" ");
   assert.ok(c.lines[0].includes("12월 31일 18:00에 끝났습니다") && c.lines[0].includes("신청하기 어렵습니다"));
-  assert.ok(c.lines[1].includes("아직 확인된 발표가 없습니다"));
+  assert.ok(c.lines.some((v) => v.includes("아직 확인된 발표가 없습니다")));
   assert.ok(c.buy.includes("지원금 없이"));
   assert.ok(!/다음 여는 때|사업이 끝났다는 뜻은 아닙니다|남았습니다/.test(all));
+});
+t("마감 뒤: 한전이 띄운 접수 마감 알림을 확인 시각과 함께 알리고, 닫힌 신청내역 화면으로 보내지 않는다", () => {
+  for (const st of ["shut", "ended"]) {
+    const all = K.closedText(st).lines.join(" ");
+    assert.ok(all.includes('"사업종료로 접수가 마감되었습니다."') && all.includes("12월 31일 21시 27분"), st);
+    assert.ok(!all.includes("신청내역에서 진행 단계를 확인하세요") && all.includes("신청내역") && all.includes("1551-1212"), st);
+    assert.ok(!all.includes("그 뒤에 다시 연다는 안내는"), st);
+  }
+  // 예산만 떨어진 경우는 신청 사이트가 열려 있으므로 예전 안내를 그대로 쓴다
+  const sold = K.closedText("soldout").lines.join(" ");
+  assert.ok(sold.includes("신청내역에서 진행 단계를 확인하세요") && !sold.includes("사업종료로"));
+  const ui = readFileSync("docs/assets/kepco-ui.js", "utf8");
+  assert.ok(ui.includes("closedNote"), "계산 결과의 한전 링크 앞에도 알린다");
+  assert.ok(ui.includes("closed.lines.filter((x) => x !== K.closedNote).slice(0, 2)"), "'확인할 것'에 같은 문장을 두 번 내지 않는다");
 });
 t("정적 문구: 검색 설명·구조화 데이터·예시·홈 카드가 2026년분과 마감을 밝힌다(끝난 뒤에도 거짓이 되지 않게)", () => {
   const html = page(), due = "2026년분 신청은 2026년 12월 31일까지(예산 소진 시 조기 종료)";

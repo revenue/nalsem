@@ -113,7 +113,7 @@
     const kind = K.TYPES.find((t) => t.id === h.typeId);
     if (notice && kind && kind.rate === 15) warn.push(notice.rate15);
     if (h.blank.length) warn.push(`${h.blank.join(", ")}: 구매 가격이 없어 계산에서 뺐습니다. 가격을 넣으면 함께 계산합니다.`);
-    if (closed) warn.push(...closed.lines.slice(0, 2)); // 나머지는 위쪽 상자에 있다
+    if (closed) warn.push(...closed.lines.filter((x) => x !== K.closedNote).slice(0, 2)); // 나머지는 위쪽 상자에 있다
     if (!closed && r.rows.some((x) => x.eligible.ok && x.eligible.check === "date")) warn.push("적용기준 시행일을 아직 모르는 제품이 있습니다. 받은 뒤 라벨에서 등급과 함께 확인하세요. 품목별 기준일은 이 페이지의 '지원 품목과 등급 기준' 표에 있습니다.");
     if (!closed && r.limitHit) warn.push("한도 30만 원을 다 씁니다. 더 사도 지원금은 늘지 않습니다.");
     if (!closed && h.prior === 0) warn.push("예전에 이 사업으로 받은 적이 있다면 그 금액을 넣어야 정확합니다(한도는 해마다 새로 생기지 않습니다).");
@@ -121,7 +121,7 @@
     const stale = closed ? null : K.staleText(now);
     if (stale) warn.push(stale.replace("위 잔여", "이 잔여"));
     const warnHtml = `<div class="tx-warn" role="note"><h3>확인할 것</h3><ul>${warn.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-    const go = `<p class="note" data-kp-hours hidden></p><p class="note">${closed ? "새 공고가 나왔는지는" : "신청과 실시간 잔여 예산은"}${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요. 날셈은 한전 공식 사이트가 아닙니다.</p>`;
+    const go = `<p class="note" data-kp-hours hidden></p><p class="note">${closed ? "새 공고가 나왔는지는" : "신청과 실시간 잔여 예산은"}${outage ? " 점검이 끝난 뒤" : ""} <a href="${K.SRC.home}" rel="noopener" target="_blank">한전 고효율 가전 지원사업 홈페이지</a>에서 확인하세요.${closed && shown !== "soldout" && K.closedNote ? " " + esc(K.closedNote) : ""} 날셈은 한전 공식 사이트가 아닙니다.</p>`;
     out.innerHTML = hero + stats + rows + warnHtml + go;
     paintHours();
   }
